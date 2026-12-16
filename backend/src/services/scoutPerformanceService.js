@@ -1266,6 +1266,7 @@ export async function approveScoutPerformanceRequest({
   let newlyAddedCvIds = [];
   let businessForNotify = null;
   let approvedRequestId = requestId;
+  let businessNotifyMeta = null;
 
   const formatted = await sequelize.transaction(async (transaction) => {
     const request = await loadRequestForAction(requestId, transaction);
@@ -1318,7 +1319,19 @@ export async function approveScoutPerformanceRequest({
       { transaction },
     );
 
-    const result = formatRequestRow(await request.reload({
+    const session = await BusinessWsChatSession.findOne({
+      where: { performanceRequestId: request.id },
+      transaction,
+      attributes: ['id'],
+    });
+    businessNotifyMeta = {
+      requestId: request.id,
+      businessId: request.businessId,
+      recommendationCount: recommendations.length,
+      sessionId: session?.id || null,
+    };
+
+    return formatRequestRow(await request.reload({
       include: [
         { model: Business, as: 'business', attributes: ['id', 'companyName', 'contactName'] },
         {
@@ -1334,48 +1347,48 @@ export async function approveScoutPerformanceRequest({
       ],
       transaction,
     }), { includeRecommendations: true });
-
-    try {
-      const session = await BusinessWsChatSession.findOne({
-        where: { performanceRequestId: request.id },
-        transaction,
-      });
-      await notifyBusinessScoutPerformanceApproved({
-        request,
-        business: request.business,
-        recommendationCount: recommendations.length,
-        sessionId: session?.id || null,
-      });
-    } catch (notifyErr) {
-      console.error('[ScoutPerformance] notify business error:', notifyErr);
-    }
-
-    return result;
   });
 
-  if (newlyAddedCvIds.length) {
-    try {
-      await notifyCollaboratorsWhenAdminSharesPerformanceProfiles({
-        requestId: approvedRequestId,
-        newlyAddedCvIds,
-        business: businessForNotify,
-      });
-    } catch (collabNotifyErr) {
-      console.error('[ScoutPerformance] notify collaborators after approve:', collabNotifyErr?.message || collabNotifyErr);
+  // Return ngay sau commit — email/share notify + WS chat sync chạy nền
+  const sideEffects = async () => {
+    if (businessNotifyMeta) {
+      try {
+        await notifyBusinessScoutPerformanceApproved({
+          request: { id: businessNotifyMeta.requestId, businessId: businessNotifyMeta.businessId },
+          business: businessForNotify,
+          recommendationCount: businessNotifyMeta.recommendationCount,
+          sessionId: businessNotifyMeta.sessionId,
+        });
+      } catch (notifyErr) {
+        console.error('[ScoutPerformance] notify business error:', notifyErr);
+      }
     }
-  }
 
-  try {
-    const { syncWsChatAfterPerformanceApproval } = await import('./businessWsChatService.js');
-    await syncWsChatAfterPerformanceApproval({
-      requestId,
-      adminId,
-      note,
-      requestedCvId: formatted?.cvId || formatted?.cv?.id || null,
-    });
-  } catch (syncErr) {
-    console.error('[ScoutPerformance] ws chat sync error:', syncErr);
-  }
+    if (newlyAddedCvIds.length) {
+      try {
+        await notifyCollaboratorsWhenAdminSharesPerformanceProfiles({
+          requestId: approvedRequestId,
+          newlyAddedCvIds,
+          business: businessForNotify,
+        });
+      } catch (collabNotifyErr) {
+        console.error('[ScoutPerformance] notify collaborators after approve:', collabNotifyErr?.message || collabNotifyErr);
+      }
+    }
+
+    try {
+      const { syncWsChatAfterPerformanceApproval } = await import('./businessWsChatService.js');
+      await syncWsChatAfterPerformanceApproval({
+        requestId,
+        adminId,
+        note,
+        requestedCvId: formatted?.cvId || formatted?.cv?.id || null,
+      });
+    } catch (syncErr) {
+      console.error('[ScoutPerformance] ws chat sync error:', syncErr);
+    }
+  };
+  void sideEffects();
 
   return formatted;
 }

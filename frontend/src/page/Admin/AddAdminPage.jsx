@@ -12,6 +12,7 @@ import {
   Lock,
   Shield,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const AddAdminPage = () => {
   const { id } = useParams();
@@ -76,7 +77,7 @@ const AddAdminPage = () => {
       }
     } catch (error) {
       console.error('Error loading admin data:', error);
-      alert(error.message || 'Không thể tải thông tin admin');
+      alert(error.message || uiText('Không thể tải thông tin admin', 'Could not load admin information', '管理者情報を読み込めません'));
     } finally {
       setLoadingData(false);
     }
@@ -100,33 +101,33 @@ const AddAdminPage = () => {
     const newErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Tên admin là bắt buộc';
+      newErrors.name = uiText('Tên admin là bắt buộc', 'Admin name is required', '管理者名は必須です');
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email là bắt buộc';
+      newErrors.email = uiText('Email là bắt buộc', 'Email is required', 'メールアドレスは必須です');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Email không hợp lệ';
+      newErrors.email = uiText('Email không hợp lệ', 'Invalid email', 'メールアドレスが正しくありません');
     }
 
     if (!formData.phone.trim()) {
-      newErrors.phone = 'Số điện thoại là bắt buộc';
+      newErrors.phone = uiText('Số điện thoại là bắt buộc', 'Phone number is required', '電話番号は必須です');
     } else if (!/^[0-9]{10,11}$/.test(formData.phone.replace(/\s/g, ''))) {
-      newErrors.phone = 'Số điện thoại không hợp lệ';
+      newErrors.phone = uiText('Số điện thoại không hợp lệ', 'Invalid phone number', '電話番号が正しくありません');
     }
 
     if (!isEdit && !formData.password) {
-      newErrors.password = 'Mật khẩu là bắt buộc';
+      newErrors.password = uiText('Mật khẩu là bắt buộc', 'Password is required', 'パスワードは必須です');
     } else if (formData.password && formData.password.length < 6) {
-      newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
+      newErrors.password = uiText('Mật khẩu phải có ít nhất 6 ký tự', 'Password must be at least 6 characters', 'パスワードは6文字以上で入力してください');
     }
 
     if (formData.password && formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Mật khẩu xác nhận không khớp';
+      newErrors.confirmPassword = uiText('Mật khẩu xác nhận không khớp', 'The confirmation password does not match', '確認用パスワードが一致しません');
     }
 
     if (formData.role === 3 && !formData.groupId) {
-      newErrors.groupId = 'Admin CA Team phải thuộc một nhóm';
+      newErrors.groupId = uiText('Admin CA Team phải thuộc một nhóm', 'Admin CA Team must belong to a group', 'Admin CA Teamはグループに所属する必要があります');
     }
 
     setErrors(newErrors);
@@ -164,21 +165,21 @@ const AddAdminPage = () => {
       }
 
       if (response.success) {
-        alert(isEdit ? 'Cập nhật admin thành công!' : 'Tạo admin thành công!');
+        alert(isEdit ? uiText('Cập nhật admin thành công!', 'Admin updated successfully!', '管理者を更新しました！') : uiText('Tạo admin thành công!', 'Admin created successfully!', '管理者を作成しました！'));
         navigate('/admin/accounts');
       } else {
-        alert(response.message || `Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} admin`);
+        alert(response.message || uiText(`Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} admin`, `An error occurred while ${isEdit ? 'updating' : 'creating'} the admin`, `管理者の${isEdit ? '更新' : '作成'}中にエラーが発生しました`));
       }
     } catch (error) {
       console.error(`Error ${isEdit ? 'updating' : 'creating'} admin:`, error);
-      alert(error.message || `Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} admin`);
+      alert(error.message || uiText(`Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} admin`, `An error occurred while ${isEdit ? 'updating' : 'creating'} the admin`, `管理者の${isEdit ? '更新' : '作成'}中にエラーが発生しました`));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしますか？保存されていないデータは失われます。'))) {
       navigate('/admin/accounts');
     }
   };
@@ -208,7 +209,7 @@ const AddAdminPage = () => {
             <ArrowLeft className="w-5 h-5" style={{ color: '#4b5563' }} />
           </button>
           <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>
-            {isEdit ? 'Chỉnh sửa tài khoản admin' : 'Tạo tài khoản admin mới'}
+            {isEdit ? uiText('Chỉnh sửa tài khoản admin', 'Edit admin account', '管理者アカウントを編集') : uiText('Tạo tài khoản admin mới', 'Create new admin account', '新規管理者アカウントを作成')}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -224,7 +225,7 @@ const AddAdminPage = () => {
             }}
           >
             <X className="w-4 h-4" />
-            <span>Hủy</span>
+            <span>{uiText('Hủy', 'Cancel', 'キャンセル')}</span>
           </button>
           <button
             onClick={handleSubmit}
@@ -244,12 +245,12 @@ const AddAdminPage = () => {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Đang lưu...</span>
+                <span>{uiText('Đang lưu...', 'Saving...', '保存中...')}</span>
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                <span>Lưu</span>
+                <span>{uiText('Lưu', 'Save', '保存')}</span>
               </>
             )}
           </button>
@@ -262,7 +263,7 @@ const AddAdminPage = () => {
           {/* Tên */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Tên <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Tên', 'Name', '名前')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <div className="relative">
               <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#9ca3af' }} />
@@ -284,7 +285,7 @@ const AddAdminPage = () => {
                   e.target.style.borderColor = errors.name ? '#fca5a5' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder="Nhập tên admin"
+                placeholder={uiText('Nhập tên admin', 'Enter admin name', '管理者名を入力')}
               />
             </div>
             {errors.name && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.name}</p>}
@@ -315,7 +316,7 @@ const AddAdminPage = () => {
                   e.target.style.borderColor = errors.email ? '#fca5a5' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder="Nhập email"
+                placeholder={uiText('Nhập email', 'Enter email', 'メールアドレスを入力')}
               />
             </div>
             {errors.email && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.email}</p>}
@@ -324,7 +325,7 @@ const AddAdminPage = () => {
           {/* Số điện thoại */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Số điện thoại <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Số điện thoại', 'Phone number', '電話番号')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#9ca3af' }} />
@@ -346,7 +347,7 @@ const AddAdminPage = () => {
                   e.target.style.borderColor = errors.phone ? '#fca5a5' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder="Nhập số điện thoại"
+                placeholder={uiText('Nhập số điện thoại', 'Enter phone number', '電話番号を入力')}
               />
             </div>
             {errors.phone && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.phone}</p>}
@@ -355,7 +356,7 @@ const AddAdminPage = () => {
           {/* Vai trò */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Vai trò <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Vai trò', 'Role', '役割')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <div className="relative">
               <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#9ca3af' }} />
@@ -388,7 +389,7 @@ const AddAdminPage = () => {
           {formData.role === 3 && (
             <div>
               <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-                Nhóm <span style={{ color: '#ef4444' }}>*</span>
+                {uiText('Nhóm', 'Group', 'グループ')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <select
                 name="groupId"
@@ -408,7 +409,7 @@ const AddAdminPage = () => {
                   e.target.style.boxShadow = 'none';
                 }}
               >
-                <option value="">-- Chọn nhóm --</option>
+                <option value="">{uiText('-- Chọn nhóm --', '-- Select group --', '-- グループを選択 --')}</option>
                 {groups.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.name}
@@ -422,8 +423,8 @@ const AddAdminPage = () => {
           {/* Mật khẩu */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Mật khẩu {!isEdit && <span style={{ color: '#ef4444' }}>*</span>}
-              {isEdit && <span className="text-xs" style={{ color: '#6b7280' }}>(Để trống nếu không đổi)</span>}
+              {uiText('Mật khẩu', 'Password', 'パスワード')} {!isEdit && <span style={{ color: '#ef4444' }}>*</span>}
+              {isEdit && <span className="text-xs" style={{ color: '#6b7280' }}>{uiText('(Để trống nếu không đổi)', '(Leave blank to keep unchanged)', '（変更しない場合は空欄）')}</span>}
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#9ca3af' }} />
@@ -445,7 +446,7 @@ const AddAdminPage = () => {
                   e.target.style.borderColor = errors.password ? '#fca5a5' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder={isEdit ? "Nhập mật khẩu mới (nếu đổi)" : "Nhập mật khẩu"}
+                placeholder={isEdit ? uiText('Nhập mật khẩu mới (nếu đổi)', 'Enter new password (if changing)', '新しいパスワードを入力（変更する場合）') : uiText('Nhập mật khẩu', 'Enter password', 'パスワードを入力')}
               />
             </div>
             {errors.password && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.password}</p>}
@@ -455,7 +456,7 @@ const AddAdminPage = () => {
           {formData.password && (
             <div>
               <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-                Xác nhận mật khẩu <span style={{ color: '#ef4444' }}>*</span>
+                {uiText('Xác nhận mật khẩu', 'Confirm password', 'パスワード確認')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#9ca3af' }} />
@@ -477,7 +478,7 @@ const AddAdminPage = () => {
                     e.target.style.borderColor = errors.confirmPassword ? '#fca5a5' : '#d1d5db';
                     e.target.style.boxShadow = 'none';
                   }}
-                  placeholder="Nhập lại mật khẩu"
+                  placeholder={uiText('Nhập lại mật khẩu', 'Re-enter password', 'パスワードを再入力')}
                 />
               </div>
               {errors.confirmPassword && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.confirmPassword}</p>}
@@ -487,7 +488,7 @@ const AddAdminPage = () => {
           {/* Trạng thái */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Trạng thái <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Trạng thái', 'Status', 'ステータス')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <select
               name="status"
@@ -507,8 +508,8 @@ const AddAdminPage = () => {
                 e.target.style.boxShadow = 'none';
               }}
             >
-              <option value={1}>Đang hoạt động</option>
-              <option value={0}>Không hoạt động</option>
+              <option value={1}>{uiText('Đang hoạt động', 'Active', '有効')}</option>
+              <option value={0}>{uiText('Không hoạt động', 'Inactive', '無効')}</option>
             </select>
           </div>
 
@@ -526,7 +527,7 @@ const AddAdminPage = () => {
               }}
             />
             <label className="text-sm font-medium" style={{ color: '#374151' }}>
-              Tài khoản đang hoạt động
+              {uiText('Tài khoản đang hoạt động', 'Account is active', 'アカウントは有効です')}
             </label>
           </div>
         </div>

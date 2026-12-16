@@ -1,6 +1,7 @@
 /** Scout page onboarding & shared labels */
 
 import { getJlptDisplay } from '../../utils/cvFixedCertDisplay.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 const scoutCardsVi = [
   {
@@ -17,7 +18,7 @@ const scoutCardsVi = [
       'Chủ động chat & tiếp cận ứng viên',
     ],
     suitableFor: 'Doanh nghiệp chủ động tìm ứng viên',
-    footerNote: 'Chỉ từ 1,000 credit · 1 credit = 1 lượt mở hồ sơ',
+    footerNote: 'Chỉ từ 1,000 credit · 5 credit = 1 lượt mở hồ sơ',
   },
   {
     num: '02',
@@ -53,7 +54,7 @@ const scoutCardsEn = [
       'Proactively chat & engage candidates',
     ],
     suitableFor: 'Companies that actively source candidates',
-    footerNote: 'From 1,000 credits · 1 credit = 1 profile unlock',
+    footerNote: 'From 1,000 credits · 5 credits = 1 profile unlock',
   },
   {
     num: '02',
@@ -89,7 +90,7 @@ const scoutCardsJa = [
       '能動的にチャット・スカウト',
     ],
     suitableFor: '自社で候補者探索する企業',
-    footerNote: '1,000クレジットから · 1クレジット = 1プロフィール開示',
+    footerNote: '1,000クレジットから · 5クレジット = 1プロフィール開示',
   },
   {
     num: '02',
@@ -424,7 +425,7 @@ export function getScoutFilterCopy(language) {
   return scoutI18n[language]?.filters || scoutI18n.vi.filters;
 }
 
-export function getScoutVisaFilterOptions(language = 'vi') {
+export function getScoutVisaFilterOptions(language = getCurrentUiLocale()) {
   const lang = scoutI18n[language] ? language : 'vi';
   const labels = SCOUT_VISA_LABELS[lang] || SCOUT_VISA_LABELS.vi;
   return VISA_FILTER_VALUES.map((value) => ({
@@ -433,7 +434,7 @@ export function getScoutVisaFilterOptions(language = 'vi') {
   }));
 }
 
-export function formatScoutExperienceSeniorityLocalized(years, language = 'vi') {
+export function formatScoutExperienceSeniorityLocalized(years, language = getCurrentUiLocale()) {
   const n = Number(years);
   if (!Number.isFinite(n) || n <= 0) return '—';
   let level = 'Junior';
@@ -458,7 +459,7 @@ function resolveScoutLang(language) {
   return scoutI18n[language] ? language : 'vi';
 }
 
-export function getLocalizedScoutDisplayName(candidate, language = 'vi') {
+export function getLocalizedScoutDisplayName(candidate, language = getCurrentUiLocale()) {
   const copy = scoutI18n[resolveScoutLang(language)];
   const fallback = copy.anonymousCandidate;
   if (!candidate) return fallback;
@@ -468,7 +469,7 @@ export function getLocalizedScoutDisplayName(candidate, language = 'vi') {
   return fallback;
 }
 
-function formatLocalizedConversationLevel(value, language = 'vi') {
+function formatLocalizedConversationLevel(value, language = getCurrentUiLocale()) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return '';
   const levels = scoutI18n[resolveScoutLang(language)].conversationLevel;
@@ -478,7 +479,7 @@ function formatLocalizedConversationLevel(value, language = 'vi') {
   return '';
 }
 
-export function formatScoutLanguageSummaryLocalized(candidate, language = 'vi') {
+export function formatScoutLanguageSummaryLocalized(candidate, language = getCurrentUiLocale()) {
   const parts = [];
   const jlpt = getJlptDisplay(candidate?.jlptLevel);
   if (jlpt) parts.push(jlpt);
@@ -489,10 +490,10 @@ export function formatScoutLanguageSummaryLocalized(candidate, language = 'vi') 
   return parts.length ? parts.join(' · ') : '—';
 }
 
-export function getScoutHoverTipCopy(language = 'vi') {
+export function getScoutHoverTipCopy(language = getCurrentUiLocale()) {
   return scoutI18n[resolveScoutLang(language)].hoverTip;
 }
 
-export function getScoutMatchBadgeCopy(language = 'vi') {
+export function getScoutMatchBadgeCopy(language = getCurrentUiLocale()) {
   return scoutI18n[resolveScoutLang(language)].matchBadge;
 }

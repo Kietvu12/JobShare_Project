@@ -37,6 +37,7 @@ import {
   createEmptyJdFormState,
   normalizeJdDraft,
 } from '../../utils/applyParsedJdToFormState';
+import { uiText } from '../../utils/uiText.js';
 
 export const JD_BUILDER_SESSION_KEY = 'wjs_jd_builder_session_id';
 
@@ -1223,7 +1224,7 @@ const JobAiBuilderPanel = forwardRef(function JobAiBuilderPanel({
                 {loading && (
                   <div className={`flex w-full items-center gap-2 ${mutedCls} lg:gap-3`}>
                     <Loader2 className={`${iconCls} animate-spin`} />
-                    AI đang suy nghĩ...
+                    {uiText('AI đang suy nghĩ...', 'AI is thinking...', 'AIが考え中...')}
                   </div>
                 )}
                 <div ref={messagesEndRef} />

@@ -27,6 +27,7 @@ import {
   Clock,
   TrendingUp,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   if (lang === 'en' && (enText != null && enText !== '')) return enText;
@@ -445,7 +446,7 @@ const CampaignsPage = () => {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] sm:text-xs font-semibold"
                 style={{ color: '#374151' }}
               >
-                {t.dateRangeFilterLabel || 'Khoảng ngày'}
+                {t.dateRangeFilterLabel || uiText('Khoảng ngày', 'Date range', '日付範囲')}
                 <ChevronDown className="w-3 h-3" />
               </button>
               {isDateFilterOpen && (
@@ -477,7 +478,7 @@ const CampaignsPage = () => {
                       className="self-end mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full"
                       style={{ backgroundColor: '#f3f4f6', color: '#4b5563' }}
                     >
-                      {t.clearFilter || 'Xóa lọc'}
+                      {t.clearFilter || uiText('Xóa lọc', 'Clear filter', 'フィルターをクリア')}
                     </button>
                   </div>
                 </div>

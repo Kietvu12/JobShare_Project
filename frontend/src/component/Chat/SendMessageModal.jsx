@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Send, User, Search } from 'lucide-react';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const SendMessageModal = ({ 
   jobApplicationId, 
@@ -59,7 +60,7 @@ const SendMessageModal = ({
       console.error('Error loading admins:', error);
       // If error, try to show a helpful message
       if (error.message && error.message.includes('403')) {
-        alert('Bạn không có quyền truy cập danh sách admin. Vui lòng liên hệ quản trị viên.');
+        alert(uiText('Bạn không có quyền truy cập danh sách admin. Vui lòng liên hệ quản trị viên.', 'You do not have permission to access the admin list. Please contact the administrator.', '管理者リストにアクセスする権限がありません。管理者にお問い合わせください。'));
       }
     } finally {
       setLoading(false);
@@ -84,12 +85,12 @@ const SendMessageModal = ({
     e.preventDefault();
     
     if (!message.trim()) {
-      alert('Vui lòng nhập nội dung tin nhắn');
+      alert(uiText('Vui lòng nhập nội dung tin nhắn', 'Please enter the message content', 'メッセージの内容を入力してください'));
       return;
     }
 
     if (userType === 'ctv' && !selectedAdminId) {
-      alert('Vui lòng chọn admin để gửi tin nhắn');
+      alert(uiText('Vui lòng chọn admin để gửi tin nhắn', 'Please select an admin to send the message to', 'メッセージを送信する管理者を選択してください'));
       return;
     }
 
@@ -108,11 +109,11 @@ const SendMessageModal = ({
         });
 
         if (response.success) {
-          alert('Gửi tin nhắn thành công!');
+          alert(uiText('Gửi tin nhắn thành công!', 'Message sent successfully!', 'メッセージを送信しました！'));
           onSuccess && onSuccess();
           onClose();
         } else {
-          alert(response.message || 'Có lỗi xảy ra khi gửi tin nhắn');
+          alert(response.message || uiText('Có lỗi xảy ra khi gửi tin nhắn', 'An error occurred while sending the message', 'メッセージの送信中にエラーが発生しました'));
         }
       } else {
         // Admin sends message - default to collaborator who created the job application
@@ -124,16 +125,16 @@ const SendMessageModal = ({
         });
 
         if (response.success) {
-          alert('Gửi tin nhắn thành công!');
+          alert(uiText('Gửi tin nhắn thành công!', 'Message sent successfully!', 'メッセージを送信しました！'));
           onSuccess && onSuccess();
           onClose();
         } else {
-          alert(response.message || 'Có lỗi xảy ra khi gửi tin nhắn');
+          alert(response.message || uiText('Có lỗi xảy ra khi gửi tin nhắn', 'An error occurred while sending the message', 'メッセージの送信中にエラーが発生しました'));
         }
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      alert(error.message || 'Có lỗi xảy ra khi gửi tin nhắn');
+      alert(error.message || uiText('Có lỗi xảy ra khi gửi tin nhắn', 'An error occurred while sending the message', 'メッセージの送信中にエラーが発生しました'));
     } finally {
       setSending(false);
     }
@@ -146,7 +147,7 @@ const SendMessageModal = ({
         <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: '#e5e7eb' }}>
           <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: '#111827' }}>
             <Send className="w-5 h-5" style={{ color: '#2563eb' }} />
-            Gửi tin nhắn
+            {uiText('Gửi tin nhắn', 'Send message', 'メッセージを送信')}
           </h2>
           <button
             onClick={onClose}
@@ -167,13 +168,13 @@ const SendMessageModal = ({
           {userType === 'ctv' && (
             <div>
               <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-                Gửi đến Admin <span style={{ color: '#ef4444' }}>*</span>
+                {uiText('Gửi đến Admin', 'Send to Admin', '管理者に送信')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
                 <input
                   type="text"
-                  placeholder="Tìm kiếm admin..."
+                  placeholder={uiText('Tìm kiếm admin...', 'Search admins...', '管理者を検索...')}
                   value={adminSearch}
                   onChange={(e) => {
                     setAdminSearch(e.target.value);
@@ -211,12 +212,12 @@ const SendMessageModal = ({
               {selectedAdminId && (
                 <div className="mt-2 p-2 border rounded-lg" style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }}>
                   <div className="text-xs font-medium" style={{ color: '#1e3a8a' }}>
-                    Đã chọn: {admins.find(a => a.id === parseInt(selectedAdminId))?.name || 'Admin'}
+                    {uiText('Đã chọn:', 'Selected:', '選択中:')} {admins.find(a => a.id === parseInt(selectedAdminId))?.name || 'Admin'}
                   </div>
                 </div>
               )}
               {loading && (
-                <p className="text-xs mt-1" style={{ color: '#6b7280' }}>Đang tải danh sách admin...</p>
+                <p className="text-xs mt-1" style={{ color: '#6b7280' }}>{uiText('Đang tải danh sách admin...', 'Loading admin list...', '管理者一覧を読み込み中...')}</p>
               )}
             </div>
           )}
@@ -224,9 +225,9 @@ const SendMessageModal = ({
           {/* Collaborator Info (only for Admin) */}
           {userType === 'admin' && collaboratorId && (
             <div className="border rounded-lg p-3" style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }}>
-              <div className="text-xs font-semibold mb-1" style={{ color: '#1e3a8a' }}>Gửi đến CTV</div>
+              <div className="text-xs font-semibold mb-1" style={{ color: '#1e3a8a' }}>{uiText('Gửi đến CTV', 'Send to collaborator', '協力者に送信')}</div>
               <div className="text-sm" style={{ color: '#1e40af' }}>
-                Tin nhắn sẽ được gửi đến CTV tạo đơn tiến cử này
+                {uiText('Tin nhắn sẽ được gửi đến CTV tạo đơn tiến cử này', 'The message will be sent to the collaborator who created this nomination', 'このメッセージは、この推薦を作成した協力者に送信されます')}
               </div>
             </div>
           )}
@@ -234,12 +235,12 @@ const SendMessageModal = ({
           {/* Message Input */}
           <div>
             <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-              Nội dung tin nhắn <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Nội dung tin nhắn', 'Message content', 'メッセージ内容')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Nhập tin nhắn..."
+              placeholder={uiText('Nhập tin nhắn...', 'Type a message...', 'メッセージを入力...')}
               rows="6"
               className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none resize-none"
               style={{ borderColor: '#d1d5db' }}
@@ -263,7 +264,7 @@ const SendMessageModal = ({
                 color: '#374151'
               }}
             >
-              Hủy
+              {uiText('Hủy', 'Cancel', 'キャンセル')}
             </button>
             <button
               type="submit"
@@ -279,7 +280,7 @@ const SendMessageModal = ({
               }}
             >
               <Send className="w-4 h-4" />
-              {sending ? 'Đang gửi...' : 'Gửi tin nhắn'}
+              {sending ? uiText('Đang gửi...', 'Sending...', '送信中...') : uiText('Gửi tin nhắn', 'Send message', 'メッセージを送信')}
             </button>
           </div>
         </form>

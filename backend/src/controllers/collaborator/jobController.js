@@ -34,7 +34,13 @@ import {
   buildJobDownloadApiUrl,
 } from '../../utils/jobFileDownload.js';
 import { getRequestPublicBaseUrl } from '../../utils/requestPublicBaseUrl.js';
-import { executeJobListQuery, executeJobListInIdsQuery, MAX_JOB_LIST_LIMIT, localizeJobPlainForLanguage } from '../../services/jobListQueryService.js';
+import {
+  executeJobListQuery,
+  executeJobListInIdsQuery,
+  MAX_JOB_LIST_LIMIT,
+  localizeJobPlainForLanguage,
+  attachMarketplaceDirectRecruitmentFlags,
+} from '../../services/jobListQueryService.js';
 import { loadJobDetailByIdOrSlug } from '../../services/jobDetailQueryService.js';
 import { findJobByIdOrSlug } from '../../utils/resolveJobByIdOrSlug.js';
 import { attachCampaignCommission } from '../../utils/campaignCommissionHelper.js';
@@ -80,7 +86,8 @@ export const jobController = {
         mode: 'ctv',
         reqQuery: req.query,
         cursorToken: cursor || null,
-        limitRaw: limit
+        limitRaw: limit,
+        collaboratorId: req.collaborator?.id ?? null,
       });
 
       const localizedRows = plainRows.map((job) => localizeJobPlainForLanguage({ ...job }, lang));
@@ -261,9 +268,22 @@ export const jobController = {
         });
       }
 
+      const { canCollaboratorViewJobOnCtvList } = await import('../../utils/ctvMarketplaceVisibility.js');
+      const canView = await canCollaboratorViewJobOnCtvList({
+        job: jobData,
+        collaboratorId: req.collaborator?.id ?? null,
+      });
+      if (!canView) {
+        return res.status(404).json({
+          success: false,
+          message: 'Không tìm thấy việc làm'
+        });
+      }
+
       const langRaw = String(req.query.lang || req.query.language || 'vi').toLowerCase();
       const lang = langRaw === 'en' ? 'en' : langRaw === 'jp' ? 'jp' : 'vi';
       jobData.isFavorite = false;
+      await attachMarketplaceDirectRecruitmentFlags([jobData]);
       const jobWithComputedCommission = attachCampaignCommission(localizeJobPlainForLanguage(jobData, lang), false, 1);
 
       Job.increment('viewsCount', { where: { id: jobData.id } }).catch(() => {});

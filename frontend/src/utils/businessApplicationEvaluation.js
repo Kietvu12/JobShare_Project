@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /** Trạng thái đánh giá hồ sơ trên Quản lý tiến cử */
 
 export const PROFILE_EVALUATION = {
@@ -18,7 +19,7 @@ export function resolveProfileEvaluation(application) {
   return PROFILE_EVALUATION.PENDING
 }
 
-export function formatInterviewReminderLabel(dateValue, language = 'vi') {
+export function formatInterviewReminderLabel(dateValue, language = getCurrentUiLocale()) {
   if (!dateValue) return ''
   const date = new Date(dateValue)
   if (Number.isNaN(date.getTime())) return ''
@@ -33,7 +34,7 @@ export function formatInterviewReminderLabel(dateValue, language = 'vi') {
   })
 }
 
-export function buildInterviewReminderMemo({ date, time, note, language = 'vi' }) {
+export function buildInterviewReminderMemo({ date, time, note, language = getCurrentUiLocale() }) {
   const dateTime = new Date(`${date}T${time}`)
   if (Number.isNaN(dateTime.getTime())) return ''
   const when = formatInterviewReminderLabel(dateTime.toISOString(), language)

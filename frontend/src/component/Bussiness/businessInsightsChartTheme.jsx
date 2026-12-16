@@ -13,15 +13,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { uiText } from '../../utils/uiText.js';
 
 /** Brand + SaaS dashboard blue scale (template ảnh mẫu, gốc portal #0077B6) */
 export const INSIGHTS_BRAND = '#0077B6'
 
 export const INSIGHTS_SERIES = [
-  { key: 'jd', label: 'JD đã đăng', color: '#0077B6', gradientId: 'insights-area-jd' },
-  { key: 'tiencu', label: 'Tiến cử nhận được', color: '#38bdf8', gradientId: 'insights-area-tiencu' },
-  { key: 'phongvan', label: 'Vào phỏng vấn', color: '#0ea5e9', gradientId: 'insights-area-phongvan' },
-  { key: 'tuyendung', label: 'Tuyển thành công', color: '#0284c7', gradientId: 'insights-area-hire' },
+  { key: 'jd', get label() { return uiText('JD đã đăng', 'JDs posted', '掲載済みJD'); }, color: '#0077B6', gradientId: 'insights-area-jd' },
+  { key: 'tiencu', get label() { return uiText('Tiến cử nhận được', 'Nominations received', '受け取った推薦'); }, color: '#38bdf8', gradientId: 'insights-area-tiencu' },
+  { key: 'phongvan', get label() { return uiText('Vào phỏng vấn', 'Interviews', '面接'); }, color: '#0ea5e9', gradientId: 'insights-area-phongvan' },
+  { key: 'tuyendung', get label() { return uiText('Tuyển thành công', 'Successful hires', '採用成功'); }, color: '#0284c7', gradientId: 'insights-area-hire' },
 ]
 
 export const INSIGHTS_DONUT_COLORS = ['#0077B6', '#38bdf8', '#0ea5e9', '#7dd3fc']
@@ -101,7 +102,7 @@ export function ChartLegendRow({ items, className = '' }) {
   )
 }
 
-export function ChartPeriodPills({ value, onChange, options = ['Tuần', 'Tháng', 'Năm'] }) {
+export function ChartPeriodPills({ value, onChange, options = [uiText('Tuần', 'Week', '週'), uiText('Tháng', 'Month', '月'), uiText('Năm', 'Year', '年')] }) {
   const normalized = options.map((opt) => (
     typeof opt === 'object' && opt != null && 'value' in opt
       ? opt
@@ -248,7 +249,7 @@ export function InsightsDonutChart({ data, centerLabel, centerValue, height = 14
   )
 }
 
-export function InsightsBarChart({ data, dataKey = 'value', height = 168, barLabel = 'Tuyển thành công' }) {
+export function InsightsBarChart({ data, dataKey = 'value', height = 168, barLabel = uiText('Tuyển thành công', 'Successful hires', '採用成功') }) {
   return (
     <div className="w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -271,7 +272,7 @@ export function InsightsBarChart({ data, dataKey = 'value', height = 168, barLab
   )
 }
 
-export function InsightsSingleAreaChart({ data, dataKey = 'days', name = 'Ngày', height = 140, color = '#0284c7' }) {
+export function InsightsSingleAreaChart({ data, dataKey = 'days', name = uiText('Ngày', 'Days', '日'), height = 140, color = '#0284c7' }) {
   return (
     <div className="w-full" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>

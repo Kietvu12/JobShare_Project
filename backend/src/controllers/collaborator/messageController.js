@@ -19,9 +19,12 @@ import {
 import { assertNominationChatContentAllowed } from '../../utils/chatContentModeration.js';
 import { loadNominationResponsibleContact } from '../../services/nominationChatContactService.js';
 
+/** Incoming parties for CTV: Admin/WS (1) + Doanh nghiệp (5) on marketplace threads */
+const CTV_INCOMING_SENDER_TYPES = [1, 5];
+
 /**
  * Message Controller (CTV)
- * CTV có thể xem và gửi tin nhắn với Admin
+ * Shared nomination thread (jobApplicationId): CTV ↔ Admin/WS, and CTV ↔ DN when job.businessId.
  */
 export const messageController = {
   /**
@@ -100,19 +103,21 @@ export const messageController = {
         paranoid: true
       });
 
-      const unreadAdminMessages = messages.filter((message) => message.senderType === 1 && !message.isReadByCollaborator);
-      if (unreadAdminMessages.length > 0) {
+      const unreadIncomingMessages = messages.filter(
+        (message) => CTV_INCOMING_SENDER_TYPES.includes(Number(message.senderType)) && !message.isReadByCollaborator
+      );
+      if (unreadIncomingMessages.length > 0) {
         const now = new Date();
         await Message.update(
           { isReadByCollaborator: true },
           {
             where: {
-              id: { [Op.in]: unreadAdminMessages.map((m) => m.id) }
+              id: { [Op.in]: unreadIncomingMessages.map((m) => m.id) }
             }
           }
         );
         await Promise.all(
-          unreadAdminMessages.map((message) =>
+          unreadIncomingMessages.map((message) =>
             MessageRead.findOrCreate({
               where: {
                 messageId: message.id,
@@ -529,7 +534,7 @@ export const messageController = {
   },
 
   /**
-   * Get unread message count (messages from Admin that CTV has not read)
+   * Get unread message count (Admin/WS + Doanh nghiệp on marketplace threads)
    * GET /api/ctv/messages/unread-count
    */
   getUnreadCount: async (req, res, next) => {
@@ -541,7 +546,7 @@ export const messageController = {
          FROM messages m
          INNER JOIN job_applications ja ON ja.id = m.job_application_id AND ja.deleted_at IS NULL
          WHERE m.deleted_at IS NULL
-           AND m.sender_type = 1
+           AND m.sender_type IN (1, 5)
            AND m.is_read_by_collaborator = 0
            AND ja.collaborator_id = :collaboratorId`,
         {
@@ -569,7 +574,7 @@ export const messageController = {
           [sequelize.fn('COUNT', sequelize.col('Message.id')), 'count']
         ],
         where: {
-          senderType: 1,
+          senderType: { [Op.in]: CTV_INCOMING_SENDER_TYPES },
           isReadByCollaborator: false
         },
         include: [{

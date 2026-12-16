@@ -1,6 +1,7 @@
 /** Candidate list & unlocked profile detail — Business portal */
 
 import { getDateLocale } from './jobs.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 const LIST_FILTER_ALL = 'all';
 
@@ -732,38 +733,38 @@ export function getCandidateListFilterEmptyText(filterId, language) {
   return list.emptyAll;
 }
 
-export function getLocalizedScoutPipelineMeta(status, language = 'vi') {
+export function getLocalizedScoutPipelineMeta(status, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const map = pipelineMeta[lang];
   return map[status] || map.new;
 }
 
-export function getLocalizedScoutUnlockSourceMeta(unlockType, language = 'vi') {
+export function getLocalizedScoutUnlockSourceMeta(unlockType, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const map = unlockMeta[lang];
   return map[unlockType] || map.scout_credit;
 }
 
-export function getLocalizedScoutPerformanceRequestMeta(status, language = 'vi') {
+export function getLocalizedScoutPerformanceRequestMeta(status, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const map = perfRequestMeta[lang];
   return map[status] || map.pending;
 }
 
-export function getLocalizedScoutPerformanceExploreMeta(exploreStatus, language = 'vi') {
+export function getLocalizedScoutPerformanceExploreMeta(exploreStatus, language = getCurrentUiLocale()) {
   if (!exploreStatus) return null;
   const lang = resolveLang(language);
   const map = perfExploreMeta[lang];
   return map[exploreStatus] || null;
 }
 
-export function getLocalizedScoutPerformanceRequestStatusLabel(status, language = 'vi') {
+export function getLocalizedScoutPerformanceRequestStatusLabel(status, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const map = perfStatusLabels[lang];
   return map[status] || status || '—';
 }
 
-export function formatCandidateGender(value, language = 'vi') {
+export function formatCandidateGender(value, language = getCurrentUiLocale()) {
   const g = getCandidateCopy(language).format.gender;
   const n = Number(value);
   if (n === 1) return g.male;
@@ -772,7 +773,7 @@ export function formatCandidateGender(value, language = 'vi') {
   return value || '—';
 }
 
-export function formatCandidateYesNo(value, language = 'vi') {
+export function formatCandidateYesNo(value, language = getCurrentUiLocale()) {
   const f = getCandidateCopy(language).format;
   const n = Number(value);
   if (n === 1) return f.yes;
@@ -780,13 +781,13 @@ export function formatCandidateYesNo(value, language = 'vi') {
   return value == null || value === '' ? '—' : String(value);
 }
 
-export function formatCandidateExperienceYears(years, language = 'vi') {
+export function formatCandidateExperienceYears(years, language = getCurrentUiLocale()) {
   const n = Number(years);
   if (!Number.isFinite(n) || n <= 0) return '—';
   return getCandidateCopy(language).format.years(n);
 }
 
-export function formatCandidateAgeGender(candidate, language = 'vi') {
+export function formatCandidateAgeGender(candidate, language = getCurrentUiLocale()) {
   const gender = formatCandidateGender(candidate?.gender, language);
   let agePart = '';
   if (candidate?.birthDate) {
@@ -799,7 +800,7 @@ export function formatCandidateAgeGender(candidate, language = 'vi') {
   return [gender !== '—' ? gender : null, agePart].filter(Boolean).join(', ') || '—';
 }
 
-export function formatCandidateListDate(value, language = 'vi') {
+export function formatCandidateListDate(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     return new Date(value).toLocaleDateString(getDateLocale(language));
@@ -808,6 +809,6 @@ export function formatCandidateListDate(value, language = 'vi') {
   }
 }
 
-export function formatCandidateNumber(n, language = 'vi') {
+export function formatCandidateNumber(n, language = getCurrentUiLocale()) {
   return Number(n || 0).toLocaleString(getDateLocale(language));
 }

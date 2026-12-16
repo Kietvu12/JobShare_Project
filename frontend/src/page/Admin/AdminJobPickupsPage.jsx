@@ -24,6 +24,7 @@ import {
   Check,
   Image as ImageIcon,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   if (lang === 'en' && (enText != null && enText !== '')) return enText;
@@ -359,11 +360,11 @@ const AdminJobPickupsPage = () => {
         const cu = res.data.pickup.coverUrl ?? res.data.key ?? '';
         setForm((prev) => ({ ...prev, coverUrl: cu }));
       } else {
-        alert(res?.message || 'Upload ảnh cover thất bại');
+        alert(res?.message || uiText('Upload ảnh cover thất bại', 'Cover image upload failed', 'カバー画像のアップロードに失敗しました'));
       }
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Upload ảnh cover thất bại');
+      alert(err.message || uiText('Upload ảnh cover thất bại', 'Cover image upload failed', 'カバー画像のアップロードに失敗しました'));
     } finally {
       setCoverUploading(false);
       e.target.value = '';
@@ -1002,11 +1003,11 @@ const AdminJobPickupsPage = () => {
               <div>
                 <label className="mb-1 block text-xs font-semibold flex items-center gap-1.5" style={{ color: '#374151' }}>
                   <ImageIcon className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                  {t.jobPickupsCoverLabel || 'Ảnh cover'}
+                  {t.jobPickupsCoverLabel || uiText('Ảnh cover', 'Cover image', 'カバー画像')}
                 </label>
                 {!editingId ? (
                   <p className="text-[11px]" style={{ color: '#6b7280' }}>
-                    {t.jobPickupsCoverHintCreate || 'Lưu pick-up trước, sau đó chọn ảnh cover.'}
+                    {t.jobPickupsCoverHintCreate || uiText('Lưu pick-up trước, sau đó chọn ảnh cover.', 'Save the pick-up first, then choose a cover image.', '先にピックアップを保存し、その後カバー画像を選択してください。')}
                   </p>
                 ) : (
                   <>
@@ -1028,7 +1029,7 @@ const AdminJobPickupsPage = () => {
                     />
                     {coverUploading ? (
                       <p className="mt-1 text-[11px]" style={{ color: '#2563eb' }}>
-                        {t.uploadingLabel || 'Đang tải...'}
+                        {t.uploadingLabel || uiText('Đang tải...', 'Loading...', '読み込み中...')}
                       </p>
                     ) : null}
                   </>

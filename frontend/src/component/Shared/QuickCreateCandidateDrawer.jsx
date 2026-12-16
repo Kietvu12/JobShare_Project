@@ -12,7 +12,6 @@ import {
   mergeResumeDataFromAi,
   mapMergedToQuickCreateVisibleForm,
   appendFullCvFieldsToFormData,
-  CV_AI_PARSE_URL,
   resolveCurrentLocationAndDesiredFromCv,
   isValidJobCategoryId,
 } from '../../utils/mergeResumeDataFromAi.js';
@@ -24,6 +23,7 @@ import {
   CV_TEMPLATE_PREVIEW_MIN,
   getCvTemplateLabel,
 } from '../../utils/cvTemplateMeta.js';
+import { uiText } from '../../utils/uiText.js';
 
 const jlptOptions = [
   { value: '', labelKey: 'addCandidateSelectJlpt', fallback: 'Chọn JLPT' },
@@ -329,7 +329,7 @@ export default function QuickCreateCandidateDrawer({
       ? 'Duplicate profile detected'
       : language === 'ja'
         ? '重複プロフィールが検出されました'
-        : 'Phát hiện hồ sơ trùng',
+        : uiText('Phát hiện hồ sơ trùng', 'Duplicate profile detected', '重複するプロフィールが見つかりました'),
     matchedProfile: t.candidateDuplicateWithCvDetail || (language === 'en' ? 'Matches existing profile:' : language === 'ja' ? '重複元プロフィール：' : 'Trùng với hồ sơ:'),
     ownerTitle: language === 'en' ? 'Owner' : language === 'ja' ? '所有者' : 'Thuộc về',
     unknownOwner: t.candidateDuplicateOwnerUnknown || (language === 'en' ? 'Owner unknown' : language === 'ja' ? '所有者不明' : 'Chưa xác định CTV/ứng viên'),
@@ -618,7 +618,7 @@ export default function QuickCreateCandidateDrawer({
     const next = {};
     if (!String(form.nameKanji || '').trim()) next.nameKanji = t.requiredFields || 'Vui lòng nhập họ tên';
     if (!String(form.email || '').trim()) next.email = t.requiredFields || 'Vui lòng nhập email';
-    else if (!isValidEmail(form.email)) next.email = t.invalidEmail || 'Email không hợp lệ';
+    else if (!isValidEmail(form.email)) next.email = t.invalidEmail || uiText('Email không hợp lệ', 'Invalid email', 'メールアドレスが正しくありません');
     // Only name, email, and CV are required in quick create.
     if (!isEditMode) {
       // Removed from quick-create step: currentSalary, desiredSalary, desiredPosition, desiredStartDate.
@@ -629,7 +629,7 @@ export default function QuickCreateCandidateDrawer({
           ? 'Please select a CV template'
           : language === 'ja'
             ? 'CVテンプレートを選択してください'
-            : 'Vui lòng chọn loại template CV';
+            : uiText('Vui lòng chọn loại template CV', 'Please select a CV template type', 'CVテンプレートの種類を選択してください');
       }
     }
     if (!cvFile && !existingCvFileName) {
@@ -637,23 +637,23 @@ export default function QuickCreateCandidateDrawer({
     } else if (cvFile) {
       if (!isSupportedCvOriginalFile(cvFile)) {
         next.cvFile =
-          t.invalidOriginalFile || 'Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS';
+          t.invalidOriginalFile || uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS', 'Please select a PDF, Word, Excel, PowerPoint, image (JPG/PNG/...), TXT, RTF or ODT/ODS file', 'PDF、Word、Excel、PowerPoint、画像（JPG/PNG等）、TXT、RTF、ODT/ODSファイルを選択してください');
       } else if (cvFile.size > maxCvBytes) {
-        next.cvFile = t.fileTooLarge || 'File CV tối đa 40MB';
+        next.cvFile = t.fileTooLarge || uiText('File CV tối đa 40MB', 'CV file must be at most 40MB', 'CVファイルは最大40MBです');
       }
     }
 
-    if (form.phone && !isValidCvPhone(form.phone)) next.phone = t.invalidPhone || 'Số điện thoại không hợp lệ';
+    if (form.phone && !isValidCvPhone(form.phone)) next.phone = t.invalidPhone || uiText('Số điện thoại không hợp lệ', 'Invalid phone number', '電話番号が正しくありません');
     if (isEditMode && form.experienceYears !== '' && !/^(0|[1-9]\d*)$/.test(String(form.experienceYears).trim())) {
-      next.experienceYears = t.invalidExperienceYears || 'Số năm kinh nghiệm không hợp lệ';
+      next.experienceYears = t.invalidExperienceYears || uiText('Số năm kinh nghiệm không hợp lệ', 'Invalid years of experience', '経験年数が正しくありません');
     }
 
     if (shokumuFile) {
       if (!isSupportedCvOriginalFile(shokumuFile)) {
         next.shokumuFile =
-          t.invalidOriginalFile || 'Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS';
+          t.invalidOriginalFile || uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS', 'Please select a PDF, Word, Excel, PowerPoint, image (JPG/PNG/...), TXT, RTF or ODT/ODS file', 'PDF、Word、Excel、PowerPoint、画像（JPG/PNG等）、TXT、RTF、ODT/ODSファイルを選択してください');
       } else if (shokumuFile.size > maxCvBytes) {
-        next.shokumuFile = t.fileTooLargeShokumu || 'File Shokumu tối đa 40MB';
+        next.shokumuFile = t.fileTooLargeShokumu || uiText('File Shokumu tối đa 40MB', 'Shokumu file must be at most 40MB', '職務経歴書ファイルは最大40MBです');
       }
     }
     setErrors(next);
@@ -667,10 +667,10 @@ export default function QuickCreateCandidateDrawer({
     if (errs.email) labels.push(t.addCandidateEmail || 'Email');
     if (errs.phone) labels.push(t.addCandidatePhone || 'Số điện thoại');
     if (errs.jobCategoryId) labels.push(t.jobCategoryLabel || 'Ngành nghề');
-    if (errs.currentLocationCountry) labels.push(currentLocationLabel || 'Địa điểm hiện tại');
+    if (errs.currentLocationCountry) labels.push(currentLocationLabel || uiText('Địa điểm hiện tại', 'Current location', '現在の所在地'));
     if (errs.jpResidenceStatus) labels.push(t.jpResidenceStatus || 'Tư cách lưu trú');
     if (errs.jlptLevel) labels.push(t.addCandidateSelectJlpt || 'JLPT');
-    if (errs.experienceYears) labels.push(t.experienceYears || 'Số năm kinh nghiệm');
+    if (errs.experienceYears) labels.push(t.experienceYears || uiText('Số năm kinh nghiệm', 'Years of experience', '経験年数'));
     if (errs.cvFile) labels.push(t.addCandidateCvLabel || t.cvFile || 'File CV');
     if (errs.shokumuFile) labels.push(t.addCandidateShokumuLabel || 'Shokumu');
     if (errs.cvTemplate) labels.push(language === 'en' ? 'CV template' : language === 'ja' ? 'CVテンプレート' : 'Loại template CV');
@@ -688,7 +688,7 @@ export default function QuickCreateCandidateDrawer({
     if (language === 'ja') {
       return `必須項目を入力してください: ${labels.join('、')}`;
     }
-    return `Vui lòng bổ sung: ${labels.join(', ')}`;
+    return uiText(`Vui lòng bổ sung: ${labels.join(', ')}`, `Please add: ${labels.join(', ')}`, `次の項目を補完してください: ${labels.join(', ')}`);
   };
 
   const buildSubmitCvData = () => {
@@ -847,29 +847,16 @@ export default function QuickCreateCandidateDrawer({
     setAiParseLoading(true);
     const aiParseFailMessage =
       t.addCandidateAiParseFail ||
-      'AI không thể thực hiện phân tích hồ sơ này, xin vui lòng thử lại hoặc bổ sung thủ công';
+      uiText('AI không thể thực hiện phân tích hồ sơ này, xin vui lòng thử lại hoặc bổ sung thủ công', 'AI could not analyze this profile. Please try again or add the information manually.', 'AIがこのプロフィールを解析できませんでした。再試行するか、手動で補足してください。');
     try {
-      const formDataUpload = new FormData();
-      parseableFiles.forEach((file) => {
-        formDataUpload.append('files', file);
-      });
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), CV_AI_PARSE_TIMEOUT_MS);
-      let response;
+      let data;
       try {
-        response = await fetch(CV_AI_PARSE_URL, {
-          method: 'POST',
-          body: formDataUpload,
-          signal: controller.signal,
-        });
+        data = await apiService.parseCvFromFiles(parseableFiles, { signal: controller.signal });
       } finally {
         clearTimeout(timeoutId);
       }
-      if (!response.ok) {
-        setAiParseError(aiParseFailMessage);
-        return null;
-      }
-      const data = await response.json().catch(() => null);
       if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
         setAiParseError(aiParseFailMessage);
         return null;
@@ -902,7 +889,7 @@ export default function QuickCreateCandidateDrawer({
         ? await apiService.updateCVStorage(candidateId, payload, { asApplicant: variant === 'applicant' })
         : await apiService.createCVStorage(payload);
       if (!res?.success) {
-        notify.error(res?.message || t.quickCreateCreateFailed || 'Không tạo được hồ sơ');
+        notify.error(res?.message || t.quickCreateCreateFailed || uiText('Không tạo được hồ sơ', 'Could not create profile', 'プロフィールを作成できませんでした'));
         return;
       }
       const savedCv = res?.data?.cv || res?.data?.candidate || res?.data || null;
@@ -918,7 +905,7 @@ export default function QuickCreateCandidateDrawer({
       const isDuplicateBlocked = res?.status === 409 || dupInfo?.blocked;
 
       if (isEditMode) {
-        notify.success(t.saved || 'Đã cập nhật thông tin');
+        notify.success(t.saved || uiText('Đã cập nhật thông tin', 'Information updated', '情報を更新しました'));
         onUpdated?.(savedCv, dupInfo);
         window.setTimeout(() => handleClose(), 0);
         return;
@@ -935,17 +922,17 @@ export default function QuickCreateCandidateDrawer({
           ownerLines: getDuplicateOwnerDisplayLines(duplicateWithCv, { language, t }),
           savedCvId: savedCv?.id || null,
         });
-        notify.warning(res.message || t.quickCreateSystemDuplicateWarning || 'Hồ sơ tạo mới trùng với hồ sơ khác trong hệ thống.');
+        notify.warning(res.message || t.quickCreateSystemDuplicateWarning || uiText('Hồ sơ tạo mới trùng với hồ sơ khác trong hệ thống.', 'The new profile duplicates another profile in the system.', '新規プロフィールがシステム内の他のプロフィールと重複しています。'));
         onCreated?.(savedCv, dupInfo);
         return;
       }
 
       if (isDuplicateBlocked) {
-        notify.error(res.message || t.quickCreateDuplicateBlocked || 'Hồ sơ khởi tạo thất bại vì thông tin đã trùng với hồ sơ hợp lệ khác.');
+        notify.error(res.message || t.quickCreateDuplicateBlocked || uiText('Hồ sơ khởi tạo thất bại vì thông tin đã trùng với hồ sơ hợp lệ khác.', 'Profile creation failed because the information duplicates another valid profile.', '情報が他の有効なプロフィールと重複しているため、作成に失敗しました。'));
       } else if (isDuplicate) {
-        notify.error(res.message || t.quickCreateCreateFailed || 'Hồ sơ khởi tạo thất bại');
+        notify.error(res.message || t.quickCreateCreateFailed || uiText('Hồ sơ khởi tạo thất bại', 'Profile creation failed', 'プロフィールの作成に失敗しました'));
       } else {
-        notify.success(t.quickCreateCreateSuccess || 'Tạo hồ sơ thành công');
+        notify.success(t.quickCreateCreateSuccess || uiText('Tạo hồ sơ thành công', 'Profile created successfully', 'プロフィールを作成しました'));
       }
 
       onCreated?.(savedCv, dupInfo);
@@ -959,13 +946,13 @@ export default function QuickCreateCandidateDrawer({
           notify.error(
             error?.message ||
             t.quickCreateOwnDuplicateWarning ||
-            'Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để chỉnh sửa thay vì tạo mới.'
+            uiText('Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để chỉnh sửa thay vì tạo mới.', 'You already have a valid profile with the same email or phone number. Please open the existing profile to edit it instead of creating a new one.', '同じメールアドレスまたは電話番号の有効なプロフィールがすでにあります。新規作成ではなく、既存のプロフィールを開いて編集してください。')
           );
         } else {
-          notify.warning(t.quickCreateSystemDuplicateWarning || 'Hồ sơ bạn tạo đã trùng với hồ sơ khác trong hệ thống. Hãy kiểm tra hoặc liên lạc với admin để được trợ giúp');
+          notify.warning(t.quickCreateSystemDuplicateWarning || uiText('Hồ sơ bạn tạo đã trùng với hồ sơ khác trong hệ thống. Hãy kiểm tra hoặc liên lạc với admin để được trợ giúp', 'The profile you created duplicates another profile in the system. Please check or contact an admin for help', '作成したプロフィールはシステム内の他のプロフィールと重複しています。確認するか、管理者にお問い合わせください'));
         }
       } else {
-        notify.error(error?.message || t.quickCreateCreateFailed || 'Không tạo được hồ sơ');
+        notify.error(error?.message || t.quickCreateCreateFailed || uiText('Không tạo được hồ sơ', 'Could not create profile', 'プロフィールを作成できませんでした'));
       }
     } finally {
       setSaving(false);
@@ -997,17 +984,17 @@ export default function QuickCreateCandidateDrawer({
     } else if (cvFile) {
       if (!isSupportedCvOriginalFile(cvFile)) {
         next.cvFile =
-          t.invalidOriginalFile || 'Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS';
+          t.invalidOriginalFile || uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS', 'Please select a PDF, Word, Excel, PowerPoint, image (JPG/PNG/...), TXT, RTF or ODT/ODS file', 'PDF、Word、Excel、PowerPoint、画像（JPG/PNG等）、TXT、RTF、ODT/ODSファイルを選択してください');
       } else if (cvFile.size > maxCvBytes) {
-        next.cvFile = t.fileTooLarge || 'File CV tối đa 40MB';
+        next.cvFile = t.fileTooLarge || uiText('File CV tối đa 40MB', 'CV file must be at most 40MB', 'CVファイルは最大40MBです');
       }
     }
     if (shokumuFile) {
       if (!isSupportedCvOriginalFile(shokumuFile)) {
         next.shokumuFile =
-          t.invalidOriginalFile || 'Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS';
+          t.invalidOriginalFile || uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/...), TXT, RTF hoặc ODT/ODS', 'Please select a PDF, Word, Excel, PowerPoint, image (JPG/PNG/...), TXT, RTF or ODT/ODS file', 'PDF、Word、Excel、PowerPoint、画像（JPG/PNG等）、TXT、RTF、ODT/ODSファイルを選択してください');
       } else if (shokumuFile.size > maxCvBytes) {
-        next.shokumuFile = t.fileTooLargeShokumu || 'File Shokumu tối đa 40MB';
+        next.shokumuFile = t.fileTooLargeShokumu || uiText('File Shokumu tối đa 40MB', 'Shokumu file must be at most 40MB', '職務経歴書ファイルは最大40MBです');
       }
     }
     if (!isEditMode && !isCvTemplateId(selectedCvTemplate)) {
@@ -1015,7 +1002,7 @@ export default function QuickCreateCandidateDrawer({
         ? 'Please select a CV template'
         : language === 'ja'
           ? 'CVテンプレートを選択してください'
-          : 'Vui lòng chọn loại template CV';
+          : uiText('Vui lòng chọn loại template CV', 'Please select a CV template type', 'CVテンプレートの種類を選択してください');
     }
     setErrors(next);
     return { valid: Object.keys(next).length === 0, errors: next };
@@ -1101,7 +1088,7 @@ export default function QuickCreateCandidateDrawer({
                       </button>
                     ))}
                     <div ref={collaboratorDropdownLoadMoreRef} className="h-8 flex items-center justify-center text-[10px] text-gray-400">
-                      {collaboratorLoadingMore ? 'Đang tải thêm...' : collaboratorHasMore ? 'Cuộn để tải thêm' : 'Hết danh sách'}
+                      {collaboratorLoadingMore ? uiText('Đang tải thêm...', 'Loading more...', 'さらに読み込み中...') : collaboratorHasMore ? uiText('Cuộn để tải thêm', 'Scroll to load more', 'スクロールしてさらに読み込み') : uiText('Hết danh sách', 'End of list', 'リストの終わり')}
                     </div>
                   </>
                 )}
@@ -1165,7 +1152,7 @@ export default function QuickCreateCandidateDrawer({
     ? 'Internal notes about this candidate...'
     : language === 'ja'
       ? '候補者に関するメモ...'
-      : 'Ghi chú nội bộ về ứng viên...';
+      : uiText('Ghi chú nội bộ về ứng viên...', 'Internal notes about this candidate...', '候補者に関する社内メモ...');
 
   const renderMemoField = () => (
     <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
@@ -1333,7 +1320,7 @@ export default function QuickCreateCandidateDrawer({
                       ? 'Upload the CV file and choose a template to continue.'
                       : language === 'ja'
                         ? 'CVファイルをアップロードし、テンプレートを選択してください。'
-                        : 'Tải file CV và chọn template để tiếp tục.'}
+                        : uiText('Tải file CV và chọn template để tiếp tục.', 'Upload a CV file and choose a template to continue.', '続行するにはCVファイルをアップロードし、テンプレートを選択してください。')}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1372,7 +1359,7 @@ export default function QuickCreateCandidateDrawer({
                           ? 'Preview images will be updated when QA provides assets.'
                           : language === 'ja'
                             ? 'プレビュー画像はQA提供後に更新されます。'
-                            : 'Ảnh preview sẽ được cập nhật khi QA gửi file mẫu.'}
+                            : uiText('Ảnh preview sẽ được cập nhật khi QA gửi file mẫu.', 'The preview image will be updated when QA sends the sample file.', 'プレビュー画像は、QAからサンプルファイルが届き次第更新されます。')}
                       </p>
                     </div>
                     <CvTemplatePickerCards
@@ -1422,7 +1409,7 @@ export default function QuickCreateCandidateDrawer({
                         ? 'Missing or invalid information:'
                         : language === 'ja'
                           ? '未入力または不正な項目:'
-                          : 'Thiếu hoặc chưa hợp lệ:'}
+                          : uiText('Thiếu hoặc chưa hợp lệ:', 'Missing or invalid:', '不足または無効:')}
                     </p>
                     <ul className="list-disc pl-4 space-y-0.5">
                       {activeValidationErrors.map(([fieldKey, message]) => (
@@ -1440,7 +1427,7 @@ export default function QuickCreateCandidateDrawer({
                                   ? 'Back to upload CV'
                                   : language === 'ja'
                                     ? 'CVアップロードに戻る'
-                                    : 'Quay lại tải CV'}
+                                    : uiText('Quay lại tải CV', 'Back to CV upload', 'CVアップロードに戻る')}
                               </button>
                             </>
                           ) : null}
@@ -1475,7 +1462,7 @@ export default function QuickCreateCandidateDrawer({
                             ? 'A CV file is required before saving the profile.'
                             : language === 'ja'
                               ? 'プロフィール保存前にCVファイルが必要です。'
-                              : 'Cần có file CV trước khi lưu hồ sơ.'}
+                              : uiText('Cần có file CV trước khi lưu hồ sơ.', 'A CV file is required before saving the profile.', 'プロフィールを保存する前にCVファイルが必要です。')}
                         </p>
                         <label className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-amber-300 bg-white px-4 py-4 text-sm text-gray-600 cursor-pointer hover:bg-amber-50/50">
                           <Upload className="w-4 h-4 shrink-0" />

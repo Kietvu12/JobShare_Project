@@ -16,7 +16,8 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
-import { getJobApplicationStatus, getJobApplicationStatusLabelByLanguage } from '../../utils/jobApplicationStatus';
+import { getJobApplicationStatus } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel } from '../../utils/businessApplicationStatusFlow';
 
 /**
  * Danh sách ứng tuyển của một ứng viên.
@@ -232,7 +233,11 @@ const CandidateApplicationsPage = ({ useAdminAPI = false }) => {
                       </td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-1 rounded text-xs font-medium" style={getStatusStyle(app.status)}>
-                          {getJobApplicationStatusLabelByLanguage(app.status, language)}
+                          {resolveApplicationStatusLabel(app.status, language, {
+                            job: app.job,
+                            businessId: app.job?.businessId ?? app.job?.business_id,
+                            collaboratorId: app.collaboratorId ?? app.collaborator_id,
+                          })}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">

@@ -1,3 +1,5 @@
+import { uiText } from './uiText.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /** Shared rules for “hồ sơ thiếu thông tin để AI matching job” (list, detail, job nominate). */
 
 export const hasCvMatchingFieldValue = (value) => {
@@ -45,7 +47,7 @@ export const hasCvOriginalFile = (candidate = {}) => {
 export const getAiMatchingMissingFieldLabel = (fieldKey, lang, t = {}) => {
   const labels = {
     jobCategory: {
-      vi: t.jobCategory || 'Ngành nghề',
+      vi: t.jobCategory || uiText('Ngành nghề', 'Industry', '業種'),
       en: t.jobCategory || 'Job category',
       ja: t.jobCategory || '職種',
     },
@@ -65,12 +67,12 @@ export const getAiMatchingMissingFieldLabel = (fieldKey, lang, t = {}) => {
       ja: t.desiredSalary || '希望給与',
     },
     jpLevel: {
-      vi: t.japaneseLevel || 'Trình độ tiếng Nhật',
+      vi: t.japaneseLevel || uiText('Trình độ tiếng Nhật', 'Japanese level', '日本語レベル'),
       en: t.japaneseLevel || 'Japanese proficiency',
       ja: t.japaneseLevel || '日本語レベル',
     },
     experienceYears: {
-      vi: t.experienceYears || 'Số năm kinh nghiệm',
+      vi: t.experienceYears || uiText('Số năm kinh nghiệm', 'Years of experience', '経験年数'),
       en: t.experienceYears || 'Years of experience',
       ja: t.experienceYears || '経験年数',
     },
@@ -85,7 +87,7 @@ export const getAiMatchingMissingFieldLabel = (fieldKey, lang, t = {}) => {
       ja: t.cvFile || 'CVファイル',
     },
     name: {
-      vi: t.name || 'Họ tên',
+      vi: t.name || uiText('Họ tên', 'Full name', '氏名'),
       en: t.name || 'Name',
       ja: t.name || '氏名',
     },
@@ -159,7 +161,7 @@ export const getAiMatchingMissingFields = (candidate = {}) => {
   ].filter((item) => item.missing);
 };
 
-export const formatAiMatchingMissingFieldsTooltip = (candidate, { language = 'vi', t = {} } = {}) => {
+export const formatAiMatchingMissingFieldsTooltip = (candidate, { language = getCurrentUiLocale(), t = {} } = {}) => {
   const missingFields = getAiMatchingMissingFields(candidate);
   if (!missingFields.length) return '';
   const names = missingFields.map((field) => getAiMatchingMissingFieldLabel(field.key, language, t));

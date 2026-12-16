@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const AddJobCategoryPage = () => {
   const navigate = useNavigate();
@@ -257,10 +258,10 @@ const AddJobCategoryPage = () => {
       if (hasAnyInfo) {
         // Only validate if user started filling this category
         if (!child.name || !child.name.trim()) {
-          childErrors[`child_${index}_name`] = 'Tên category con là bắt buộc';
+          childErrors[`child_${index}_name`] = uiText('Tên category con là bắt buộc', 'Child category name is required', '子カテゴリ名は必須です');
         }
         if (!child.slug || !child.slug.trim()) {
-          childErrors[`child_${index}_slug`] = 'Slug category con là bắt buộc';
+          childErrors[`child_${index}_slug`] = uiText('Slug category con là bắt buộc', 'Child category slug is required', '子カテゴリのスラッグは必須です');
         }
         
         // Only add to validChildCategories if it passes validation
@@ -273,7 +274,7 @@ const AddJobCategoryPage = () => {
 
     if (Object.keys(childErrors).length > 0) {
       setErrors(prev => ({ ...prev, ...childErrors }));
-      alert('Vui lòng điền đầy đủ thông tin cho các category con (tên và slug là bắt buộc)');
+      alert(uiText('Vui lòng điền đầy đủ thông tin cho các category con (tên và slug là bắt buộc)', 'Please fill in all the subcategory information (name and slug are required)', 'すべてのサブカテゴリ情報を入力してください（名前とslugは必須です）'));
       return;
     }
 
@@ -437,10 +438,10 @@ const AddJobCategoryPage = () => {
               createdIds.set(`child_${originalIndex}`, childId);
               createdChildIds.push(childId);
             } else {
-              errors.push(`Category "${child.name}": ${childResponse.message || 'Lỗi không xác định'}`);
+              errors.push(`Category "${child.name}": ${childResponse.message || uiText('Lỗi không xác định', 'Unknown error', '不明なエラー')}`);
             }
           } catch (error) {
-            errors.push(`Category "${child.name}": ${error.message || 'Lỗi không xác định'}`);
+            errors.push(`Category "${child.name}": ${error.message || uiText('Lỗi không xác định', 'Unknown error', '不明なエラー')}`);
           }
         }
 
@@ -639,7 +640,7 @@ const AddJobCategoryPage = () => {
             <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
               {t.jobCategorySlugLabel} <span style={{ color: '#ef4444' }}>*</span>
               <span className="text-[10px] ml-2" style={{ color: '#6b7280' }}>
-                (Tự động tạo từ tên VI)
+                {uiText('(Tự động tạo từ tên VI)', '(Auto-generated from the VI name)', '（VI名から自動生成）')}
               </span>
             </label>
             <input
@@ -677,7 +678,7 @@ const AddJobCategoryPage = () => {
               name="description"
               value={formData.description}
               onChange={handleInputChange}
-              placeholder="Mô tả về danh mục..."
+              placeholder={uiText('Mô tả về danh mục...', 'Description of the category...', 'カテゴリの説明...')}
               rows="3"
               className="w-full px-3 py-2 border rounded-lg text-xs resize-none"
               style={{
@@ -782,7 +783,7 @@ const AddJobCategoryPage = () => {
                   parentCategories.map((category) => {
                     const indent = '  '.repeat(category.level || 0);
                     const prefix = category.level > 0 ? '└─ ' : '';
-                    const levelIndicator = category.level > 0 ? `[Cấp ${category.level}] ` : '[Cấp 0] ';
+                    const levelIndicator = category.level > 0 ? uiText(`[Cấp ${category.level}] `, `[Level ${category.level}] `, `[レベル${category.level}] `) : uiText('[Cấp 0] ', '[Level 0] ', '[レベル0] ');
                     return (
                       <option key={category.id} value={category.id}>
                         {levelIndicator}{indent}{prefix}{category.name}
@@ -790,7 +791,7 @@ const AddJobCategoryPage = () => {
                     );
                   })
                 ) : (
-                  <option disabled>Đang tải danh sách categories...</option>
+                  <option disabled>{uiText('Đang tải danh sách categories...', 'Loading categories...', 'カテゴリ一覧を読み込み中...')}</option>
                 )}
               </select>
             </div>
@@ -799,14 +800,14 @@ const AddJobCategoryPage = () => {
                 ? (() => {
                     const selectedParent = parentCategories.find(c => c.id === formData.parentId);
                     if (selectedParent) {
-                      return `Category này sẽ là con của: "${selectedParent.fullPath || selectedParent.name}" (Cấp ${(selectedParent.level || 0) + 1})`;
+                      return uiText(`Category này sẽ là con của: "${selectedParent.fullPath || selectedParent.name}" (Cấp ${(selectedParent.level || 0) + 1})`, `This category will be a child of: "${selectedParent.fullPath || selectedParent.name}" (Level ${(selectedParent.level || 0) + 1})`, `このカテゴリは次の子になります: 「${selectedParent.fullPath || selectedParent.name}」（レベル${(selectedParent.level || 0) + 1}）`);
                     }
-                    return `Đây là category con của category đã chọn`;
+                    return uiText(`Đây là category con của category đã chọn`, `This is a child category of the selected category`, `選択したカテゴリの子カテゴリです`);
                   })()
-                : 'Đây là category cấp cha (không có parent) - Cấp 0'}
+                : uiText('Đây là category cấp cha (không có parent) - Cấp 0', 'This is a top-level category (no parent) - Level 0', 'トップレベルのカテゴリです（親なし）- レベル0')}
             </p>
             <p className="text-[10px] mt-1 font-medium" style={{ color: '#2563eb' }}>
-              💡 Bạn có thể chọn bất kỳ category nào (kể cả category đã có parent) để tạo category con
+              {uiText('💡 Bạn có thể chọn bất kỳ category nào (kể cả category đã có parent) để tạo category con', '💡 You can choose any category (including one that already has a parent) to create a child category', '💡 任意のカテゴリ（親を持つカテゴリも可）を選択して子カテゴリを作成できます')}
             </p>
           </div>
 
@@ -872,9 +873,9 @@ const AddJobCategoryPage = () => {
           <div className="border-t pt-4" style={{ borderColor: '#e5e7eb' }}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-semibold" style={{ color: '#111827' }}>Thêm category con cùng lúc</h3>
+                <h3 className="text-sm font-semibold" style={{ color: '#111827' }}>{uiText('Thêm category con cùng lúc', 'Add child categories at once', '子カテゴリを同時に追加')}</h3>
                 <p className="text-[10px] mt-1" style={{ color: '#6b7280' }}>
-                  Tạo nhiều category con của category này trong một lần
+                  {uiText('Tạo nhiều category con của category này trong một lần', 'Create multiple child categories of this category in one go', 'このカテゴリの子カテゴリを一度に複数作成')}
                 </p>
               </div>
               <button
@@ -894,7 +895,7 @@ const AddJobCategoryPage = () => {
                 }}
               >
                 <Plus className="w-3.5 h-3.5" />
-                {showAddChildren ? 'Ẩn' : 'Thêm category con'}
+                {showAddChildren ? uiText('Ẩn', 'Hidden', '非表示') : uiText('Thêm category con', 'Add child category', '子カテゴリを追加')}
               </button>
             </div>
 
@@ -924,7 +925,7 @@ const AddJobCategoryPage = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Tên category con <span style={{ color: '#ef4444' }}>*</span>
+                          {uiText('Tên category con', 'Child category name', '子カテゴリ名')} <span style={{ color: '#ef4444' }}>*</span>
                         </label>
                         <input
                           type="text"
@@ -982,12 +983,12 @@ const AddJobCategoryPage = () => {
                     <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Mô tả (VI)
+                          {uiText('Mô tả (VI)', 'Description (VI)', '説明（VI）')}
                         </label>
                         <textarea
                           value={child.description}
                           onChange={(e) => updateChildCategory(index, 'description', e.target.value)}
-                          placeholder="Mô tả về category con..."
+                          placeholder={uiText('Mô tả về category con...', 'Description of the child category...', '子カテゴリの説明...')}
                           rows="2"
                           className="w-full px-2 py-1.5 border rounded text-xs resize-none"
                           style={{
@@ -1006,7 +1007,7 @@ const AddJobCategoryPage = () => {
                       </div>
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Mô tả (EN)
+                          {uiText('Mô tả (EN)', 'Description (EN)', '説明（EN）')}
                         </label>
                         <textarea
                           value={child.descriptionEn}
@@ -1030,7 +1031,7 @@ const AddJobCategoryPage = () => {
                       </div>
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Mô tả (JP)
+                          {uiText('Mô tả (JP)', 'Description (JP)', '説明（JP）')}
                         </label>
                         <textarea
                           value={child.descriptionJp}
@@ -1057,7 +1058,7 @@ const AddJobCategoryPage = () => {
                     <div className="grid grid-cols-2 gap-3 mt-3">
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Thứ tự
+                          {uiText('Thứ tự', 'Order', '順序')}
                         </label>
                         <input
                           type="number"
@@ -1082,7 +1083,7 @@ const AddJobCategoryPage = () => {
 
                       <div>
                         <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                          Trạng thái
+                          {uiText('Trạng thái', 'Status', 'ステータス')}
                         </label>
                         <select
                           value={child.status}
@@ -1101,8 +1102,8 @@ const AddJobCategoryPage = () => {
                             e.target.style.boxShadow = 'none';
                           }}
                         >
-                          <option value="1">Đang hoạt động</option>
-                          <option value="0">Ẩn</option>
+                          <option value="1">{uiText('Đang hoạt động', 'Active', '有効')}</option>
+                          <option value="0">{uiText('Ẩn', 'Hidden', '非表示')}</option>
                         </select>
                       </div>
                     </div>
@@ -1110,7 +1111,7 @@ const AddJobCategoryPage = () => {
                     {/* Parent for child category (can be current category, another existing category, or another child being created) */}
                     <div className="mt-3">
                       <label className="block text-[10px] font-semibold mb-1" style={{ color: '#374151' }}>
-                        Category cha của category con này
+                        {uiText('Category cha của category con này', 'Parent category of this child category', 'この子カテゴリの親カテゴリ')}
                       </label>
                       <select
                         value={child.parentId || ''}
@@ -1129,13 +1130,13 @@ const AddJobCategoryPage = () => {
                           e.target.style.boxShadow = 'none';
                         }}
                       >
-                        <option value="">-- Sử dụng category chính làm parent --</option>
+                        <option value="">{uiText('-- Sử dụng category chính làm parent --', '-- Use the main category as parent --', '-- メインカテゴリを親にする --')}</option>
                         {/* Show other child categories being created (for nested children) */}
                         {childCategories.map((otherChild, otherIndex) => {
                           if (otherIndex === index) return null;
                           return (
                             <option key={`child_${otherIndex}`} value={`child_${otherIndex}`}>
-                              [Category con #{otherIndex + 1}] {otherChild.name || 'Chưa đặt tên'}
+                              [Category con #{otherIndex + 1}] {otherChild.name || uiText('Chưa đặt tên', 'Unnamed', '名称未設定')}
                             </option>
                           );
                         })}
@@ -1149,17 +1150,17 @@ const AddJobCategoryPage = () => {
                       <p className="text-[9px] mt-1" style={{ color: '#6b7280' }}>
                         {(() => {
                           if (!child.parentId) {
-                            return `Category con này sẽ thuộc về category chính "${formData.name || 'category đang tạo'}"`;
+                            return uiText(`Category con này sẽ thuộc về category chính "${formData.name || 'category đang tạo'}"`, `This child category will belong to the main category "${formData.name || 'the category being created'}"`, `この子カテゴリはメインカテゴリ「${formData.name || '作成中のカテゴリ'}」に属します`);
                           }
                           const parentOption = childCategories.find((_, i) => `child_${i}` === child.parentId.toString());
                           if (parentOption) {
-                            return `Category con này sẽ thuộc về category con khác đang được tạo: "${parentOption.name || 'Chưa đặt tên'}"`;
+                            return uiText(`Category con này sẽ thuộc về category con khác đang được tạo: "${parentOption.name || 'Chưa đặt tên'}"`, `This child category will belong to another child category being created: "${parentOption.name || 'Unnamed'}"`, `この子カテゴリは、作成中の別の子カテゴリ「${parentOption.name || '名称未設定'}」に属します`);
                           }
                           const existingParent = parentCategories.find(c => c.id === child.parentId);
                           if (existingParent) {
-                            return `Category con này sẽ thuộc về: "${existingParent.fullPath || existingParent.name}"`;
+                            return uiText(`Category con này sẽ thuộc về: "${existingParent.fullPath || existingParent.name}"`, `This child category will belong to: "${existingParent.fullPath || existingParent.name}"`, `この子カテゴリの所属先: 「${existingParent.fullPath || existingParent.name}」`);
                           }
-                          return `Category con này sẽ thuộc về category đã chọn`;
+                          return uiText(`Category con này sẽ thuộc về category đã chọn`, `This child category will belong to the selected category`, `この子カテゴリは選択したカテゴリに属します`);
                         })()}
                       </p>
                     </div>
@@ -1178,7 +1179,7 @@ const AddJobCategoryPage = () => {
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  Thêm category con khác
+                  {uiText('Thêm category con khác', 'Add another child category', '別の子カテゴリを追加')}
                 </button>
               </div>
             )}
@@ -1190,17 +1191,17 @@ const AddJobCategoryPage = () => {
           <div className="flex items-start gap-2">
             <Tag className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: '#2563eb' }} />
             <div className="text-xs" style={{ color: '#1e40af' }}>
-              <p className="font-semibold mb-1">Lưu ý về cấu trúc category:</p>
+              <p className="font-semibold mb-1">{uiText('Lưu ý về cấu trúc category:', 'Notes on category structure:', 'カテゴリ構造に関する注意:')}</p>
               <ul className="list-disc list-inside space-y-1">
-                <li><strong>Không chọn parent</strong> → Tạo category cấp cha (Cấp 0) - parentId = NULL</li>
-                <li><strong>Chọn category cấp cha</strong> → Tạo category con (Cấp 1)</li>
-                <li><strong>Chọn category cấp 1</strong> → Tạo category con của category con (Cấp 2)</li>
-                <li><strong>Chọn category cấp 2</strong> → Tạo category cấp 3, và cứ thế...</li>
-                <li className="mt-2 font-semibold" style={{ color: '#1e3a8a' }}>✅ Bạn có thể chọn BẤT KỲ category nào (kể cả category đã có parent) để tạo category con!</li>
+                <li><strong>{uiText('Không chọn parent', 'No parent selected', '親を選択しない')}</strong> → Tạo category cấp cha (Cấp 0) - parentId = NULL</li>
+                <li><strong>{uiText('Chọn category cấp cha', 'Select a parent-level category', '親レベルのカテゴリを選択')}</strong> {uiText('→ Tạo category con (Cấp 1)', '→ Create a child category (Level 1)', '→ 子カテゴリを作成（レベル1）')}</li>
+                <li><strong>{uiText('Chọn category cấp 1', 'Select a level 1 category', 'レベル1のカテゴリを選択')}</strong> {uiText('→ Tạo category con của category con (Cấp 2)', '→ Create a child of a child category (Level 2)', '→ 子カテゴリの子カテゴリを作成（レベル2）')}</li>
+                <li><strong>{uiText('Chọn category cấp 2', 'Select a level 2 category', 'レベル2のカテゴリを選択')}</strong> {uiText('→ Tạo category cấp 3, và cứ thế...', '→ Create a level 3 category, and so on...', '→ レベル3のカテゴリを作成、以降同様...')}</li>
+                <li className="mt-2 font-semibold" style={{ color: '#1e3a8a' }}>{uiText('✅ Bạn có thể chọn BẤT KỲ category nào (kể cả category đã có parent) để tạo category con!', '✅ You can choose ANY category (including one that already has a parent) to create a child category!', '✅ 任意のカテゴリ（親を持つカテゴリも可）を選択して子カテゴリを作成できます！')}</li>
                 {!categoryId && (
                   <li className="mt-2 font-semibold" style={{ color: '#1e3a8a' }}>✅ Bạn có thể tạo nhiều category con cùng lúc bằng cách sử dụng phần "Thêm category con cùng lúc"!</li>
                 )}
-                <li>Slug sẽ được tự động tạo từ tên, bạn có thể chỉnh sửa nếu cần</li>
+                <li>{uiText('Slug sẽ được tự động tạo từ tên, bạn có thể chỉnh sửa nếu cần', 'The slug is generated automatically from the name; you can edit it if needed', 'スラッグは名前から自動生成されます。必要に応じて編集できます')}</li>
               </ul>
             </div>
           </div>

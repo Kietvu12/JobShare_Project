@@ -1,4 +1,5 @@
 import { JOB_APPLICATION_STATUS_LABELS, JOB_APPLICATION_STATUS_MAX } from './jobApplicationStatus';
+import { getBusinessStatusLabel } from './businessApplicationStatusFlow';
 
 export const STATUS_CHANGE_THEME_MAP = {
   1: { headerBg: '#dc2626', bodyBg: '#fef2f2', outerBorder: '#fca5a5', chipBg: '#fee2e2', chipText: '#991b1b', accentText: '#991b1b' },
@@ -31,6 +32,11 @@ export function resolveStatusCodeFromName(statusName) {
     const ja = normalizeText(JOB_APPLICATION_STATUS_LABELS.ja?.[i]);
     if (normalizedStatus === vi || normalizedStatus === en || normalizedStatus === ja) {
       return i;
+    }
+    // Nhãn DN / Sàn CTV (新規推薦, 書類選考中, …)
+    for (const lang of ['vi', 'en', 'ja']) {
+      const biz = normalizeText(getBusinessStatusLabel(i, 'ctv_marketplace', lang));
+      if (biz && normalizedStatus === biz) return i;
     }
   }
 
@@ -105,7 +111,13 @@ export function parseStatusMessageContent(content) {
   if (paymentMatch) paymentAmount = paymentMatch[1].trim();
 
   const { reason, tags } = parseReasonAndTags(rawReason);
-  const statusCode = resolveStatusCodeFromName(statusName);
+  const markerMatch = content.match(/\[\[statusCode:(\d+)\]\]/);
+  const markerCode = markerMatch ? Number(markerMatch[1]) : null;
+  const statusCode = (
+    markerCode != null && markerCode >= 1 && markerCode <= JOB_APPLICATION_STATUS_MAX
+  )
+    ? markerCode
+    : resolveStatusCodeFromName(statusName);
 
   return {
     isStatusChange: true,

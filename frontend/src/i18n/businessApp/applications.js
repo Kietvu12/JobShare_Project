@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Job applications page strings */
 
 export const applicationsI18n = {
@@ -491,7 +492,7 @@ export function getApplicationDrawerCopy(language) {
   return applicationsI18n[language]?.drawer || applicationsI18n.vi.drawer;
 }
 
-export function getApplicationSourceLabel(sourceType, language = 'vi') {
+export function getApplicationSourceLabel(sourceType, language = getCurrentUiLocale()) {
   const s = applicationsI18n[language]?.sources || applicationsI18n.vi.sources;
   return s[sourceType] || s.other;
 }

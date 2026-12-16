@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowRight, Building2, Calendar, Info, Loader2, MapPin, Search, Sparkles, Star, Target, User,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 function truncateText(text, maxLen = 96) {
   const t = String(text ?? '').trim();
@@ -50,7 +51,7 @@ export function HealthOverviewGrid({ cards, title = 'Recruitment Health' }) {
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 sm:px-5 sm:py-3">
         <h2 className="text-xs font-semibold text-slate-800 sm:text-sm">{title}</h2>
-        <span className="text-xs sm:text-sm text-slate-400">Di chuột vào điểm để xem cách tính</span>
+        <span className="text-xs sm:text-sm text-slate-400">{uiText('Di chuột vào điểm để xem cách tính', 'Hover over a point to see how it is calculated', 'ポイントにカーソルを合わせると計算方法が表示されます')}</span>
       </div>
       <div className="grid grid-cols-2 gap-2 p-3 sm:gap-2.5 sm:p-4 lg:grid-cols-4">
         {cards.map((c) => {
@@ -101,7 +102,7 @@ export function AiMatchOverviewCard({
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 sm:px-5 sm:py-3">
         <Target className="h-3.5 w-3.5 shrink-0 text-[#0077B6]" />
-        <span className="text-xs font-semibold text-slate-800">AI gợi ý ứng viên</span>
+        <span className="text-xs font-semibold text-slate-800">{uiText('AI gợi ý ứng viên', 'AI candidate suggestions', 'AI候補者提案')}</span>
         <span className="ml-auto rounded-full bg-[#0077B6]/10 px-2 py-0.5 text-xs sm:text-sm font-semibold text-[#0077B6]">
           Scout
         </span>
@@ -109,8 +110,8 @@ export function AiMatchOverviewCard({
       <div className="min-w-0 space-y-3 p-4 sm:p-5">
         <p className="text-xs font-semibold text-slate-900 sm:text-sm">
           {matchLoading
-            ? 'Đang phân tích ứng viên phù hợp...'
-            : `Có ${matchedTotal.toLocaleString('vi-VN')} hồ sơ phù hợp với JD này`}
+            ? uiText('Đang phân tích ứng viên phù hợp...', 'Analyzing matching candidates...', '適合する候補者を分析中...')
+            : uiText(`Có ${matchedTotal.toLocaleString('vi-VN')} hồ sơ phù hợp với JD này`, `${matchedTotal.toLocaleString('vi-VN')} profile(s) match this JD`, `このJDに適合するプロフィールは${matchedTotal.toLocaleString('vi-VN')}件です`)}
         </p>
         {matchError ? (
           <p className="rounded-md border border-amber-100 bg-amber-50 px-2 py-1 text-xs sm:text-sm text-amber-800">
@@ -157,17 +158,17 @@ export function TopCandidatesOverview({
   return (
     <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-1.5 border-b border-slate-100 px-4 py-2.5 sm:px-5 sm:py-3">
-        <h2 className="text-xs font-semibold text-slate-800 sm:text-sm">Top ứng viên phù hợp</h2>
+        <h2 className="text-xs font-semibold text-slate-800 sm:text-sm">{uiText('Top ứng viên phù hợp', 'Top matching candidates', 'マッチ度の高い候補者')}</h2>
         <Info className="h-3 w-3 shrink-0 text-slate-300" />
       </div>
       <div className="p-4 sm:p-5">
         {matchLoading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-xs sm:text-sm text-slate-500">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Đang tải gợi ý AI...
+            {uiText('Đang tải gợi ý AI...', 'Loading AI suggestions...', 'AI提案を読み込み中...')}
           </div>
         ) : topCandidates.length === 0 ? (
-          <p className="py-6 text-center text-xs sm:text-sm text-slate-500">Chưa có ứng viên phù hợp hoặc JD chưa đồng bộ vector.</p>
+          <p className="py-6 text-center text-xs sm:text-sm text-slate-500">{uiText('Chưa có ứng viên phù hợp hoặc JD chưa đồng bộ vector.', 'No matching candidates yet, or the JD vector has not been synced.', 'マッチする候補者がまだいないか、JDのベクトルが同期されていません。')}</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {topCandidates.map((c, i) => {
@@ -221,7 +222,7 @@ export function TopCandidatesOverview({
             onClick={onViewAll}
             className="inline-flex items-center gap-1 rounded-lg border border-[#0077B6]/25 bg-[#0077B6]/5 px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#0077B6] transition-colors hover:bg-[#0077B6]/10"
           >
-            Xem tất cả ứng viên match
+            {uiText('Xem tất cả ứng viên match', 'View all matching candidates', 'マッチする候補者をすべて見る')}
             <ArrowRight className="h-3 w-3" />
           </button>
         </div>
@@ -237,7 +238,7 @@ export function ServicesActivityOverview({ serviceButtons, activities }) {
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-stretch">
       <section className="flex min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:min-h-[11rem]">
-        <h2 className="mb-3 shrink-0 text-xs font-semibold text-slate-800 sm:text-sm">Dịch vụ cho JD này</h2>
+        <h2 className="mb-3 shrink-0 text-xs font-semibold text-slate-800 sm:text-sm">{uiText('Dịch vụ cho JD này', 'Services for this JD', 'このJDのサービス')}</h2>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3 sm:items-stretch">
           {serviceButtons.map((sv) => {
             const active = sv.active;
@@ -251,7 +252,7 @@ export function ServicesActivityOverview({ serviceButtons, activities }) {
                 <span
                   className={`self-end rounded-full px-2 py-0.5 text-xs font-bold ${active ? SERVICE_STATUS_ACTIVE : SERVICE_STATUS_IDLE}`}
                 >
-                  {active ? 'Đang dùng' : 'Chưa dùng'}
+                  {active ? uiText('Đang dùng', 'In use', '使用中') : uiText('Chưa dùng', 'Not in use', '未使用')}
                 </span>
                 <div className="min-w-0 space-y-1">
                   <span className="block text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{sv.label}</span>
@@ -265,9 +266,9 @@ export function ServicesActivityOverview({ serviceButtons, activities }) {
         </div>
       </section>
       <section className="flex min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:min-h-[11rem]">
-        <h2 className="mb-3 text-xs font-semibold text-slate-800 sm:text-sm">Hoạt động gần đây</h2>
+        <h2 className="mb-3 text-xs font-semibold text-slate-800 sm:text-sm">{uiText('Hoạt động gần đây', 'Recent activity', '最近のアクティビティ')}</h2>
         {activities.length === 0 ? (
-          <p className="flex flex-1 items-center text-xs text-slate-500 sm:text-sm">Chưa có hoạt động.</p>
+          <p className="flex flex-1 items-center text-xs text-slate-500 sm:text-sm">{uiText('Chưa có hoạt động.', 'No activity yet.', 'アクティビティはまだありません。')}</p>
         ) : (
           <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
             {activities.map((a) => {

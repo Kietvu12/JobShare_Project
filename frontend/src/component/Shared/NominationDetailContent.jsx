@@ -9,9 +9,11 @@ import apiService from '../../services/api';
 import NominationChat from '../Chat/NominationChat';
 import NominationTimeline from '../Chat/NominationTimeline';
 import NominationDetailMetaPanels from './NominationDetailMetaPanels';
-import { getJobApplicationStatusOptionsByLanguage, getJobApplicationStatusLabelByLanguage, JOB_APPLICATION_STATUS_MAX } from '../../utils/jobApplicationStatus';
+import { getJobApplicationStatusOptionsByLanguage, JOB_APPLICATION_STATUS_MAX } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel } from '../../utils/businessApplicationStatusFlow';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 /** Đồng bộ với NominationChat.jsx */
 const STATUSES_REQUIRE_REJECTION = [4, 6, 10, 13, 16];
@@ -168,13 +170,15 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
       setMatchingDetail(null);
       setMatchingLoading(false);
       setMatchingReasonLoading(false);
-      return;
+      return undefined;
     }
     if (!nomination?.jobId || !nomination?.cv?.id) {
       setMatchingScore(null);
       setMatchingReason('');
       setMatchingDetail(null);
-      return;
+      setMatchingLoading(false);
+      setMatchingReasonLoading(false);
+      return undefined;
     }
     let cancelled = false;
     const run = async () => {
@@ -194,18 +198,19 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
             : Array.isArray(scoreRes?.data?.items)
               ? scoreRes.data.items
               : [];
-        const row = rows.find((r) => String(r?.id) === String(nomination.cv.id)) || rows[0] || null;
+        const row = rows.find((r) => String(r?.id ?? r?.cv_id ?? r?.cvId) === String(nomination.cv.id)) || rows[0] || null;
         setMatchingScore(row || null);
         setMatchingDetail(row || null);
         const reasoning = row?.reasoning ?? row?.reason ?? row?.matching_reason ?? null;
         const reason = typeof reasoning === 'object'
           ? reasoning?.vi || reasoning?.en || reasoning?.jp || ''
           : reasoning;
-        setMatchingReason(reason && String(reason).trim() ? String(reason).trim() : 'Không lấy được lý do.');
+        setMatchingReason(reason && String(reason).trim() ? String(reason).trim() : uiText('Không lấy được lý do.', 'Could not get the reason.', '理由を取得できませんでした。'));
       } catch (e) {
         if (!cancelled) {
           setMatchingScore(null);
-          setMatchingReason(e?.message || 'Không lấy được lý do.');
+          setMatchingDetail(null);
+          setMatchingReason(e?.message || uiText('Không lấy được lý do.', 'Could not load the reason.', '理由を取得できませんでした。'));
         }
       } finally {
         if (!cancelled) {
@@ -215,7 +220,11 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
       }
     };
     run();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      setMatchingLoading(false);
+      setMatchingReasonLoading(false);
+    };
   }, [nomination?.jobId, nomination?.cv?.id, isApplicant]);
 
   const downloadUsedCvZip = async () => {
@@ -319,7 +328,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
       return;
     }
     if (statusModalAttachReason && !statusReason.trim()) {
-      alert(t.chatReasonRequired || 'Vui lòng nhập lý do.');
+      alert(t.chatReasonRequired || uiText('Vui lòng nhập lý do.', 'Please enter a reason.', '理由を入力してください。'));
       return;
     }
 
@@ -437,10 +446,20 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
     );
   }
 
-  const statusLabelText = getJobApplicationStatusLabelByLanguage(nomination.status, language);
   const cv = nomination.cv || {};
   const job = nomination.job || {};
   const collaborator = nomination.collaborator || {};
+  const statusLabelContext = {
+    sourceType: nomination.sourceType
+      || ((job.businessId ?? job.business_id) != null
+        && (nomination.collaboratorId ?? nomination.collaborator_id ?? collaborator.id) != null
+        ? 'ctv_marketplace'
+        : null),
+    job,
+    businessId: job.businessId ?? job.business_id,
+    collaboratorId: nomination.collaboratorId ?? nomination.collaborator_id ?? collaborator.id,
+  };
+  const statusLabelText = resolveApplicationStatusLabel(nomination.status, language, statusLabelContext);
 
   const usedCvPath = nomination.cvPath || nomination.cv_path || '';
   let usedCvKind = null;
@@ -538,6 +557,27 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
     },
   };
 
+  const marketplaceBusinessId = job.businessId ?? job.business_id ?? job.business?.id ?? null;
+  const isMarketplaceCtvChat = !isAdmin && !isApplicant && marketplaceBusinessId != null;
+  const marketplaceCompanyName =
+    pickByLanguage(
+      job.business?.companyName,
+      job.business?.companyNameEn || job.business?.company_name_en,
+      job.business?.companyNameJp || job.business?.company_name_jp,
+      language,
+    )
+    || pickByLanguage(
+      job.recruitingCompanyName || job.recruitingCompany?.companyName || job.recruitingCompany?.name || job.recruitingCompany?.company_name,
+      job.recruitingCompanyNameEn || job.recruitingCompany?.companyNameEn || job.recruitingCompany?.company_name_en,
+      job.recruitingCompanyNameJp || job.recruitingCompany?.companyNameJp || job.recruitingCompany?.company_name_jp,
+      language,
+    )
+    || uiText('Doanh nghiệp', 'Business', '企業');
+  const ctvChatHeaderName = isMarketplaceCtvChat ? marketplaceCompanyName : 'Admin';
+  const ctvChatHeaderAvatar = isMarketplaceCtvChat
+    ? (marketplaceCompanyName || 'D').slice(0, 1).toUpperCase()
+    : 'A';
+
   const chatEl = (
     <NominationChat
       jobApplicationId={nomination.id}
@@ -552,9 +592,14 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
       cvStorageId={cv.id || null}
       cvPath={nomination.cvPath || nomination.cv_path || ''}
       candidateEditPath={cv.id ? `${basePath}/candidates/${cv.id}/edit` : ''}
-      mobileHeaderName={isAdmin ? (collaborator.fullName || collaborator.name || t.chatTitle) : (isApplicant ? (collaborator.fullName || collaborator.name || t.chatTitle) : 'Admin')}
-      mobileHeaderAvatar={isAdmin ? ((collaborator.fullName || collaborator.name || 'C').slice(0, 1).toUpperCase()) : (isApplicant ? ((collaborator.fullName || collaborator.name || 'C').slice(0, 1).toUpperCase()) : 'A')}
+      mobileHeaderName={isAdmin ? (collaborator.fullName || collaborator.name || t.chatTitle) : (isApplicant ? (collaborator.fullName || collaborator.name || t.chatTitle) : ctvChatHeaderName)}
+      mobileHeaderAvatar={isAdmin ? ((collaborator.fullName || collaborator.name || 'C').slice(0, 1).toUpperCase()) : (isApplicant ? ((collaborator.fullName || collaborator.name || 'C').slice(0, 1).toUpperCase()) : ctvChatHeaderAvatar)}
       onOpenInfoPanel={() => setMobileNominationInfoOpen(true)}
+      statusLabelContext={{
+        ...statusLabelContext,
+        sourceType: statusLabelContext.sourceType || (isMarketplaceCtvChat ? 'ctv_marketplace' : null),
+        businessId: statusLabelContext.businessId ?? marketplaceBusinessId,
+      }}
       {...(isAdmin && {
         collaboratorId: nomination.collaboratorId,
         currentStatus: nomination.status,
@@ -570,7 +615,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
   );
 
   const folderGroups = [
-    { key: 'original', label: 'CV gốc', files: originalsForUsedCv },
+    { key: 'original', label: uiText('CV gốc', 'Original CV', '元のCV'), files: originalsForUsedCv },
     ...Object.entries(templatesByNameForUsedCv)
       .filter(([, files]) => files.length > 0)
       .map(([key, files]) => ({ key: `template-${key}`, label: `Template / ${key}`, files })),
@@ -609,11 +654,11 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
               onClick={() => setMobileTimelineOpen((prev) => !prev)}
               className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
               aria-expanded={mobileTimelineOpen}
-              aria-label={t.timelineToggle || 'Hiển thị timeline'}
+              aria-label={t.timelineToggle || uiText('Hiển thị timeline', 'Show timeline', 'タイムラインを表示')}
             >
               <div className="min-w-0">
                 <p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: '#6b7280' }}>
-                  {t.currentStatus || 'Trạng thái hiện tại'}
+                  {t.currentStatus || uiText('Trạng thái hiện tại', 'Current status', '現在のステータス')}
                 </p>
                 <p className="truncate text-xs font-semibold" style={{ color: '#111827' }}>
                   {statusLabelText || '—'}
@@ -672,10 +717,10 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
             <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: '#f3f4f6' }}>
               <div>
                 <h3 className="text-sm font-semibold" style={{ color: '#111827' }}>
-                  CV ứng tuyển - {usedCvKind === 'original' ? 'CV_original' : `CV_Template / ${usedTemplateName || '—'}`}
+                  {uiText('CV ứng tuyển -', 'Application CV -', '応募CV -')} {usedCvKind === 'original' ? 'CV_original' : `CV_Template / ${usedTemplateName || '—'}`}
                 </h3>
                 <p className="text-xs mt-0.5" style={{ color: '#6b7280' }}>
-                  Mỗi tab là một file trong folder này.
+                  {uiText('Mỗi tab là một file trong folder này.', 'Each tab is a file in this folder.', '各タブはこのフォルダ内のファイルです。')}
                 </p>
               </div>
               <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
@@ -687,7 +732,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
                   style={{ borderColor: '#2563eb', color: '#2563eb', backgroundColor: 'white' }}
                 >
                   <Archive className="w-3.5 h-3.5" />
-                  {downloadingUsedCvZip ? 'Đang nén…' : 'Tải ZIP'}
+                  {downloadingUsedCvZip ? uiText('Đang nén…', 'Compressing…', '圧縮中…') : uiText('Tải ZIP', 'Download ZIP', 'ZIPをダウンロード')}
                 </button>
                 <button
                   type="button"
@@ -695,7 +740,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
                   className="px-3 py-1.5 text-xs rounded-lg border"
                   style={{ borderColor: '#e5e7eb', color: '#374151', backgroundColor: 'white' }}
                 >
-                  Đóng
+                  {uiText('Đóng', 'Close', '閉じる')}
                 </button>
               </div>
             </div>
@@ -725,7 +770,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
               {usedCvFiles[activeCvTab] && (
                 <div className="h-full flex flex-col gap-2">
                   <div className="text-xs" style={{ color: '#6b7280' }}>
-                    Đang xem:&nbsp;
+                    {uiText('Đang xem: ', 'Viewing: ', '表示中: ')}
                     <span className="font-medium" style={{ color: '#111827' }}>
                       {usedCvFiles[activeCvTab].name || usedCvFiles[activeCvTab].label || `File ${activeCvTab + 1}`}
                     </span>
@@ -787,7 +832,7 @@ const NominationDetailContent = ({ variant, embeddedBasePath = '/candidate' }) =
                 {statusModalAttachReason && (
                   <div className="mt-2">
                     <label className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
-                      Lý do:
+                      {uiText('Lý do:', 'Reason:', '理由:')}
                     </label>
                     <textarea
                       value={statusReason}

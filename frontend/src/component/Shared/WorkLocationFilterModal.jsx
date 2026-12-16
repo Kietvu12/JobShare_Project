@@ -13,6 +13,7 @@ import {
   deriveJapanSelectionDraftFromLocations,
   workLocationCountryLabel,
 } from '../../utils/workLocationFilter';
+import { uiText } from '../../utils/uiText.js';
 
 export default function WorkLocationFilterModal({
   open,
@@ -307,7 +308,7 @@ export default function WorkLocationFilterModal({
   };
 
   const rightTitle = rightPanelTitle || (language === 'vi'
-    ? 'Chọn địa điểm làm việc'
+    ? uiText('Chọn địa điểm làm việc', 'Select work location', '勤務地を選択')
     : language === 'en'
       ? 'Select work location'
       : '勤務地を選択');

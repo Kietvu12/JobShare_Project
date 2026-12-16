@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
-import { getJobApplicationStatus, getJobApplicationStatusOptionsByLanguage, getJobApplicationStatusLabelByLanguage, isRejectionOrCancelledStatus } from '../../utils/jobApplicationStatus';
+import { getJobApplicationStatus, getJobApplicationStatusOptionsByLanguage, isRejectionOrCancelledStatus } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel, getCtvDnStatusFilterOptions } from '../../utils/businessApplicationStatusFlow';
 import { CV_STATUS_DUPLICATE } from '../../utils/cvStatus';
 import {
   Search,
@@ -28,7 +29,9 @@ import {
   Plus,
   Send,
   MessageCircle,
+  Loader2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const JOB_TITLE_MAX = 48;
 const truncate = (str, max) => (str && str.length > max ? str.slice(0, max) + '…' : str || '—');
@@ -566,6 +569,9 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
       const job = app.job;
       const jobTitle = getLocalizedJobTitleFromRecord({ ...app, job }, language);
       const companyName = getRecruitingCompanyName(app);
+      const collaboratorId = app.collaboratorId ?? app.collaborator_id ?? app.collaborator?.id ?? true;
+      const sourceType = app.sourceType
+        || ((job?.businessId ?? job?.business_id) != null ? 'ctv_marketplace' : null);
       return {
         id: app.id,
         candidateName: app.name || app.cv?.name || '—',
@@ -575,11 +581,21 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
         job,
         companyName,
         status: statusInfo.key,
-        statusLabel: getJobApplicationStatusLabelByLanguage(app.status, language),
+        statusCode: app.status,
+        sourceType,
+        statusLabel: resolveApplicationStatusLabel(app.status, language, {
+          sourceType,
+          job,
+          businessId: job?.businessId ?? job?.business_id,
+          // Agent list = đơn của CTV đang đăng nhập
+          collaboratorId,
+        }),
         statusColor: statusInfo.color,
         appliedDate: app.appliedAt || app.applied_at || app.createdAt || app.created_at,
         cvId: app.cv?.id || app.cvId,
         jobSlug: job?.slug,
+        job,
+        collaboratorId: app.collaboratorId ?? app.collaborator_id,
       };
     });
     return [...mapped].sort((a, b) => {
@@ -601,16 +617,28 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
   const showInitialLoading = loading && displayList.length === 0;
   const isListRefreshing = loading && displayList.length > 0;
 
+  const matchingRequestKey = useMemo(() => (
+    (displayList || [])
+      .filter((n) => n?.jobId && n?.cvId)
+      .map((n) => `${n.id}:${n.jobId}:${n.cvId}`)
+      .sort()
+      .join('|')
+  ), [displayList]);
+  const displayListRef = useRef(displayList);
+  displayListRef.current = displayList;
+
   useEffect(() => {
     if (isApplicant) {
       setMatchingByNominationId({});
+      setLoadingMatching(false);
       return undefined;
     }
     let cancelled = false;
     const run = async () => {
-      const rows = (displayList || []).filter((n) => n?.jobId && n?.cvId);
+      const rows = (displayListRef.current || []).filter((n) => n?.jobId && n?.cvId);
       if (rows.length === 0) {
         setMatchingByNominationId({});
+        setLoadingMatching(false);
         return;
       }
       setLoadingMatching(true);
@@ -622,7 +650,8 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
           return acc;
         }, {});
 
-        const entries = await Promise.all(
+        // allSettled: một job lỗi/timeout không làm cả cột Matching treo/trống
+        const settled = await Promise.allSettled(
           Object.entries(byJob).map(async ([jobKey, cvIds]) => {
             const dedupCvIds = [...new Set(cvIds)];
             const scored = await apiService.getAiMatchScoreForJobCv({
@@ -638,9 +667,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
         if (cancelled) return;
 
         const scoreByPair = {};
-        entries.forEach(([jobKey, rowsScored]) => {
-          rowsScored.forEach((row) => {
-            const cvKey = String(row?.id ?? '');
+        settled.forEach((result) => {
+          if (result.status !== 'fulfilled') return;
+          const [jobKey, rowsScored] = result.value;
+          (rowsScored || []).forEach((row) => {
+            const cvKey = String(row?.id ?? row?.cv_id ?? row?.cvId ?? '');
             if (!cvKey) return;
             scoreByPair[`${jobKey}::${cvKey}`] = row;
           });
@@ -659,8 +690,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
       }
     };
     run();
-    return () => { cancelled = true; };
-  }, [displayList, isApplicant]);
+    return () => {
+      cancelled = true;
+      setLoadingMatching(false);
+    };
+  }, [matchingRequestKey, isApplicant]);
 
   const isSuperAdmin = adminProfile?.role === 1;
   const isBackOffice = isAdmin && adminProfile && !isSuperAdmin;
@@ -709,7 +743,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
       }
     } catch (e) {
       console.error('Error loading memos:', e);
-      setMemoError(e.message || 'Không tải được danh sách memo');
+      setMemoError(e.message || uiText('Không tải được danh sách memo', 'Could not load the memo list', 'メモ一覧を読み込めませんでした'));
       setMemos([]);
     } finally {
       setLoadingMemos(false);
@@ -768,11 +802,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
     if (!memoPanelNomination?.id) return;
     const content = (memoNote || '').trim();
     if (!content) {
-      alert('Vui lòng nhập nội dung memo');
+      alert(uiText('Vui lòng nhập nội dung memo', 'Please enter the memo content', 'メモの内容を入力してください'));
       return;
     }
     if (!isSuperAdmin) {
-      alert('Chỉ Super Admin mới được tạo/sửa memo');
+      alert(uiText('Chỉ Super Admin mới được tạo/sửa memo', 'Only Super Admin can create/edit memos', 'メモの作成・編集はスーパー管理者のみ可能です'));
       return;
     }
     try {
@@ -834,11 +868,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
         // Sau khi SuperAdmin cập nhật memo, reload danh sách nomination để cột memo (nếu dùng) đồng bộ
         loadNominations();
       } else {
-        alert('Không thể lưu một số memo, vui lòng kiểm tra lại.');
+        alert(uiText('Không thể lưu một số memo, vui lòng kiểm tra lại.', 'Some memos could not be saved, please check again.', '一部のメモを保存できませんでした。もう一度確認してください。'));
       }
     } catch (e) {
       console.error('Error saving memo:', e);
-      alert(e.message || 'Không thể lưu memo');
+      alert(e.message || uiText('Không thể lưu memo', 'Could not save the memo', 'メモを保存できません'));
     } finally {
       setSavingMemo(false);
     }
@@ -894,7 +928,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
   };
 
   // Map status số → label (theo ngôn ngữ) + bucket màu (tách processing / waiting khỏi pending chung)
-  const getStatusLabel = (status) => {
+  const getStatusLabel = (status, app = null) => {
     const statusInfo = getJobApplicationStatus(status);
     let value = 'pending';
     if (statusInfo.category === 'success') value = 'accepted';
@@ -902,7 +936,12 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
     else if (statusInfo.category === 'interview') value = 'interviewed';
     else if (statusInfo.category === 'waiting') value = 'waiting';
     else if (statusInfo.category === 'processing') value = 'processing';
-    const label = getJobApplicationStatusLabelByLanguage(status, language);
+    const label = resolveApplicationStatusLabel(status, language, {
+      sourceType: app?.sourceType,
+      job: app?.job,
+      businessId: app?.job?.businessId ?? app?.job?.business_id ?? app?.businessId,
+      collaboratorId: app?.collaboratorId ?? app?.collaborator_id ?? app?.collaborator?.id,
+    });
     return { label, value, color: statusInfo.color };
   };
 
@@ -1112,7 +1151,10 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
     loadNominations();
   };
 
-  const statusFilterOptions = getJobApplicationStatusOptionsByLanguage(language);
+  // Agent (CTV): lọc theo bộ trạng thái DN (Sàn CTV), không dùng nhãn "WS書類審査待ち"
+  const statusFilterOptions = variant === 'agent'
+    ? getCtvDnStatusFilterOptions(language)
+    : getJobApplicationStatusOptionsByLanguage(language);
 
   const handleDelete = async (id) => {
     if (window.confirm(t.confirmDeleteNomination.replace('{id}', id))) {
@@ -1195,11 +1237,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
           updatedAt: new Date().toISOString(),
         });
       } else {
-        alert(response.message || 'Cập nhật trạng thái thất bại');
+        alert(response.message || uiText('Cập nhật trạng thái thất bại', 'Status update failed', 'ステータスの更新に失敗しました'));
       }
     } catch (error) {
       console.error('Error updating status:', error);
-      alert(error?.data?.message || error?.message || 'Có lỗi xảy ra khi cập nhật trạng thái');
+      alert(error?.data?.message || error?.message || uiText('Có lỗi xảy ra khi cập nhật trạng thái', 'An error occurred while updating the status', 'ステータスの更新中にエラーが発生しました'));
     } finally {
       setUpdatingStatusId(null);
       setStatusChangeUpdating(false);
@@ -1225,7 +1267,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
       doUpdateStatus(statusChangeNomination.id, STATUS_PAID, null, amount);
     } else {
       if (STATUSES_REQUIRE_REJECTION.includes(statusChangeNewStatus) && !statusChangeRejectNote.trim()) {
-        alert(t.chatReasonRequired || 'Vui lòng nhập lý do từ chối.');
+        alert(t.chatReasonRequired || uiText('Vui lòng nhập lý do từ chối.', 'Please enter the rejection reason.', '却下理由を入力してください。'));
         return;
       }
       doUpdateStatus(
@@ -1247,7 +1289,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
         jobApplicationId: parseInt(id, 10),
         eventType: 1,
         startAt: dateTime.toISOString(),
-        title: 'Phỏng vấn ứng viên',
+        title: uiText('Phỏng vấn ứng viên', 'Candidate interview', '候補者面接'),
         description: `Lịch phỏng vấn cho đơn ứng tuyển #${id}`,
         ...(selectedNomination?.collaboratorId && { collaboratorId: parseInt(selectedNomination.collaboratorId, 10) })
       };
@@ -1318,7 +1360,9 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
   /** Dùng chung cho bảng desktop và thẻ mobile */
   const getNominationRowMeta = (nomination) => {
     const isAdminRow = isAdmin;
-    const statusInfo = isAdminRow ? getStatusLabel(nomination.status) : { value: nomination.status, label: nomination.statusLabel };
+    const statusInfo = isAdminRow
+      ? getStatusLabel(nomination.status, nomination)
+      : { value: nomination.status, label: nomination.statusLabel };
     const appliedDate = isAdminRow
       ? (nomination.appliedAt ? new Date(nomination.appliedAt).toLocaleDateString('vi-VN') : '-')
       : (nomination.appliedDate ? new Date(nomination.appliedDate).toLocaleDateString('vi-VN') : '-');
@@ -1481,7 +1525,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                       className="self-end mt-1 px-2 py-0.5 text-[9px] font-semibold sm:text-[10px] rounded-full"
                       style={{ backgroundColor: '#f3f4f6', color: '#4b5563' }}
                     >
-                      Xóa lọc
+                      {uiText('Xóa lọc', 'Clear filters', 'フィルターをクリア')}
                     </button>
                   </div>
                 </div>
@@ -1567,7 +1611,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                   title={t.filterCvStatusMismatchTitle}
                 >
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="sm:hidden">Lọc hồ sơ</span>
+                  <span className="sm:hidden">{uiText('Lọc hồ sơ', 'Filter profiles', 'プロフィールを絞り込み')}</span>
                   <span className="hidden sm:inline">{t.filterCvStatusMismatch}</span>
                 </button>
                 <button
@@ -1582,11 +1626,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                     color: onlyUnreadMessages ? '#1d4ed8' : '#374151',
                     borderColor: onlyUnreadMessages ? '#93c5fd' : '#e5e7eb',
                   }}
-                  title="Chỉ hiển thị đơn có tin nhắn chưa đọc"
+                  title={uiText('Chỉ hiển thị đơn có tin nhắn chưa đọc', 'Only show nominations with unread messages', '未読メッセージのある推薦のみ表示')}
                 >
                   <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="sm:hidden">Chưa đọc</span>
-                  <span className="hidden sm:inline">Chỉ đơn chưa đọc</span>
+                  <span className="sm:hidden">{uiText('Chưa đọc', 'Unread', '未読')}</span>
+                  <span className="hidden sm:inline">{uiText('Chỉ đơn chưa đọc', 'Unread nominations only', '未読の推薦のみ')}</span>
                 </button>
               </>
             )}
@@ -1642,7 +1686,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                   title={viewMode === 'myAssigned' ? (t.viewModeTitleAll || 'Xem tất cả hồ sơ') : (t.viewModeTitleMy || 'Xem hồ sơ đã được phân công')}
                 >
                   <span className="sm:hidden">
-                    {viewMode === 'myAssigned' ? 'Xem tất cả' : 'Chỉ xem đơn'}
+                    {viewMode === 'myAssigned' ? uiText('Xem tất cả', 'View all', 'すべて表示') : uiText('Chỉ xem đơn', 'View my nominations only', '自分の推薦のみ表示')}
                   </span>
                   <span className="hidden sm:inline">
                     {viewMode === 'myAssigned' ? (t.viewAllNominations || 'Xem tất cả hồ sơ') : (t.viewMyAssignedOnly || 'Xem hồ sơ đã được phân công')}
@@ -1890,7 +1934,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                               className="mt-1 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold"
                               style={{ backgroundColor: '#fef2f2', color: '#dc2626' }}
                             >
-                              {unreadByJobApplication[nomination.id]} tin nhắn
+                              {unreadByJobApplication[nomination.id]} {uiText('tin nhắn', 'messages', '件のメッセージ')}
                             </span>
                           )}
                         </div>
@@ -1903,8 +1947,13 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                             {Math.round(m.scorePercent)}%
                           </span>
                         ) : (
-                          <span className="flex-shrink-0 text-xs" style={{ color: '#9ca3af' }}>
-                            {loadingMatching ? '...' : '—'}
+                          <span className="inline-flex flex-shrink-0 items-center gap-1 text-xs" style={{ color: '#9ca3af' }}>
+                            {loadingMatching ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>{uiText('Đang tải...', 'Loading...', '読み込み中...')}</span>
+                              </>
+                            ) : '—'}
                           </span>
                         )}
                       </div>
@@ -2190,7 +2239,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                                 style={{ backgroundColor: '#fef2f2', color: '#dc2626' }}
                                 title={t.unreadMessageTitle}
                               >
-                                {unreadByJobApplication[nomination.id]} tin nhắn
+                                {unreadByJobApplication[nomination.id]} {uiText('tin nhắn', 'messages', '件のメッセージ')}
                               </span>
                             )}
                           </div>
@@ -2302,8 +2351,13 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                             {Math.round(m.scorePercent)}%
                           </span>
                         ) : (
-                          <span className="text-[8px] lg:text-[9px] xl:text-[10px] 2xl:text-[11px]" style={{ color: '#9ca3af' }}>
-                            {loadingMatching ? '...' : '—'}
+                          <span className="inline-flex items-center justify-center gap-0.5 text-[8px] lg:text-[9px] xl:text-[10px] 2xl:text-[11px]" style={{ color: '#9ca3af' }}>
+                            {loadingMatching ? (
+                              <>
+                                <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                <span>{uiText('Đang tải...', 'Loading...', '読み込み中...')}</span>
+                              </>
+                            ) : '—'}
                           </span>
                         )}
                       </td>
@@ -2583,7 +2637,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                     {showMemoJobDropdown && (memoJobsLoading || memoJobResults.length > 0) && (
                       <div className="absolute z-50 w-full mt-1 border rounded-lg shadow-lg max-h-60 overflow-y-auto" style={{ backgroundColor: 'white', borderColor: '#fecaca' }}>
                         {memoJobsLoading ? (
-                          <div className="p-3 text-[10px]" style={{ color: '#6b7280' }}>Đang tìm job...</div>
+                          <div className="p-3 text-[10px]" style={{ color: '#6b7280' }}>{uiText('Đang tìm job...', 'Searching jobs...', '求人を検索中...')}</div>
                         ) : (
                           memoJobResults.map((jobItem, index) => (
                             <button
@@ -2605,7 +2659,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                             >
                               <div className="font-medium">{getLocalizedJobTitle(jobItem, language) || jobItem.jobCode}</div>
                               <div className="text-[9px]" style={{ color: '#6b7280' }}>
-                                Mã: {jobItem.jobCode || jobItem.id}
+                                {uiText('Mã:', 'Code:', 'コード:')} {jobItem.jobCode || jobItem.id}
                               </div>
                             </button>
                           ))
@@ -2622,7 +2676,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                       className="text-[10px]"
                       style={{ color: '#7f1d1d' }}
                     >
-                      Hủy chỉnh sửa
+                      {uiText('Hủy chỉnh sửa', 'Cancel editing', '編集をキャンセル')}
                     </button>
                   )}
                   <button
@@ -2636,7 +2690,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                       opacity: savingMemo ? 0.7 : 1
                     }}
                   >
-                    {savingMemo ? 'Đang lưu...' : (editingMemoId ? 'Cập nhật memo' : 'Lưu memo')}
+                    {savingMemo ? uiText('Đang lưu...', 'Saving...', '保存中...') : (editingMemoId ? uiText('Cập nhật memo', 'Update memo', 'メモを更新') : uiText('Lưu memo', 'Save memo', 'メモを保存'))}
                   </button>
                 </div>
               </div>
@@ -2645,11 +2699,11 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
             {/* Memo list */}
             <div className="mb-3 px-4 max-h-[50vh] overflow-y-auto flex-1">
               {loadingMemos ? (
-                <p className="text-[10px]" style={{ color: '#6b7280' }}>Đang tải memo...</p>
+                <p className="text-[10px]" style={{ color: '#6b7280' }}>{uiText('Đang tải memo...', 'Loading memos...', 'メモを読み込み中...')}</p>
               ) : memoError ? (
                 <p className="text-[10px]" style={{ color: '#b91c1c' }}>{memoError}</p>
               ) : memos.length === 0 ? (
-                <p className="text-[10px]" style={{ color: '#6b7280' }}>Chưa có memo nào cho đơn này.</p>
+                <p className="text-[10px]" style={{ color: '#6b7280' }}>{uiText('Chưa có memo nào cho đơn này.', 'No memos for this nomination yet.', 'この推薦にはまだメモがありません。')}</p>
               ) : (
                 memos.map((m) => (
                   <div
@@ -2692,7 +2746,7 @@ const NominationsPageContent = ({ variant = 'admin', embeddedPrefix = '/candidat
                             className="text-[10px]"
                             style={{ color: '#b91c1c' }}
                           >
-                            Sửa
+                            {uiText('Sửa', 'Edit', '編集')}
                           </button>
                           {m?.id && String(m.id) !== '0' && (
                             <button

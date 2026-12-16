@@ -18,6 +18,7 @@ import {
   Loader2,
   Users,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const GroupCandidatesPage = () => {
   const navigate = useNavigate();
@@ -130,9 +131,9 @@ const GroupCandidatesPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>Hồ sơ ứng viên của nhóm</h1>
+          <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>{uiText('Hồ sơ ứng viên của nhóm', 'Group candidate profiles', 'グループの候補者プロフィール')}</h1>
           <p className="text-sm mt-1" style={{ color: '#4b5563' }}>
-            {groupInfo && `Nhóm: ${groupInfo.name} (${groupInfo.code})`}
+            {groupInfo && uiText(`Nhóm: ${groupInfo.name} (${groupInfo.code})`, `Group: ${groupInfo.name} (${groupInfo.code})`, `グループ: ${groupInfo.name}（${groupInfo.code}）`)}
           </p>
         </div>
       </div>
@@ -144,7 +145,7 @@ const GroupCandidatesPage = () => {
             <div>
               <h2 className="text-lg font-semibold" style={{ color: '#1e3a8a' }}>{groupInfo.name}</h2>
               <p className="text-sm" style={{ color: '#1d4ed8' }}>
-                Mã nhóm: {groupInfo.code} | Số admin: {groupInfo.admins?.length || 0}
+                {uiText('Mã nhóm:', 'Group code:', 'グループコード:')} {groupInfo.code} {uiText('| Số admin:', '| Admins:', '| 管理者数:')} {groupInfo.admins?.length || 0}
               </p>
             </div>
           </div>
@@ -159,7 +160,7 @@ const GroupCandidatesPage = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
               <input
                 type="text"
-                placeholder="Tìm kiếm theo tên, email, mã CV..."
+                placeholder={uiText('Tìm kiếm theo tên, email, mã CV...', 'Search by name, email, CV code...', '氏名、メール、CVコードで検索...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -199,9 +200,9 @@ const GroupCandidatesPage = () => {
               e.target.style.boxShadow = 'none';
             }}
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="1">Đang hoạt động</option>
-            <option value="0">Không hoạt động</option>
+            <option value="">{uiText('Tất cả trạng thái', 'All statuses', 'すべてのステータス')}</option>
+            <option value="1">{uiText('Đang hoạt động', 'Active', '有効')}</option>
+            <option value="0">{uiText('Không hoạt động', 'Inactive', '無効')}</option>
           </select>
           <button
             onClick={handleSearch}
@@ -213,7 +214,7 @@ const GroupCandidatesPage = () => {
               color: 'white'
             }}
           >
-            Tìm kiếm
+            {uiText('Tìm kiếm', 'Search', '検索')}
           </button>
         </div>
       </div>
@@ -227,7 +228,7 @@ const GroupCandidatesPage = () => {
         ) : candidates.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="w-12 h-12 mx-auto mb-4" style={{ color: '#9ca3af' }} />
-            <p style={{ color: '#4b5563' }}>Không có hồ sơ ứng viên nào</p>
+            <p style={{ color: '#4b5563' }}>{uiText('Không có hồ sơ ứng viên nào', 'No candidate profiles', '候補者プロフィールがありません')}</p>
           </div>
         ) : (
           <>
@@ -235,12 +236,12 @@ const GroupCandidatesPage = () => {
               <table className="w-full">
                 <thead className="border-b" style={{ backgroundColor: '#f9fafb', borderColor: '#e5e7eb' }}>
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Ứng viên</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Mã CV</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Ứng viên', 'Candidate', '候補者')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Mã CV', 'CV code', 'CVコード')}</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>CTV</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Địa chỉ</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Ngày tạo</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase" style={{ color: '#111827' }}>Thao tác</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Địa chỉ', 'Address', '住所')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Ngày tạo', 'Created at', '作成日')}</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Thao tác', 'Actions', '操作')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: '#e5e7eb' }}>
@@ -310,7 +311,7 @@ const GroupCandidatesPage = () => {
                               color: '#2563eb',
                               backgroundColor: hoveredViewButtonIndex === index ? '#eff6ff' : 'transparent'
                             }}
-                            title="Xem chi tiết"
+                            title={uiText('Xem chi tiết', 'View details', '詳細を見る')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -323,7 +324,7 @@ const GroupCandidatesPage = () => {
                               color: '#4b5563',
                               backgroundColor: hoveredEditButtonIndex === index ? '#f3f4f6' : 'transparent'
                             }}
-                            title="Chỉnh sửa"
+                            title={uiText('Chỉnh sửa', 'Edit', '編集')}
                           >
                             <Edit className="w-4 h-4" />
                           </button>
@@ -339,7 +340,7 @@ const GroupCandidatesPage = () => {
             {pagination.totalPages > 1 && (
               <div className="px-4 py-3 border-t flex items-center justify-between" style={{ borderColor: '#e5e7eb' }}>
                 <div className="text-sm" style={{ color: '#374151' }}>
-                  Hiển thị {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} trong tổng số {pagination.total} hồ sơ
+                  {uiText('Hiển thị', 'Showing', '表示中')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {uiText('trong tổng số', 'of', '/ 全')} {pagination.total} {uiText('hồ sơ', 'profiles', '件')}
                 </div>
                 <div className="flex items-center gap-2">
                   <button

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Loader2, Pencil, Upload, AlertCircle } from 'lucide-react';
 import apiService from '../../services/api';
 import { getScoutStatusLabel } from '../../utils/scoutStatus';
+import { uiText } from '../../utils/uiText.js';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -38,10 +39,10 @@ export default function AdminScoutReservePage() {
         setItems(res.data?.items || []);
         setPagination(res.data?.pagination || { total: 0, totalPages: 1 });
       } else {
-        setErrorMsg(res?.message || 'Không tải được danh sách');
+        setErrorMsg(res?.message || uiText('Không tải được danh sách', 'Could not load the list', '一覧を読み込めませんでした'));
       }
     } catch (e) {
-      setErrorMsg(e?.message || 'Không tải được danh sách');
+      setErrorMsg(e?.message || uiText('Không tải được danh sách', 'Could not load the list', '一覧を読み込めませんでした'));
     } finally {
       setLoading(false);
     }
@@ -63,16 +64,16 @@ export default function AdminScoutReservePage() {
     try {
       const res = await apiService.relistAdminScoutReserveCv(row.id, {});
       if (res?.success) {
-        setSuccessMsg(res.message || 'Đã đưa lên sàn Scout');
+        setSuccessMsg(res.message || uiText('Đã đưa lên sàn Scout', 'Moved to the Scout marketplace', 'Scoutマーケットに掲載しました'));
         await load();
       } else {
-        setErrorMsg(res?.message || 'Không thể đăng Scout');
+        setErrorMsg(res?.message || uiText('Không thể đăng Scout', 'Could not post to Scout', 'Scoutに掲載できません'));
         if (res?.missing?.length) {
           setMissingModal({ cv: row, missing: res.missing });
         }
       }
     } catch (e) {
-      setErrorMsg(e?.message || 'Không thể đăng Scout');
+      setErrorMsg(e?.message || uiText('Không thể đăng Scout', 'Could not post to Scout', 'Scoutに掲載できません'));
     } finally {
       setRelistId(null);
     }
@@ -81,9 +82,9 @@ export default function AdminScoutReservePage() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-slate-50 p-4 md:p-6">
       <div className="mb-4">
-        <h1 className="text-xl font-bold text-slate-900">Scout dự bị</h1>
+        <h1 className="text-xl font-bold text-slate-900">{uiText('Scout dự bị', 'Scout reserve', 'Scout予備')}</h1>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
-          Hồ sơ CTV quá hạn 6 tháng được chuyển vào danh sách dự bị. Admin bổ sung đủ thông tin bắt buộc rồi đưa lại lên sàn Scout Credit.
+          {uiText('Hồ sơ CTV quá hạn 6 tháng được chuyển vào danh sách dự bị. Admin bổ sung đủ thông tin bắt buộc rồi đưa lại lên sàn Scout Credit.', 'CTV profiles older than 6 months are moved to the reserve list. Admin fills in the required information, then puts them back on the Scout Credit marketplace.', '6か月を過ぎたCTVプロフィールは予備リストに移動されます。管理者が必須情報を補完した後、Scout Creditマーケットに戻します。')}
         </p>
       </div>
 
@@ -104,7 +105,7 @@ export default function AdminScoutReservePage() {
           <input
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Tìm mã, tên, email, SĐT, vị trí..."
+            placeholder={uiText('Tìm mã, tên, email, SĐT, vị trí...', 'Search by code, name, email, phone, position...', 'コード、氏名、メール、電話、職種で検索...')}
             className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
           />
         </div>
@@ -113,7 +114,7 @@ export default function AdminScoutReservePage() {
           onClick={() => load()}
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
-          Làm mới
+          {uiText('Làm mới', 'Refresh', '更新')}
         </button>
       </div>
 
@@ -121,20 +122,20 @@ export default function AdminScoutReservePage() {
         {loading ? (
           <div className="flex items-center justify-center py-16 text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span className="ml-2 text-sm">Đang tải...</span>
+            <span className="ml-2 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</span>
           </div>
         ) : items.length === 0 ? (
-          <p className="py-16 text-center text-sm text-slate-500">Không có hồ sơ Scout dự bị.</p>
+          <p className="py-16 text-center text-sm text-slate-500">{uiText('Không có hồ sơ Scout dự bị.', 'No reserve Scout profiles.', 'Scout予備のプロフィールはありません。')}</p>
         ) : (
           <table className="min-w-full text-sm">
             <thead className="sticky top-0 border-b border-slate-100 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3">Mã / ứng viên</th>
+                <th className="px-4 py-3">{uiText('Mã / ứng viên', 'Code / candidate', 'コード／候補者')}</th>
                 <th className="px-4 py-3">CTV</th>
                 <th className="px-4 py-3">Scout</th>
-                <th className="px-4 py-3">Độ đủ thông tin</th>
-                <th className="px-4 py-3">Chuyển dự bị</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
+                <th className="px-4 py-3">{uiText('Độ đủ thông tin', 'Information completeness', '情報の充足度')}</th>
+                <th className="px-4 py-3">{uiText('Chuyển dự bị', 'Moved to reserve', '予備に移動日')}</th>
+                <th className="px-4 py-3 text-right">{uiText('Thao tác', 'Actions', '操作')}</th>
               </tr>
             </thead>
             <tbody>
@@ -176,7 +177,7 @@ export default function AdminScoutReservePage() {
                           })}
                         >
                           <AlertCircle className="h-3 w-3" />
-                          Xem mục thiếu
+                          {uiText('Xem mục thiếu', 'View missing items', '不足項目を見る')}
                         </button>
                       ) : null}
                     </td>
@@ -191,7 +192,7 @@ export default function AdminScoutReservePage() {
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                          Bổ sung hồ sơ
+                          {uiText('Bổ sung hồ sơ', 'Complete profile', 'プロフィールを補完')}
                         </button>
                         <button
                           type="button"
@@ -204,7 +205,7 @@ export default function AdminScoutReservePage() {
                           ) : (
                             <Upload className="h-3.5 w-3.5" />
                           )}
-                          Đăng Scout
+                          {uiText('Đăng Scout', 'Post to Scout', 'Scoutに掲載')}
                         </button>
                       </div>
                     </td>
@@ -224,7 +225,7 @@ export default function AdminScoutReservePage() {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="rounded border border-slate-200 px-2 py-1 disabled:opacity-50"
           >
-            Trước
+            {uiText('Trước', 'Previous', '前へ')}
           </button>
           <span className="text-slate-600">
             Trang {page} / {pagination.totalPages}
@@ -235,7 +236,7 @@ export default function AdminScoutReservePage() {
             onClick={() => setPage((p) => p + 1)}
             className="rounded border border-slate-200 px-2 py-1 disabled:opacity-50"
           >
-            Sau
+            {uiText('Sau', 'Next', '次へ')}
           </button>
         </div>
       ) : null}
@@ -252,10 +253,10 @@ export default function AdminScoutReservePage() {
             role="dialog"
           >
             <h3 className="text-sm font-bold text-slate-900">
-              Thông tin còn thiếu — {missingModal.cv?.code || missingModal.cv?.id}
+              {uiText('Thông tin còn thiếu —', 'Missing information —', '不足している情報 —')} {missingModal.cv?.code || missingModal.cv?.id}
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              Bổ sung các mục sau trong form sửa hồ sơ, sau đó bấm «Đăng Scout».
+              {uiText('Bổ sung các mục sau trong form sửa hồ sơ, sau đó bấm «Đăng Scout».', 'Complete the following items in the profile edit form, then click “Post to Scout”.', 'プロフィール編集フォームで次の項目を補完し、「Scoutに掲載」を押してください。')}
             </p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
               {(missingModal.missing || []).map((m) => (
@@ -268,7 +269,7 @@ export default function AdminScoutReservePage() {
                 onClick={() => setMissingModal(null)}
                 className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
               >
-                Đóng
+                {uiText('Đóng', 'Close', '閉じる')}
               </button>
               <button
                 type="button"
@@ -279,7 +280,7 @@ export default function AdminScoutReservePage() {
                 }}
                 className="rounded-lg bg-[#0077B6] px-3 py-2 text-sm font-semibold text-white"
               >
-                Mở form bổ sung
+                {uiText('Mở form bổ sung', 'Open completion form', '補完フォームを開く')}
               </button>
             </div>
           </div>

@@ -1,12 +1,23 @@
 import { Message, JobApplication, Job, CVStorage, Collaborator } from '../models/index.js';
 import { getJobApplicationStatus, JOB_APPLICATION_STATUS_MAX } from '../constants/jobApplicationStatus.js';
+import { getSourceAwareStatusLabel } from '../utils/businessApplicationStatusLabel.js';
 
-function getStatusLabel(status) {
+function getStatusLabel(status, sourceType = null) {
   const num = status != null && status !== '' ? Number(status) : NaN;
   if (Number.isNaN(num) || num < 1 || num > JOB_APPLICATION_STATUS_MAX) {
     return 'Trạng thái';
   }
+  if (sourceType) {
+    return getSourceAwareStatusLabel(num, sourceType);
+  }
   return getJobApplicationStatus(num).label;
+}
+
+function resolveStatusMessageSourceType(jobApplication) {
+  const collaboratorId = jobApplication?.collaboratorId ?? jobApplication?.collaborator_id ?? null;
+  const businessId = jobApplication?.job?.businessId ?? jobApplication?.job?.business_id ?? null;
+  if (collaboratorId != null && businessId != null) return 'ctv_marketplace';
+  return null;
 }
 
 /**
@@ -35,7 +46,7 @@ export const statusMessageService = {
             model: Job,
             as: 'job',
             required: false,
-            attributes: ['id', 'title', 'jobCode']
+            attributes: ['id', 'title', 'jobCode', 'businessId']
           },
           {
             model: Collaborator,
@@ -57,9 +68,10 @@ export const statusMessageService = {
         return null;
       }
 
-      // Tạo nội dung tin nhắn (luôn tạo message để hiển thị trong chat, kể cả khi chưa có CTV)
-      const oldStatusLabel = getStatusLabel(oldStatus);
-      const newStatusLabel = getStatusLabel(newStatus);
+      // Sàn CTV / tiến cử DN: nhãn dùng chung với cổng DN (không dùng "Đang đợi xử lý hồ sơ WS")
+      const sourceType = resolveStatusMessageSourceType(jobApplication);
+      const oldStatusLabel = getStatusLabel(oldStatus, sourceType);
+      const newStatusLabel = getStatusLabel(newStatus, sourceType);
       
       const actorLabel = businessId ? 'Doanh nghiệp' : 'Admin';
       let content = `📋 **Cập nhật trạng thái đơn ứng tuyển** (${actorLabel})\n\n`;
@@ -67,6 +79,8 @@ export const statusMessageService = {
       content += `**Ứng viên:** ${jobApplication.cv?.name || 'N/A'} (${jobApplication.cv?.code || 'N/A'})\n\n`;
       content += `**Trạng thái cũ:** ${oldStatusLabel}\n`;
       content += `**Trạng thái mới:** ${newStatusLabel}\n`;
+      // Marker máy đọc — CTV/DN UI resolve đúng mã dù nhãn theo nguồn
+      content += `[[statusCode:${Number(newStatus)}]]\n`;
 
       // Thêm thông tin bổ sung theo constants (14 = Đã vào công ty, 7/8 = phỏng vấn)
       if (newStatus === 14 && jobApplication.nyushaDate) {

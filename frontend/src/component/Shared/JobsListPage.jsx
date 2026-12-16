@@ -42,6 +42,8 @@ const JobsListPage = ({
   const [searchParams] = useSearchParams();
   const companyDropdownRef = useRef(null);
   const [jobs, setJobs] = useState(() => null);
+  /** Count known from Session2 list (page length / approximate hasMore) — sync Session1 header */
+  const [knownListCount, setKnownListCount] = useState(null);
   const [filters, setFilters] = useState(() => {
     if (embedded) return null;
     const snap = readJobSearchSession(useAdminAPI);
@@ -317,6 +319,7 @@ const JobsListPage = ({
             adminHasCampaign={showAdminToolbar ? hasCampaignOnly : undefined}
             adminJobStatus={showAdminToolbar ? adminJobStatusFilter : undefined}
             hideCtvPersonalNav={embedded}
+            knownResultCount={knownListCount}
             onClearAdminToolbar={
               showAdminToolbar
                 ? () => {
@@ -348,6 +351,7 @@ const JobsListPage = ({
           adminCompanyId={showAdminToolbar ? selectedCompany : undefined}
           adminHasCampaign={showAdminToolbar ? hasCampaignOnly : undefined}
           adminJobStatus={showAdminToolbar ? adminJobStatusFilter : undefined}
+          onKnownResultCount={setKnownListCount}
           onJobStatusUpdated={
             useAdminAPI
               ? (id, status) =>

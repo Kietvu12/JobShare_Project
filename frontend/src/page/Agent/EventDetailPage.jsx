@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import apiService, { normalizePostImageUrl } from '../../services/api';
 import { ArrowLeft, Calendar as CalendarIcon, MapPin, CheckCircle2 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const formatDateTime = (dateStr, locale = 'vi-VN') => {
   if (!dateStr) return '-';
@@ -41,7 +42,7 @@ const EventDetailPage = () => {
           setEvent(evtRes.data?.event || null);
         } else {
           setEvent(null);
-          setError(evtRes.message || 'Không tải được sự kiện');
+          setError(evtRes.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
         }
 
         if (meRes.success) {
@@ -55,7 +56,7 @@ const EventDetailPage = () => {
         }
       } catch (e) {
         setEvent(null);
-        setError(e.message || 'Không tải được sự kiện');
+        setError(e.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
       } finally {
         setLoading(false);
       }
@@ -71,15 +72,15 @@ const EventDetailPage = () => {
       setToast('');
       const res = await apiService.registerCTVEvent(eventId, form);
       if (res.success) {
-        setToast(res.message || 'Đăng ký thành công');
+        setToast(res.message || uiText('Đăng ký thành công', 'Registration successful', '登録しました'));
         // reload event to get is_registered true
         const evtRes = await apiService.getCTVEventById(eventId);
         if (evtRes.success) setEvent(evtRes.data?.event || null);
       } else {
-        setToast(res.message || 'Đăng ký thất bại');
+        setToast(res.message || uiText('Đăng ký thất bại', 'Registration failed', '登録に失敗しました'));
       }
     } catch (err) {
-      setToast(err.message || 'Đăng ký thất bại');
+      setToast(err.message || uiText('Đăng ký thất bại', 'Registration failed', '登録に失敗しました'));
     } finally {
       setSubmitting(false);
       setTimeout(() => setToast(''), 2500);
@@ -89,7 +90,7 @@ const EventDetailPage = () => {
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center text-xs text-gray-500">
-        Đang tải...
+        {uiText('Đang tải...', 'Loading...', '読み込み中...')}
       </div>
     );
   }
@@ -97,7 +98,7 @@ const EventDetailPage = () => {
   if (!event) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2 text-center px-4">
-        <div className="text-sm font-semibold text-gray-800">Không tìm thấy sự kiện</div>
+        <div className="text-sm font-semibold text-gray-800">{uiText('Không tìm thấy sự kiện', 'Event not found', 'イベントが見つかりません')}</div>
         {error && <div className="text-xs text-gray-500">{error}</div>}
         <button
           className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
@@ -105,7 +106,7 @@ const EventDetailPage = () => {
           onClick={() => navigate('/agent/events')}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Quay lại
+          {uiText('Quay lại', 'Back', '戻る')}
         </button>
       </div>
     );
@@ -121,9 +122,9 @@ const EventDetailPage = () => {
             onClick={() => navigate('/agent/events')}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Danh sách sự kiện
+            {uiText('Danh sách sự kiện', 'Event list', 'イベント一覧')}
           </button>
-          <h1 className="text-base sm:text-lg font-semibold text-gray-900">{event.title || 'Sự kiện'}</h1>
+          <h1 className="text-base sm:text-lg font-semibold text-gray-900">{event.title || uiText('Sự kiện', 'Event', 'イベント')}</h1>
           {event.description && (
             <p className="mt-1 text-xs text-gray-600 whitespace-pre-wrap">{event.description}</p>
           )}
@@ -148,28 +149,28 @@ const EventDetailPage = () => {
         <div className="bg-white rounded-xl border p-3 sm:p-4" style={{ borderColor: '#e5e7eb' }}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-gray-900">Đăng ký tham gia</h2>
+              <h2 className="text-sm font-semibold text-gray-900">{uiText('Đăng ký tham gia', 'Register to attend', '参加登録')}</h2>
               <p className="mt-1 text-xs text-gray-500">
-                Thông tin sẽ được tự động điền từ tài khoản CTV đang đăng nhập.
+                {uiText('Thông tin sẽ được tự động điền từ tài khoản CTV đang đăng nhập.', 'Information will be filled in automatically from the logged-in collaborator account.', 'ログイン中の協力者アカウントから情報が自動入力されます。')}
               </p>
             </div>
             {isRegistered && (
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" />
-                Đã đăng ký
+                {uiText('Đã đăng ký', 'Registered', '登録済み')}
               </div>
             )}
           </div>
 
           <form onSubmit={submit} className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold text-gray-700">Họ tên</span>
+              <span className="text-[11px] font-semibold text-gray-700">{uiText('Họ tên', 'Full name', '氏名')}</span>
               <input
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 className="px-3 py-2 rounded-lg border text-xs outline-none"
                 style={{ borderColor: '#e5e7eb' }}
-                placeholder="Tên của bạn"
+                placeholder={uiText('Tên của bạn', 'Your name', 'あなたの名前')}
                 disabled={submitting || isRegistered}
               />
             </label>
@@ -185,7 +186,7 @@ const EventDetailPage = () => {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold text-gray-700">Số điện thoại</span>
+              <span className="text-[11px] font-semibold text-gray-700">{uiText('Số điện thoại', 'Phone number', '電話番号')}</span>
               <input
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -197,7 +198,7 @@ const EventDetailPage = () => {
             </label>
             <div className="sm:col-span-3 flex items-center justify-between gap-2">
               <div className="text-[11px] text-gray-500">
-                {profile?.code ? `Mã CTV: ${profile.code}` : ''}
+                {profile?.code ? uiText(`Mã CTV: ${profile.code}`, `CTV code: ${profile.code}`, `CTVコード: ${profile.code}`) : ''}
               </div>
               <button
                 type="submit"
@@ -208,7 +209,7 @@ const EventDetailPage = () => {
                   cursor: (submitting || isRegistered) ? 'not-allowed' : 'pointer',
                 }}
               >
-                {isRegistered ? 'Đã đăng ký' : submitting ? 'Đang gửi...' : 'Đăng ký'}
+                {isRegistered ? uiText('Đã đăng ký', 'Registered', '登録済み') : submitting ? uiText('Đang gửi...', 'Sending...', '送信中...') : uiText('Đăng ký', 'Register', '登録')}
               </button>
             </div>
           </form>
@@ -223,12 +224,12 @@ const EventDetailPage = () => {
         {/* Related posts */}
         <div className="bg-white rounded-xl border p-3 sm:p-4" style={{ borderColor: '#e5e7eb' }}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-gray-900">Bài viết liên quan</h2>
-            <span className="text-[11px] text-gray-500">{posts.length} bài</span>
+            <h2 className="text-sm font-semibold text-gray-900">{uiText('Bài viết liên quan', 'Related posts', '関連記事')}</h2>
+            <span className="text-[11px] text-gray-500">{posts.length} {uiText('bài', 'posts', '件')}</span>
           </div>
 
           {posts.length === 0 ? (
-            <div className="mt-3 text-xs text-gray-500">Chưa có bài viết gắn với sự kiện này.</div>
+            <div className="mt-3 text-xs text-gray-500">{uiText('Chưa có bài viết gắn với sự kiện này.', 'No posts linked to this event yet.', 'このイベントに関連する記事はまだありません。')}</div>
           ) : (
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {posts.map((p) => {

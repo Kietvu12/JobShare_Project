@@ -1,6 +1,7 @@
 import React from 'react';
 import { JOB_HIGHLIGHT_OPTIONS } from './jobHighlightOptions';
 import { getCandidateSharingJobDetailLabels } from '../i18n/businessApp/candidateSharing.js';
+import { uiText } from './uiText.js';
 
 function resolveDetailLang(language) {
   if (language === 'en') return 'en';
@@ -388,7 +389,7 @@ export function BusinessJobDetailLongView({ job, language = 'vi' }) {
 /** Compact section list for embedded job detail (Job Management). */
 export function BusinessJobDetailSectionList({ sections, labelClass = 'biz-jd-label', emptyMessage }) {
   if (!sections?.length) {
-    return <p className="biz-jd-muted py-4 text-center">{emptyMessage || 'Chưa có nội dung.'}</p>;
+    return <p className="biz-jd-muted py-4 text-center">{emptyMessage || uiText('Chưa có nội dung.', 'No content yet.', '内容がありません。')}</p>;
   }
   return (
     <div className="space-y-3">

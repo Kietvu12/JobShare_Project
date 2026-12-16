@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** JD AI builder page & panel strings */
 
 export const jdBuilderI18n = {
@@ -270,12 +271,12 @@ export const jdBuilderI18n = {
   },
 };
 
-export function getJdBuilderStatusOptions(language = 'vi') {
+export function getJdBuilderStatusOptions(language = getCurrentUiLocale()) {
   const opts = jdBuilderI18n[language]?.statusOptions || jdBuilderI18n.vi.statusOptions;
   return Object.entries(opts).map(([value, label]) => ({ value, label }));
 }
 
-export function getLocalizedJobTitle(job, language = 'vi') {
+export function getLocalizedJobTitle(job, language = getCurrentUiLocale()) {
   if (!job) return '';
   const vi = job.title || job.title_vi || '';
   const en = job.titleEn || job.title_en || '';
@@ -286,6 +287,6 @@ export function getLocalizedJobTitle(job, language = 'vi') {
   return vi || en || ja || fallback;
 }
 
-export function getLocalizedTitleFromFields({ title, titleEn, titleJp }, language = 'vi') {
+export function getLocalizedTitleFromFields({ title, titleEn, titleJp }, language = getCurrentUiLocale()) {
   return getLocalizedJobTitle({ title, titleEn, titleJp }, language);
 }

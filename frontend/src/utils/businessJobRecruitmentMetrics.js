@@ -1,3 +1,4 @@
+import { uiText } from './uiText.js';
 import { parseStatusMessageContent } from './statusChangeMessage';
 
 /** senderType trong NominationChat — doanh nghiệp */
@@ -178,27 +179,27 @@ export function computeRecruitmentMetrics({
     speedRating: getRecruitmentRating(speedScore),
     performanceRating: getRecruitmentRating(performanceScore),
     speedLines: [
-      `${applicationsInPeriod} đơn tiến cử (${period} ngày qua)`,
+      uiText(`${applicationsInPeriod} đơn tiến cử (${period} ngày qua)`, `${applicationsInPeriod} nominations (last ${period} days)`, `推薦${applicationsInPeriod}件（過去${period}日間）`),
       timeToFirstApplicationDays != null
-        ? `Thời gian có ứng viên đầu tiên: ${timeToFirstApplicationDays} ngày`
-        : 'Thời gian có ứng viên đầu tiên: —',
+        ? uiText(`Thời gian có ứng viên đầu tiên: ${timeToFirstApplicationDays} ngày`, `Time to first candidate: ${timeToFirstApplicationDays} days`, `最初の候補者までの時間: ${timeToFirstApplicationDays}日`)
+        : uiText('Thời gian có ứng viên đầu tiên: —', 'Time to first candidate: —', '最初の候補者までの時間: —'),
       avgResponseTimeDays != null
-        ? `Thời gian phản hồi TB: ${avgResponseTimeDays} ngày`
-        : 'Thời gian phản hồi TB: —',
+        ? uiText(`Thời gian phản hồi TB: ${avgResponseTimeDays} ngày`, `Avg response time: ${avgResponseTimeDays} days`, `平均返信時間: ${avgResponseTimeDays}日`)
+        : uiText('Thời gian phản hồi TB: —', 'Avg response time: —', '平均返信時間: —'),
     ],
     performanceLines: [
-      `Tỷ lệ phản hồi: ${responseRate}%`,
-      `Tỷ lệ chuyển tiếp tích cực: ${forwardRate}%`,
+      uiText(`Tỷ lệ phản hồi: ${responseRate}%`, `Response rate: ${responseRate}%`, `返信率: ${responseRate}%`),
+      uiText(`Tỷ lệ chuyển tiếp tích cực: ${forwardRate}%`, `Positive progression rate: ${forwardRate}%`, `前向きな進行率: ${forwardRate}%`),
     ],
   };
 }
 
 export function getRecruitmentRating(score) {
   const n = Number(score) || 0;
-  if (n >= 80) return 'Tốt';
-  if (n >= 65) return 'Khá';
-  if (n >= 50) return 'Trung bình';
-  if (n > 0) return 'Cần cải thiện';
+  if (n >= 80) return uiText('Tốt', 'Good', '良好');
+  if (n >= 65) return uiText('Khá', 'Fair', 'やや良い');
+  if (n >= 50) return uiText('Trung bình', 'Average', '普通');
+  if (n > 0) return uiText('Cần cải thiện', 'Needs improvement', '要改善');
   return '—';
 }
 

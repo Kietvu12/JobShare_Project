@@ -20,6 +20,7 @@ import {
   MoreVertical,
   X,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   if (lang === 'en') {
@@ -558,7 +559,7 @@ const JobCategoriesPage = () => {
               }}
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span className="sm:hidden">Làm mới</span>
+              <span className="sm:hidden">{uiText('Làm mới', 'Refresh', '更新')}</span>
               <span className="hidden sm:inline">{t.jobCategoriesRefresh}</span>
             </button>
 
@@ -611,7 +612,7 @@ const JobCategoriesPage = () => {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold" style={{ color: '#111827' }}>
-                Thêm category con nhanh
+                {uiText('Thêm category con nhanh', 'Quick add child category', '子カテゴリをクイック追加')}
               </h3>
               <button
                 onClick={() => setShowQuickAddModal(false)}
@@ -629,7 +630,7 @@ const JobCategoriesPage = () => {
             <form onSubmit={handleQuickAddSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-                  Tên danh mục <span style={{ color: '#ef4444' }}>*</span>
+                  {uiText('Tên danh mục', 'Category name', 'カテゴリ名')} <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -692,7 +693,7 @@ const JobCategoriesPage = () => {
 
               <div>
                 <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-                  Mô tả
+                  {uiText('Mô tả', 'Description', '説明')}
                 </label>
                 <textarea
                   value={quickAddFormData.description}
@@ -700,7 +701,7 @@ const JobCategoriesPage = () => {
                     ...prev,
                     description: e.target.value
                   }))}
-                  placeholder="Mô tả về danh mục..."
+                  placeholder={uiText('Mô tả về danh mục...', 'Description of the category...', 'カテゴリの説明...')}
                   rows="3"
                   className="w-full px-3 py-2 border rounded-lg text-xs resize-none"
                   style={{
@@ -721,7 +722,7 @@ const JobCategoriesPage = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-                    Thứ tự
+                    {uiText('Thứ tự', 'Order', '順序')}
                   </label>
                   <input
                     type="number"
@@ -749,7 +750,7 @@ const JobCategoriesPage = () => {
 
                 <div>
                   <label className="block text-xs font-semibold mb-2" style={{ color: '#111827' }}>
-                    Trạng thái
+                    {uiText('Trạng thái', 'Status', 'ステータス')}
                   </label>
                   <select
                     value={quickAddFormData.status}
@@ -771,8 +772,8 @@ const JobCategoriesPage = () => {
                       e.target.style.boxShadow = 'none';
                     }}
                   >
-                    <option value="1">Đang hoạt động</option>
-                    <option value="0">Ẩn</option>
+                    <option value="1">{uiText('Đang hoạt động', 'Active', '有効')}</option>
+                    <option value="0">{uiText('Ẩn', 'Hidden', '非表示')}</option>
                   </select>
                 </div>
               </div>
@@ -789,7 +790,7 @@ const JobCategoriesPage = () => {
                     color: '#374151'
                   }}
                 >
-                  Hủy
+                  {uiText('Hủy', 'Cancel', 'キャンセル')}
                 </button>
                 <button
                   type="submit"
@@ -801,7 +802,7 @@ const JobCategoriesPage = () => {
                     color: 'white'
                   }}
                 >
-                  Tạo nhanh
+                  {uiText('Tạo nhanh', 'Quick create', 'クイック作成')}
                 </button>
               </div>
             </form>

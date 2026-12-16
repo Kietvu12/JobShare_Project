@@ -1,4 +1,5 @@
 import { JAPAN_REGIONS, JAPAN_PREFECTURES, kanaToRomaji } from './japanLocationData.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 export const WORK_LOCATION_VIETNAM_PROVINCES = [
   'Hà Nội', 'Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ', 'An Giang', 'Bà Rịa - Vũng Tàu',
@@ -17,7 +18,7 @@ export const WORK_LOCATION_COUNTRY_KEYS = ['Vietnam', 'Japan'];
 export const ALL_JAPAN_REGIONS_KEY = '__ALL_JAPAN_REGIONS__';
 export const ALL_JAPAN_PREFECTURES_KEY = '__ALL_JAPAN_PREFECTURES__';
 
-export function workLocationCountryLabel(key, lang = 'vi') {
+export function workLocationCountryLabel(key, lang = getCurrentUiLocale()) {
   if (key === 'Vietnam') return lang === 'en' ? 'Vietnam' : lang === 'ja' ? 'ベトナム' : 'Việt Nam';
   if (key === 'Japan') return lang === 'en' ? 'Japan' : lang === 'ja' ? '日本' : 'Nhật Bản';
   return key;
@@ -110,7 +111,7 @@ export function deriveJapanSelectionDraftFromLocations(locations) {
   };
 }
 
-export function getWorkLocationsDisplayText(locations, language = 'vi') {
+export function getWorkLocationsDisplayText(locations, language = getCurrentUiLocale()) {
   if (!Array.isArray(locations) || locations.length === 0) return '';
 
   const byCountry = {};

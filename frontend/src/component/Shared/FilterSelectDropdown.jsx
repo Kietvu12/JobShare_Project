@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography.js';
+import { uiText } from '../../utils/uiText.js';
 
 const PANEL_VIEWPORT_MARGIN = 8;
 const PANEL_MIN_WIDTH = 200;
@@ -28,12 +29,12 @@ export default function FilterSelectDropdown({
   value,
   onChange,
   options = [],
-  placeholder = 'Chọn',
+  placeholder = uiText('Chọn', 'Select', '選択'),
   disabled = false,
   className = '',
   maxPanelHeight = 176,
   searchable = false,
-  searchPlaceholder = 'Tìm kiếm...',
+  searchPlaceholder = uiText('Tìm kiếm...', 'Search...', '検索...'),
   optionSize = 'compact',
 }) {
   const [open, setOpen] = useState(false);
@@ -170,7 +171,7 @@ export default function FilterSelectDropdown({
           <div className="overflow-y-auto overflow-x-hidden py-1" style={{ maxHeight: searchable ? panelStyle.maxHeight - 52 : panelStyle.maxHeight }}>
           {filteredOptions.length === 0 ? (
             <div className={`px-3 py-2 text-gray-400 ${optionTextClass}`}>
-              Không tìm thấy kết quả
+              {uiText('Không tìm thấy kết quả', 'No results found', '結果が見つかりません')}
             </div>
           ) : filteredOptions.map((opt) => {
             const optValue = String(opt.value);

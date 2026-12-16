@@ -6,6 +6,12 @@ import { useLanguage } from '../context/LanguageContext';
 import { translations } from '../translations/translations';
 import { getJobApplicationStatus, getJobApplicationStatusLabelByLanguage, getJobApplicationStatusOptions } from '../utils/jobApplicationStatus';
 import { isCvUnavailableForNomination, CV_STATUS_OVERDUE_6_MONTHS } from '../utils/cvStatus';
+import {
+  resolveJobHiringCompanyName,
+  resolveJobCategoryForPrefill,
+  resolveJobLocalizedDescription,
+  resolveJobWorkingLocationText,
+} from '../utils/jobDisplayInfo.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   const normalize = (value) => {
@@ -152,27 +158,34 @@ export const useNominationFlow = ({ variant }) => {
     }
   };
 
-  const buildCvEditData = (cv) => ({
-    name: cv.name || cv.fullName || '',
-    furigana: cv.furigana || '',
-    email: cv.email || '',
-    phone: cv.phone || '',
-    birthDate: cv.birthDate || '',
-    age: cv.ages || cv.age || '',
-    gender: cv.gender?.toString() || '',
-    addressCurrent: cv.addressCurrent || cv.address || '',
-    currentIncome: cv.currentIncome || cv.currentSalary || '',
-    desiredIncome: cv.desiredIncome || cv.desiredSalary || '',
-    desiredWorkLocation: cv.desiredWorkLocation || cv.desiredLocation || '',
-    nyushaTime: cv.nyushaTime || '',
-    jpLevel: cv.jpLevel || cv.japaneseLevel || cv.n5Level || cv.languageLevelJp || cv.jlptLevel || '',
-    jpResidenceStatus: normalizeResidenceStatusToDbValue(cv.jpResidenceStatus || cv.jp_residence_status || cv.residenceStatus || cv.residence_status || ''),
-    jobCategoryId: cv.jobCategoryId || cv.job_category_id || cv.jobCategory?.id || '',
-    jobCategoryName: cv.jobCategoryName || cv.jobCategory?.name || cv.job_category_name || cv.categoryName || '',
-    experienceYears: cv.experienceYears || cv.yearsOfExperience || cv.experienceYear || '',
-    strengths: cv.strengths || '',
-    motivation: cv.motivation || '',
-  });
+  const buildCvEditData = (cv, jobForPrefill = null) => {
+    const cvCategoryId = cv.jobCategoryId || cv.job_category_id || cv.jobCategory?.id || '';
+    const cvCategoryName = cv.jobCategoryName || cv.jobCategory?.name || cv.job_category_name || cv.categoryName || '';
+    // Prefill ngành nghề theo job đang tiến cử (tránh CV cũ “Xây Dựng” hiện trên job CSKH).
+    const jobCat = resolveJobCategoryForPrefill(jobForPrefill || job, language);
+    const useJobCategory = !!(jobCat.id || jobCat.name);
+    return {
+      name: cv.name || cv.fullName || '',
+      furigana: cv.furigana || '',
+      email: cv.email || '',
+      phone: cv.phone || '',
+      birthDate: cv.birthDate || '',
+      age: cv.ages || cv.age || '',
+      gender: cv.gender?.toString() || '',
+      addressCurrent: cv.addressCurrent || cv.address || '',
+      currentIncome: cv.currentIncome || cv.currentSalary || '',
+      desiredIncome: cv.desiredIncome || cv.desiredSalary || '',
+      desiredWorkLocation: cv.desiredWorkLocation || cv.desiredLocation || '',
+      nyushaTime: cv.nyushaTime || '',
+      jpLevel: cv.jpLevel || cv.japaneseLevel || cv.n5Level || cv.languageLevelJp || cv.jlptLevel || '',
+      jpResidenceStatus: normalizeResidenceStatusToDbValue(cv.jpResidenceStatus || cv.jp_residence_status || cv.residenceStatus || cv.residence_status || ''),
+      jobCategoryId: useJobCategory ? jobCat.id : (cvCategoryId != null ? String(cvCategoryId) : ''),
+      jobCategoryName: useJobCategory ? jobCat.name : cvCategoryName,
+      experienceYears: cv.experienceYears || cv.yearsOfExperience || cv.experienceYear || '',
+      strengths: cv.strengths || '',
+      motivation: cv.motivation || '',
+    };
+  };
 
   const handleSelectCV = async (cvId) => {
     setLoadingJob(true);
@@ -187,12 +200,29 @@ export const useNominationFlow = ({ variant }) => {
       if (!isAdmin && !isApplicantCandidate && isCvUnavailableForNomination(cv)) return false;
       setSelectedCvId(cvId);
       setSelectedCV(cv);
-      setCvEditData(buildCvEditData(cv));
+      setCvEditData(buildCvEditData(cv, job));
       return true;
     } finally {
       setLoadingJob(false);
     }
   };
+
+  // Job load xong sau CV (hoặc ngược lại): đồng bộ ngành nghề theo job.
+  useEffect(() => {
+    if (!selectedCV || !job) return;
+    const jobCat = resolveJobCategoryForPrefill(job, language);
+    if (!jobCat.id && !jobCat.name) return;
+    setCvEditData((prev) => {
+      const sameId = String(prev?.jobCategoryId || '') === String(jobCat.id || '');
+      const sameName = String(prev?.jobCategoryName || '').trim() === String(jobCat.name || '').trim();
+      if (sameId && sameName) return prev;
+      return {
+        ...prev,
+        jobCategoryId: jobCat.id || prev.jobCategoryId || '',
+        jobCategoryName: jobCat.name || prev.jobCategoryName || '',
+      };
+    });
+  }, [job, selectedCV, language]);
 
   useEffect(() => {
     loadJobDetail();
@@ -285,8 +315,14 @@ export const useNominationFlow = ({ variant }) => {
       if (response.success && response.data) {
         const grouped = {};
         (response.data.jobApplications || []).forEach((app) => {
-          const rc = app.job?.recruitingCompany || app.job?.company;
-          const companyName = pickByLanguage(rc?.companyName || rc?.name, rc?.companyNameEn || rc?.company_name_en, rc?.companyNameJp || rc?.company_name_jp, language) || 'N/A';
+          const companyName = resolveJobHiringCompanyName(app.job, language)
+            || pickByLanguage(
+              app.job?.recruitingCompany?.companyName || app.job?.business?.companyName,
+              app.job?.recruitingCompany?.companyNameEn || app.job?.business?.companyNameEn,
+              app.job?.recruitingCompany?.companyNameJp || app.job?.business?.companyNameJp,
+              language
+            )
+            || 'N/A';
           if (!grouped[companyName]) grouped[companyName] = [];
           grouped[companyName].push(app);
         });
@@ -315,6 +351,7 @@ export const useNominationFlow = ({ variant }) => {
     if (!jobId || !ids.length) {
       setScoreByCvId({});
       setScoreReasonByCvId({});
+      setScoreLoading(false);
       return;
     }
     setScoreLoading(true);
@@ -519,6 +556,9 @@ export const useNominationFlow = ({ variant }) => {
     formatDate,
     formatGender,
     pickByLanguage: (vi, en, ja) => pickByLanguage(vi, en, ja, language),
+    resolveJobHiringCompanyName,
+    resolveJobLocalizedDescription,
+    resolveJobWorkingLocationText,
     getStatusOptions: getJobApplicationStatusOptions,
     getStatusInfo: getJobApplicationStatus,
     getStatusLabelByLanguage: getJobApplicationStatusLabelByLanguage,

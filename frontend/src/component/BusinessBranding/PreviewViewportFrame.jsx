@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GripVertical, Monitor, Smartphone, Tablet } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const PRESETS = [
   { id: 'full', label: '100%', width: null, icon: Monitor },
@@ -111,7 +112,7 @@ export default function PreviewViewportFrame({
       <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-700 text-white text-[10px] shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-semibold truncate">{title}</span>
-          <span className="opacity-70 hidden sm:inline">· Kéo cạnh trái/phải để đổi chiều ngang</span>
+          <span className="opacity-70 hidden sm:inline">{uiText('· Kéo cạnh trái/phải để đổi chiều ngang', '· Drag the left/right edge to change the width', '· 左右の端をドラッグして横幅を変更')}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span className="opacity-80 mr-1 tabular-nums">{widthLabel}</span>
@@ -146,7 +147,7 @@ export default function PreviewViewportFrame({
           <div
             role="separator"
             aria-orientation="vertical"
-            title="Kéo để đổi chiều rộng"
+            title={uiText('Kéo để đổi chiều rộng', 'Drag to change width', 'ドラッグして幅を変更')}
             onMouseDown={(e) => { e.preventDefault(); startDrag('left', e.clientX); }}
             className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-20 flex items-center justify-center group hover:bg-blue-500/20"
           >
@@ -159,7 +160,7 @@ export default function PreviewViewportFrame({
           <div
             role="separator"
             aria-orientation="vertical"
-            title="Kéo để đổi chiều rộng"
+            title={uiText('Kéo để đổi chiều rộng', 'Drag to change width', 'ドラッグして幅を変更')}
             onMouseDown={(e) => { e.preventDefault(); startDrag('right', e.clientX); }}
             className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-20 flex items-center justify-center group hover:bg-blue-500/20"
           >

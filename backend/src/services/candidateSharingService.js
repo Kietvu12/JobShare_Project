@@ -22,10 +22,15 @@ import {
   MARKETPLACE_SETTLEMENT_STATUS,
 } from '../constants/candidateSharing.js';
 import { getJobApplicationStatus } from '../constants/jobApplicationStatus.js';
+import { getSourceAwareStatusLabel } from '../utils/businessApplicationStatusLabel.js';
 import { collaboratorNotificationService } from './collaboratorNotificationService.js';
 import formatJobCommissionLabel from '../utils/jobCommissionLabel.js';
 import { bumpJobListCacheVersion } from './jobListCache.js';
 import sequelize from '../config/database.js';
+import {
+  buildVisiblePublishedListingIdsSubquery,
+  canCollaboratorViewMarketplaceListing,
+} from '../utils/ctvMarketplaceVisibility.js';
 
 const JOB_COMMISSION_INCLUDE = {
   model: Job,
@@ -632,7 +637,7 @@ export async function listBusinessNominations({ businessId, page = 1, limit = 20
         matchScore: null,
         appliedAt: j.appliedAt || j.createdAt,
         status: j.status,
-        statusLabel: st.label,
+        statusLabel: getSourceAwareStatusLabel(j.status, 'ctv_marketplace'),
         statusCategory: st.category,
       };
     }),
@@ -909,7 +914,10 @@ export async function listCtvMarketplaceJobs({ collaboratorId, page = 1, limit =
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 50);
   const safePage = Math.max(parseInt(page, 10) || 1, 1);
   const offset = (safePage - 1) * safeLimit;
-  const where = { status: MARKETPLACE_LISTING_STATUS.PUBLISHED };
+  const where = {
+    status: MARKETPLACE_LISTING_STATUS.PUBLISHED,
+    id: { [Op.in]: sequelize.literal(buildVisiblePublishedListingIdsSubquery(collaboratorId)) },
+  };
 
   const { count, rows } = await BusinessCtvMarketplaceListing.findAndCountAll({
     where,
@@ -953,6 +961,12 @@ export async function expressCtvInterest({ listingId, collaboratorId }) {
     err.statusCode = 404;
     throw err;
   }
+  const canView = await canCollaboratorViewMarketplaceListing({ listingId, collaboratorId });
+  if (!canView) {
+    const err = new Error('Job không còn trên sàn');
+    err.statusCode = 404;
+    throw err;
+  }
   await BusinessCtvMarketplaceInterest.findOrCreate({
     where: { listingId, collaboratorId },
     defaults: { listingId, collaboratorId },
@@ -964,7 +978,12 @@ export async function expressCtvInterest({ listingId, collaboratorId }) {
 export async function getCtvMarketplaceStats({ collaboratorId }) {
   const interests = await BusinessCtvMarketplaceInterest.count({ where: { collaboratorId } });
   const nominations = await JobApplication.count({ where: { collaboratorId } });
-  const publishedJobs = await BusinessCtvMarketplaceListing.count({ where: { status: MARKETPLACE_LISTING_STATUS.PUBLISHED } });
+  const publishedJobs = await BusinessCtvMarketplaceListing.count({
+    where: {
+      status: MARKETPLACE_LISTING_STATUS.PUBLISHED,
+      id: { [Op.in]: sequelize.literal(buildVisiblePublishedListingIdsSubquery(collaboratorId)) },
+    },
+  });
   return { interestedJobs: interests, myNominations: nominations, publishedJobs };
 }
 

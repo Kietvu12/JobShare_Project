@@ -1,4 +1,5 @@
 import { localizedJobValueLabel } from './jobValueLocalizedLabel.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 /**
  * API có thể trả jobCommissionType (camel) hoặc job_commission_type (snake).
@@ -162,7 +163,7 @@ export function isDirectFixedCtvCommissionJob(job) {
 }
 
 /** Nhãn banner phí trên card/chi tiết job (admin vs CTV, theo loại job value). */
-export function resolveCommissionBannerLabel(job, { useAdminAPI, language = 'vi' } = {}) {
+export function resolveCommissionBannerLabel(job, { useAdminAPI, language = getCurrentUiLocale() } = {}) {
   const lang = language === 'ja' ? 'ja' : language === 'en' ? 'en' : 'vi';
   const directCtv = isDirectFixedCtvCommissionJob(job);
 
@@ -270,7 +271,7 @@ function formatCommissionAmount(num, commissionType, language) {
 }
 
 /** Nhãn phí đọc từ job (điều kiện phí khi tạo JD) — dùng modal đăng sàn CTV */
-export function formatJobCommissionSummary(job, language = 'vi') {
+export function formatJobCommissionSummary(job, language = getCurrentUiLocale()) {
   const contactLabel = commissionContactLabel(language);
   if (!job) return contactLabel;
 

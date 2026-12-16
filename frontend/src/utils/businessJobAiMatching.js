@@ -1,3 +1,4 @@
+import { uiText } from './uiText.js';
 /**
  * AI matching Scout CV ↔ Business job — Matching v3 (scoped theo business / Scout pool).
  */
@@ -56,15 +57,27 @@ async function fetchMatchV3CvsScoresBatched(apiService, fetchScores, jobId, cvId
         lang,
       });
       parseAiMatchResponse(raw).forEach((row) => {
-        const id = String(row.id ?? row.cv_id);
-        if (!idSet.has(id) || seen.has(id)) return;
+        const id = String(row.id ?? row.cv_id ?? '');
+        if (!id || seen.has(id)) return;
+        // AI service đôi khi bỏ qua cv_ids và trả top match ngoài chunk.
+        // Vẫn giữ score; UI sẽ join với pool Scout / fetch thiếu.
         seen.add(id);
-        merged.push(row);
+        merged.push({
+          ...row,
+          _inRequestedPool: idSet.has(id),
+        });
       });
     } catch (err) {
       console.warn('[AI match] scores chunk failed:', err?.message || err);
     }
   }));
+
+  // Ưu tiên CV nằm trong pool đã request; giữ thêm hit ngoài pool để không mất gợi ý.
+  merged.sort((a, b) => {
+    const poolDelta = Number(Boolean(b._inRequestedPool)) - Number(Boolean(a._inRequestedPool));
+    if (poolDelta) return poolDelta;
+    return getMatchScorePercent(b) - getMatchScorePercent(a);
+  });
 
   return merged;
 }
@@ -146,17 +159,17 @@ export function summarizeAiMatches(matches) {
     avgScore,
     sorted,
     matchStats: [
-      { value: veryGood, label: 'Hồ sơ rất phù hợp', sub: '(Match ≥ 85%)' },
-      { value: good, label: 'Hồ sơ phù hợp', sub: '(Match 60% - 84%)' },
-      { value: potential, label: 'Hồ sơ tiềm năng', sub: '(Match 40% - 59%)' },
+      { value: veryGood, label: uiText('Hồ sơ rất phù hợp', 'Excellent matches', '非常に適合するプロフィール'), sub: '(Match ≥ 85%)' },
+      { value: good, label: uiText('Hồ sơ phù hợp', 'Good matches', '適合するプロフィール'), sub: '(Match 60% - 84%)' },
+      { value: potential, label: uiText('Hồ sơ tiềm năng', 'Potential matches', '見込みのあるプロフィール'), sub: '(Match 40% - 59%)' },
     ],
   };
 }
 
 export function getMatchQualityLabel(avgScore) {
-  if (avgScore >= 80) return 'Tốt';
-  if (avgScore >= 65) return 'Trung bình khá';
-  if (avgScore > 0) return 'Trung bình';
+  if (avgScore >= 80) return uiText('Tốt', 'Good', '良好');
+  if (avgScore >= 65) return uiText('Trung bình khá', 'Fairly good', 'やや良い');
+  if (avgScore > 0) return uiText('Trung bình', 'Average', '普通');
   return '—';
 }
 
@@ -288,7 +301,7 @@ export function mergeScoutCandidateWithMatch(candidate, matchRow, index) {
   const expYears = Number(
     candidate?.experienceYears ?? meta.experience_years ?? meta.experienceYears,
   );
-  const exp = Number.isFinite(expYears) && expYears > 0 ? `${expYears} năm kinh nghiệm` : '—';
+  const exp = Number.isFinite(expYears) && expYears > 0 ? uiText(`${expYears} năm kinh nghiệm`, `${expYears} years of experience`, `経験${expYears}年`) : '—';
 
   const displayName = candidate?.isUnlocked && candidate?.name
     ? candidate.name
@@ -296,7 +309,7 @@ export function mergeScoutCandidateWithMatch(candidate, matchRow, index) {
       || meta.anonymous_name
       || meta.anonymousName
       || (candidate?.name && !candidate?.isUnlocked ? null : candidate?.name)
-      || `Ẩn danh #${index + 1}`;
+      || uiText(`Ẩn danh #${index + 1}`, `Anonymous #${index + 1}`, `匿名 #${index + 1}`);
 
   return {
     id: candidate?.id ?? matchRow?.id ?? matchRow?.cv_id,

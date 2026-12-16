@@ -1,5 +1,6 @@
 /** Business Report & Insights — VI / EN / JA */
 import { formatYenAmount } from '../../utils/businessCreditPackages.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 function resolveLang(language) {
   if (language === 'en' || language === 'ja') return language;
@@ -322,11 +323,11 @@ export const insightsI18n = {
   },
 };
 
-export function getBusinessInsightsCopy(language = 'vi') {
+export function getBusinessInsightsCopy(language = getCurrentUiLocale()) {
   return insightsI18n[resolveLang(language)] || insightsI18n.vi;
 }
 
-export function getInsightsChartSeries(language = 'vi') {
+export function getInsightsChartSeries(language = getCurrentUiLocale()) {
   const copy = getBusinessInsightsCopy(language);
   return ['jd', 'tiencu', 'phongvan', 'tuyendung'].map((key) => ({
     key,
@@ -335,7 +336,7 @@ export function getInsightsChartSeries(language = 'vi') {
   }));
 }
 
-export function getInsightsPeriodOptions(language = 'vi') {
+export function getInsightsPeriodOptions(language = getCurrentUiLocale()) {
   const copy = getBusinessInsightsCopy(language);
   return [
     { value: 'week', label: copy.periodWeek },
@@ -346,7 +347,7 @@ export function getInsightsPeriodOptions(language = 'vi') {
 
 const FUNNEL_ORDER = ['jd', 'tiencu', 'phongvan', 'tuyendung'];
 
-export function localizeInsightsFunnel(funnel, language = 'vi') {
+export function localizeInsightsFunnel(funnel, language = getCurrentUiLocale()) {
   const copy = getBusinessInsightsCopy(language);
   return (funnel || []).map((row, i) => {
     const key = row.key || FUNNEL_ORDER[i];
@@ -357,7 +358,7 @@ export function localizeInsightsFunnel(funnel, language = 'vi') {
   });
 }
 
-export function getInsightsJobStatusLabel(statusCode, language = 'vi') {
+export function getInsightsJobStatusLabel(statusCode, language = getCurrentUiLocale()) {
   const copy = getBusinessInsightsCopy(language);
   const n = Number(statusCode);
   if (n === 1) return copy.jobStatus.open;
@@ -374,7 +375,7 @@ const VI_STATUS_TO_CODE = {
   'Không xác định': -1,
 };
 
-export function localizeInsightsJobStatusLabel(statusOrCode, language = 'vi') {
+export function localizeInsightsJobStatusLabel(statusOrCode, language = getCurrentUiLocale()) {
   if (statusOrCode != null && typeof statusOrCode === 'object' && 'statusCode' in statusOrCode) {
     return getInsightsJobStatusLabel(statusOrCode.statusCode, language);
   }
@@ -387,7 +388,7 @@ export function localizeInsightsJobStatusLabel(statusOrCode, language = 'vi') {
   return String(statusOrCode || getBusinessInsightsCopy(language).jobStatus.unknown);
 }
 
-export function formatInsightsRecruitmentCost(amount, language = 'vi') {
+export function formatInsightsRecruitmentCost(amount, language = getCurrentUiLocale()) {
   return formatYenAmount(Math.round(Number(amount) || 0), resolveLang(language));
 }
 
@@ -399,12 +400,12 @@ export const INSIGHTS_SERVICE_COLORS = {
   ctv_marketplace: '#8b5cf6',
 };
 
-export function getInsightsServiceOptions(language = 'vi') {
+export function getInsightsServiceOptions(language = getCurrentUiLocale()) {
   const copy = getBusinessInsightsCopy(language);
   return INSIGHTS_SERVICE_FILTERS.map((value) => ({ value, label: copy.services[value] }));
 }
 
-export function localizeInsightsDeptName(name, language = 'vi') {
+export function localizeInsightsDeptName(name, language = getCurrentUiLocale()) {
   if (name === 'Khác') return getBusinessInsightsCopy(language).deptOther;
   return name;
 }

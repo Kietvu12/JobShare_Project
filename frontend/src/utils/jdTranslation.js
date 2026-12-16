@@ -1,26 +1,17 @@
+import apiService from '../services/api.js';
 import { jobSalaryCurrencyToJdCode } from './jobSalaryCurrency.js';
+import { uiText } from './uiText.js';
 
-export const JD_TRANSLATE_API_URL = 'https://ws-jobshare.com/api_ai/v2/parser/jd/translate';
+export {
+  jdLanguageTabFromUiLocale,
+  jdBuilderChatLocaleFromUiLocale,
+} from './jdLocale.js';
 
 export const JD_LANGUAGE_TABS = [
   { id: 'vi', label: 'Tiếng Việt' },
   { id: 'en', label: 'English' },
   { id: 'jp', label: '日本語' },
 ];
-
-/** Tab JD preview (vi | en | jp) theo locale UI (vi | en | ja). */
-export function jdLanguageTabFromUiLocale(locale) {
-  if (locale === 'ja') return 'jp';
-  if (locale === 'en') return 'en';
-  return 'vi';
-}
-
-/** Locale gửi JD Builder API (`vi` | `en` | `jp`) — UI dùng `ja`, API dùng `jp`. */
-export function jdBuilderChatLocaleFromUiLocale(locale) {
-  if (locale === 'jp' || locale === 'ja') return 'jp';
-  if (locale === 'en') return 'en';
-  return 'vi';
-}
 
 /** `location` có thể là string hoặc object đa ngôn ngữ từ parse/API — chuẩn hóa trước khi .trim / gửi lưu. */
 function normalizeWorkingLocationField(loc) {
@@ -33,18 +24,9 @@ function normalizeWorkingLocationField(loc) {
   return String(loc).trim();
 }
 
-export async function translateJdViaApi(payload) {
-  const response = await fetch(JD_TRANSLATE_API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-  }
-  return data;
+/** Dịch JD qua apiService.translateJd (POST /api_ai/v2/parser/jd/translate). */
+export async function translateJdViaApi(payload, options = {}) {
+  return apiService.translateJd(payload, options);
 }
 
 export function buildJdTranslationPayload(ctx) {
@@ -216,7 +198,7 @@ export function applyTranslatedJd(translated, setters) {
     jp: translated?.jp || translated?.ja || {},
   };
   if (!Object.keys(src.vi).length && !Object.keys(src.en).length && !Object.keys(src.jp).length) {
-    throw new Error('Phản hồi dịch không hợp lệ');
+    throw new Error(uiText('Phản hồi dịch không hợp lệ', 'Invalid translation response', '翻訳レスポンスが無効です'));
   }
 
   const text = (obj, keys) => String(pick(obj, keys) || '').trim();

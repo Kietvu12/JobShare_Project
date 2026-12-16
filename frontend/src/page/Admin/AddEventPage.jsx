@@ -11,6 +11,7 @@ import {
   X,
   Clock,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const toDatetimeLocal = (dateStr) => {
   if (!dateStr) return '';
@@ -68,7 +69,7 @@ const AddEventPage = () => {
       }
     } catch (error) {
       console.error('Error loading event:', error);
-      alert(t.eventsLoadError || 'Không tải được thông tin sự kiện.');
+      alert(t.eventsLoadError || uiText('Không tải được thông tin sự kiện.', 'Could not load event information.', 'イベント情報を読み込めませんでした。'));
       navigate('/admin/events');
     } finally {
       setLoadInitial(false);
@@ -86,13 +87,13 @@ const AddEventPage = () => {
   const validateForm = () => {
     const newErrors = {};
     if (!formData.title?.trim()) {
-      newErrors.title = t.eventsErrorTitleRequired || 'Vui lòng nhập tiêu đề sự kiện';
+      newErrors.title = t.eventsErrorTitleRequired || uiText('Vui lòng nhập tiêu đề sự kiện', 'Please enter the event title', 'イベントのタイトルを入力してください');
     }
     if (!formData.startAt) {
-      newErrors.startAt = t.eventsErrorStartRequired || 'Vui lòng chọn thời gian bắt đầu';
+      newErrors.startAt = t.eventsErrorStartRequired || uiText('Vui lòng chọn thời gian bắt đầu', 'Please select a start time', '開始時間を選択してください');
     }
     if (formData.endAt && formData.startAt && new Date(formData.endAt) <= new Date(formData.startAt)) {
-      newErrors.endAt = t.eventsErrorEndAfterStart || 'Thời gian kết thúc phải sau thời gian bắt đầu';
+      newErrors.endAt = t.eventsErrorEndAfterStart || uiText('Thời gian kết thúc phải sau thời gian bắt đầu', 'End time must be after start time', '終了時間は開始時間より後にしてください');
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -117,30 +118,30 @@ const AddEventPage = () => {
       if (isEdit) {
         const response = await apiService.updateAdminEvent(eventId, payload);
         if (response.success) {
-          alert(response.message || t.eventsUpdateSuccess || 'Cập nhật sự kiện thành công.');
+          alert(response.message || t.eventsUpdateSuccess || uiText('Cập nhật sự kiện thành công.', 'Event updated successfully.', 'イベントを更新しました。'));
           navigate('/admin/events');
         } else {
-          alert(response.message || t.eventsUpdateError || 'Cập nhật thất bại.');
+          alert(response.message || t.eventsUpdateError || uiText('Cập nhật thất bại.', 'Update failed.', '更新に失敗しました。'));
         }
       } else {
         const response = await apiService.createAdminEvent(payload);
         if (response.success) {
-          alert(response.message || t.eventsCreateSuccess || 'Tạo sự kiện thành công.');
+          alert(response.message || t.eventsCreateSuccess || uiText('Tạo sự kiện thành công.', 'Event created successfully.', 'イベントを作成しました。'));
           navigate('/admin/events');
         } else {
-          alert(response.message || t.eventsCreateError || 'Tạo sự kiện thất bại.');
+          alert(response.message || t.eventsCreateError || uiText('Tạo sự kiện thất bại.', 'Failed to create event.', 'イベントの作成に失敗しました。'));
         }
       }
     } catch (error) {
       console.error('Error saving event:', error);
-      alert(error.message || (isEdit ? t.eventsUpdateError : t.eventsCreateError) || 'Đã xảy ra lỗi.');
+      alert(error.message || (isEdit ? t.eventsUpdateError : t.eventsCreateError) || uiText('Đã xảy ra lỗi.', 'An error occurred.', 'エラーが発生しました。'));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm(t.eventsConfirmCancel || 'Bạn có chắc muốn hủy? Thay đổi sẽ không được lưu.')) {
+    if (window.confirm(t.eventsConfirmCancel || uiText('Bạn có chắc muốn hủy? Thay đổi sẽ không được lưu.', 'Are you sure you want to cancel? Changes will not be saved.', 'キャンセルしてもよろしいですか？変更は保存されません。'))) {
       navigate('/admin/events');
     }
   };
@@ -160,12 +161,12 @@ const AddEventPage = () => {
         <div className="rounded-lg border p-4" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
           <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
             <CalendarIcon className="w-4 h-4" style={{ color: '#2563eb' }} />
-            {t.eventsFormBasicInfo || 'Thông tin sự kiện'}
+            {t.eventsFormBasicInfo || uiText('Thông tin sự kiện', 'Event information', 'イベント情報')}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold mb-2" style={{ color: '#374151' }}>
-                {t.eventsFormTitle || 'Tiêu đề'} <span style={{ color: '#ef4444' }}>*</span>
+                {t.eventsFormTitle || uiText('Tiêu đề', 'Title', 'タイトル')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <input
                 type="text"
@@ -185,14 +186,14 @@ const AddEventPage = () => {
                   e.target.style.borderColor = errors.title ? '#ef4444' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder={t.eventsFormTitlePlaceholder || 'Nhập tiêu đề sự kiện'}
+                placeholder={t.eventsFormTitlePlaceholder || uiText('Nhập tiêu đề sự kiện', 'Enter event title', 'イベントのタイトルを入力')}
               />
               {errors.title && <p className="text-[10px] mt-1" style={{ color: '#ef4444' }}>{errors.title}</p>}
             </div>
 
             <div>
               <label className="block text-xs font-semibold mb-2" style={{ color: '#374151' }}>
-                {t.eventsFormStartAt || 'Thời gian bắt đầu'} <span style={{ color: '#ef4444' }}>*</span>
+                {t.eventsFormStartAt || uiText('Thời gian bắt đầu', 'Start time', '開始時間')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
@@ -221,7 +222,7 @@ const AddEventPage = () => {
 
             <div>
               <label className="block text-xs font-semibold mb-2" style={{ color: '#374151' }}>
-                {t.eventsFormEndAt || 'Thời gian kết thúc'}
+                {t.eventsFormEndAt || uiText('Thời gian kết thúc', 'End time', '終了時間')}
               </label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
@@ -250,7 +251,7 @@ const AddEventPage = () => {
 
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold mb-2" style={{ color: '#374151' }}>
-                {t.eventsFormLocation || 'Địa điểm'}
+                {t.eventsFormLocation || uiText('Địa điểm', 'Location', '場所')}
               </label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
@@ -269,14 +270,14 @@ const AddEventPage = () => {
                     e.target.style.borderColor = '#d1d5db';
                     e.target.style.boxShadow = 'none';
                   }}
-                  placeholder={t.eventsFormLocationPlaceholder || 'Nhập địa điểm'}
+                  placeholder={t.eventsFormLocationPlaceholder || uiText('Nhập địa điểm', 'Enter location', '場所を入力')}
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold mb-2" style={{ color: '#374151' }}>
-                {t.eventsFormStatus || 'Trạng thái'}
+                {t.eventsFormStatus || uiText('Trạng thái', 'Status', 'ステータス')}
               </label>
               <select
                 name="status"
@@ -294,7 +295,7 @@ const AddEventPage = () => {
                 }}
               >
                 <option value={1}>{t.eventsStatusActive || 'Đang diễn ra'}</option>
-                <option value={0}>{t.eventsFormStatusCancelled || 'Đã hủy'}</option>
+                <option value={0}>{t.eventsFormStatusCancelled || uiText('Đã hủy', 'Cancelled', 'キャンセル済み')}</option>
               </select>
             </div>
           </div>
@@ -304,7 +305,7 @@ const AddEventPage = () => {
         <div className="rounded-lg border p-4" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
           <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
             <FileText className="w-4 h-4" style={{ color: '#2563eb' }} />
-            {t.eventsFormDescription || 'Mô tả'}
+            {t.eventsFormDescription || uiText('Mô tả', 'Description', '説明')}
           </h2>
           <textarea
             name="description"
@@ -321,7 +322,7 @@ const AddEventPage = () => {
               e.target.style.borderColor = '#d1d5db';
               e.target.style.boxShadow = 'none';
             }}
-            placeholder={t.eventsFormDescriptionPlaceholder || 'Mô tả sự kiện (tùy chọn)'}
+            placeholder={t.eventsFormDescriptionPlaceholder || uiText('Mô tả sự kiện (tùy chọn)', 'Event description (optional)', 'イベントの説明（任意）')}
           />
         </div>
 
@@ -355,7 +356,7 @@ const AddEventPage = () => {
             }}
           >
             <Save className="w-3.5 h-3.5" />
-            {loading ? (t.saving || 'Đang lưu...') : (isEdit ? (t.save || 'Lưu') : (t.eventsFormCreateButton || 'Tạo sự kiện'))}
+            {loading ? (t.saving || 'Đang lưu...') : (isEdit ? (t.save || uiText('Lưu', 'Save', '保存')) : (t.eventsFormCreateButton || uiText('Tạo sự kiện', 'Create event', 'イベントを作成')))}
           </button>
         </div>
       </form>

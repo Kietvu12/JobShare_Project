@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const CompaniesPage = () => {
   const navigate = useNavigate();
@@ -244,7 +245,7 @@ const CompaniesPage = () => {
               style={{ backgroundColor: hoveredRefreshButton ? '#e5e7eb' : '#f3f4f6', color: '#374151' }}
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span className="sm:hidden">Làm mới</span>
+              <span className="sm:hidden">{uiText('Làm mới', 'Refresh', '更新')}</span>
               <span className="hidden sm:inline">{t.refreshButton}</span>
             </button>
             <div className="relative">

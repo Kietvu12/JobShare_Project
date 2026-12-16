@@ -37,6 +37,7 @@ import {
   clearCandidatesListSession,
   RESET_CANDIDATES_LIST_LOCATION_STATE,
 } from '../../utils/routerNavigationHistory';
+import { uiText } from '../../utils/uiText.js';
 
 const ADMIN_CANDIDATES_PATH = '/admin/candidates';
 
@@ -458,6 +459,7 @@ const AdminSidebar = () => {
     fetchUnreadMessageCount();
     fetchSupportChatUnreadCount();
     const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       fetchUnreadMessageCount();
       fetchSupportChatUnreadCount();
     }, 60000);
@@ -465,12 +467,20 @@ const AdminSidebar = () => {
       fetchUnreadMessageCount();
       fetchSupportChatUnreadCount();
     };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchUnreadMessageCount();
+        fetchSupportChatUnreadCount();
+      }
+    };
     const onSupportChatRead = () => fetchSupportChatUnreadCount();
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('admin-support-chat-read', onSupportChatRead);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('admin-support-chat-read', onSupportChatRead);
     };
   }, [adminProfile]);
@@ -862,7 +872,7 @@ const AdminSidebar = () => {
                           ? `${unreadMessageCount} unread messages`
                           : language === 'ja'
                           ? `${unreadMessageCount} 件の未読メッセージ`
-                          : `${unreadMessageCount} tin nhắn chưa đọc`
+                          : uiText(`${unreadMessageCount} tin nhắn chưa đọc`, `${unreadMessageCount} unread message(s)`, `未読メッセージ${unreadMessageCount}件`)
                       }
                     >
                       {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
@@ -872,7 +882,7 @@ const AdminSidebar = () => {
                     <span
                       className="absolute -top-0.5 -right-0.5 min-w-[8px] h-2 rounded-full flex items-center justify-center text-[9px] font-semibold"
                       style={{ backgroundColor: '#dc2626', color: '#fff', padding: '0 4px' }}
-                      title={`${supportChatUnreadCount} tin hỗ trợ chưa đọc`}
+                      title={uiText(`${supportChatUnreadCount} tin hỗ trợ chưa đọc`, `${supportChatUnreadCount} unread support message(s)`, `未読のサポートメッセージ${supportChatUnreadCount}件`)}
                     >
                       {supportChatUnreadCount > 99 ? '99+' : supportChatUnreadCount}
                     </span>

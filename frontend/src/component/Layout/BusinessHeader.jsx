@@ -146,14 +146,29 @@ const BusinessHeader = ({ businessUser, onMenuToggle, mobileNavOpen = false, scr
 
   useEffect(() => {
     refreshCredit();
-    const timer = setInterval(refreshCredit, 60000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      refreshCredit();
+    }, 60000);
     const onFocus = () => refreshCredit();
-    const onCreditUpdate = () => refreshCredit();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshCredit();
+    };
+    const onCreditUpdate = (event) => {
+      const next = Number(event?.detail?.credit);
+      if (Number.isFinite(next)) {
+        setCredit(next);
+        return;
+      }
+      refreshCredit();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('business-credit:updated', onCreditUpdate);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('business-credit:updated', onCreditUpdate);
     };
   }, [refreshCredit]);
@@ -169,16 +184,24 @@ const BusinessHeader = ({ businessUser, onMenuToggle, mobileNavOpen = false, scr
 
   useEffect(() => {
     refreshNotifCount();
-    const timer = setInterval(refreshNotifCount, 45000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      refreshNotifCount();
+    }, 45000);
     const onFocus = () => refreshNotifCount();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshNotifCount();
+    };
     const onExternalUpdate = () => refreshNotifCount();
     const onOpenPanel = () => setNotifOpen(true);
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('notifications:updated', onExternalUpdate);
     window.addEventListener('business-notifications:open', onOpenPanel);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('notifications:updated', onExternalUpdate);
       window.removeEventListener('business-notifications:open', onOpenPanel);
     };
@@ -219,7 +242,7 @@ const BusinessHeader = ({ businessUser, onMenuToggle, mobileNavOpen = false, scr
     if (!token || userType !== 'business') return undefined;
 
     let cancelled = false;
-    const controller = new AbortController();
+    let controller = new AbortController();
     notifStreamAbortRef.current = controller;
 
     const handleStreamPayload = (payload) => {
@@ -232,41 +255,74 @@ const BusinessHeader = ({ businessUser, onMenuToggle, mobileNavOpen = false, scr
       refreshNotifCount();
     };
 
-    const runStream = async () => {
-      try {
-        const response = await apiService.streamBusinessNotifications({ signal: controller.signal });
-        if (!response.ok || !response.body) return;
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        while (!cancelled) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const chunks = buffer.split('\n\n');
-          buffer = chunks.pop() || '';
-          chunks.forEach((chunk) => {
-            const lines = chunk.split('\n');
-            let eventName = 'message';
-            let dataStr = '';
-            lines.forEach((line) => {
-              if (line.startsWith('event:')) eventName = line.slice(6).trim();
-              if (line.startsWith('data:')) dataStr += line.slice(5).trim();
-            });
-            if (eventName === 'notification' && dataStr) {
-              try {
-                handleStreamPayload(JSON.parse(dataStr));
-              } catch {
-                // ignore malformed chunk
-              }
-            }
-          });
+    const waitIfHidden = () => new Promise((resolve) => {
+      if (document.visibilityState !== 'hidden') {
+        resolve();
+        return;
+      }
+      const onVis = () => {
+        if (document.visibilityState === 'visible') {
+          document.removeEventListener('visibilitychange', onVis);
+          resolve();
         }
-      } catch (err) {
-        if (cancelled || err?.name === 'AbortError') return;
-        // ERR_INCOMPLETE_CHUNKED_ENCODING / backend restart — thử lại sau vài giây
-        await new Promise((r) => setTimeout(r, 5000));
-        if (!cancelled) runStream();
+      };
+      document.addEventListener('visibilitychange', onVis);
+    });
+
+    const runStream = async () => {
+      while (!cancelled) {
+        await waitIfHidden();
+        if (cancelled) return;
+        controller = new AbortController();
+        notifStreamAbortRef.current = controller;
+        try {
+          const response = await apiService.streamBusinessNotifications({ signal: controller.signal });
+          if (!response.ok || !response.body) {
+            await new Promise((r) => setTimeout(r, 5000));
+            continue;
+          }
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (!cancelled) {
+            if (document.visibilityState === 'hidden') {
+              controller.abort();
+              break;
+            }
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const chunks = buffer.split('\n\n');
+            buffer = chunks.pop() || '';
+            chunks.forEach((chunk) => {
+              const lines = chunk.split('\n');
+              let eventName = 'message';
+              let dataStr = '';
+              lines.forEach((line) => {
+                if (line.startsWith('event:')) eventName = line.slice(6).trim();
+                if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+              });
+              if (eventName === 'notification' && dataStr) {
+                try {
+                  handleStreamPayload(JSON.parse(dataStr));
+                } catch {
+                  // ignore malformed chunk
+                }
+              }
+            });
+          }
+        } catch (err) {
+          if (cancelled || err?.name === 'AbortError') {
+            // tab hidden hoặc unmount — chờ visible rồi nối lại
+          } else {
+            await new Promise((r) => setTimeout(r, 5000));
+          }
+        }
+        if (!cancelled && document.visibilityState === 'hidden') {
+          await waitIfHidden();
+        } else if (!cancelled) {
+          await new Promise((r) => setTimeout(r, 1500));
+        }
       }
     };
 

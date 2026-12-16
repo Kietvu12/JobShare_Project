@@ -55,6 +55,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 const ANONYMOUS_AVATAR = 'https://api.dicebear.com/7.x/shapes/svg?seed=scout-unlocked'
 const PAGE_SIZE = 10
@@ -193,7 +194,7 @@ function UnlockedCandidateRowBody({ candidate, hl = (t) => t, language, listCopy
       ) : null}
       {candidate.nominationJobTitle ? (
         <p className="scout-cand-caption mt-0.5 truncate text-slate-500">
-          {listCopy?.nominatedToJob || 'Tiến cử vào JD'}: {hl(candidate.nominationJobTitle)}
+          {listCopy?.nominatedToJob || uiText('Tiến cử vào JD', 'Nominate to JD', 'JDに推薦')}: {hl(candidate.nominationJobTitle)}
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap gap-1">
@@ -271,7 +272,7 @@ function CandidateFilterChips({ chips }) {
           type="button"
           onClick={chip.onRemove}
           className={`inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white py-0.5 pl-2 pr-1 font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 ${BUSINESS_HP_TEXT.caption}`}
-          title="Bỏ điều kiện"
+          title={uiText('Bỏ điều kiện', 'Remove condition', '条件を外す')}
         >
           <span className="truncate">{chip.label}</span>
           <X className="h-3 w-3 shrink-0 text-slate-400" aria-hidden />

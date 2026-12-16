@@ -13,6 +13,7 @@ import {
   getStoredUtmParams,
   utmSourceToRegistrationSource,
 } from '../utils/utmTracking';
+import { uiText } from '../utils/uiText.js';
 
 const HEADER_I18N = {
   vi: {
@@ -549,7 +550,7 @@ function FTextarea({ style, error, ...props }) {
   );
 }
 
-function SearchableMultiSelect({ options, value = [], onChange, placeholder = 'Gõ để tìm, chọn...' , searchPlaceholder = '🔍 Gõ để tìm...' }) {
+function SearchableMultiSelect({ options, value = [], onChange, placeholder = uiText('Gõ để tìm, chọn...', 'Type to search, select...', '入力して検索・選択...'), searchPlaceholder = `🔍 ${uiText('Gõ để tìm...', 'Type to search...', '入力して検索...')}` }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const wrapRef = useRef(null);
@@ -571,7 +572,7 @@ function SearchableMultiSelect({ options, value = [], onChange, placeholder = 'G
     e.stopPropagation();
     onChange(value.filter((v) => v !== item));
   };
-  const displayText = value.length ? `${value.length} lĩnh vực đã chọn` : placeholder;
+  const displayText = value.length ? uiText(`${value.length} lĩnh vực đã chọn`, `${value.length} fields selected`, `${value.length}件の分野を選択中`) : placeholder;
   return (
     <div style={css.multiSelectWrap} ref={wrapRef}>
       <div
@@ -617,7 +618,7 @@ function SearchableMultiSelect({ options, value = [], onChange, placeholder = 'G
                 );
               })
             ) : (
-              <div style={{ padding: 14, color: '#999', fontSize: 13 }}>Không có kết quả</div>
+              <div style={{ padding: 14, color: '#999', fontSize: 13 }}>{uiText('Không có kết quả', 'No results', '結果がありません')}</div>
             )}
           </div>
         </div>
@@ -627,7 +628,7 @@ function SearchableMultiSelect({ options, value = [], onChange, placeholder = 'G
           {value.map((v) => (
             <span key={v} style={css.multiSelectTag}>
               {v}
-              <span style={css.multiSelectTagRemove} onClick={(e) => remove(e, v)} aria-label="Bỏ chọn">
+              <span style={css.multiSelectTagRemove} onClick={(e) => remove(e, v)} aria-label={uiText('Bỏ chọn', 'Deselect', '選択を解除')}>
                 ×
               </span>
             </span>
@@ -714,22 +715,22 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
     const trimmedEmail = (form.email || '').trim();
     const phone = String(form.soDienThoai || '').replace(/\D/g, '').replace(/\s/g, '');
 
-    if (!(form.hoTen || '').trim()) newErrors.hoTen = 'Họ tên là bắt buộc';
-    if (!trimmedEmail) newErrors.email = 'Email là bắt buộc';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) newErrors.email = 'Email không đúng định dạng';
-    if (!phone) newErrors.soDienThoai = 'Số điện thoại là bắt buộc';
-    else if (!/^0[0-9]{9,10}$/.test(phone)) newErrors.soDienThoai = 'Số điện thoại 10–11 số, bắt đầu bằng 0';
-    if (!form.password) newErrors.password = 'Mật khẩu là bắt buộc';
-    else if (form.password.length < 8) newErrors.password = 'Mật khẩu ít nhất 8 ký tự';
-    if (form.password !== form.confirmPassword) newErrors.confirmPassword = 'Mật khẩu xác nhận không khớp';
-    if (form.bankAccount && !form.bankName) newErrors.bankName = 'Nhập tên ngân hàng khi có số tài khoản';
+    if (!(form.hoTen || '').trim()) newErrors.hoTen = uiText('Họ tên là bắt buộc', 'Full name is required', '氏名は必須です');
+    if (!trimmedEmail) newErrors.email = uiText('Email là bắt buộc', 'Email is required', 'メールアドレスは必須です');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) newErrors.email = uiText('Email không đúng định dạng', 'Invalid email format', 'メールアドレスの形式が正しくありません');
+    if (!phone) newErrors.soDienThoai = uiText('Số điện thoại là bắt buộc', 'Phone number is required', '電話番号は必須です');
+    else if (!/^0[0-9]{9,10}$/.test(phone)) newErrors.soDienThoai = uiText('Số điện thoại 10–11 số, bắt đầu bằng 0', 'The phone number must be 10–11 digits and start with 0', '電話番号は0から始まる10〜11桁で入力してください');
+    if (!form.password) newErrors.password = uiText('Mật khẩu là bắt buộc', 'Password is required', 'パスワードは必須です');
+    else if (form.password.length < 8) newErrors.password = uiText('Mật khẩu ít nhất 8 ký tự', 'Password must be at least 8 characters', 'パスワードは8文字以上で入力してください');
+    if (form.password !== form.confirmPassword) newErrors.confirmPassword = uiText('Mật khẩu xác nhận không khớp', 'The confirmation password does not match', '確認用パスワードが一致しません');
+    if (form.bankAccount && !form.bankName) newErrors.bankName = uiText('Nhập tên ngân hàng khi có số tài khoản', 'Enter the bank name when an account number is provided', '口座番号を入力する場合は銀行名も入力してください');
 
     if (form.loaiCtv === 'ca_nhan') {
-      if (!form.kinhNghiem) newErrors.kinhNghiem = 'Vui lòng chọn mức độ kinh nghiệm';
+      if (!form.kinhNghiem) newErrors.kinhNghiem = uiText('Vui lòng chọn mức độ kinh nghiệm', 'Please select your experience level', '経験レベルを選択してください');
     } else {
-      if (!(form.tenCongTy || '').trim()) newErrors.tenCongTy = 'Tên công ty là bắt buộc';
-      if (!(form.mst || '').trim()) newErrors.mst = 'Mã số thuế là bắt buộc';
-      if (!(form.diaChiDN || '').trim()) newErrors.diaChiDN = 'Địa chỉ doanh nghiệp là bắt buộc';
+      if (!(form.tenCongTy || '').trim()) newErrors.tenCongTy = uiText('Tên công ty là bắt buộc', 'Company name is required', '会社名は必須です');
+      if (!(form.mst || '').trim()) newErrors.mst = uiText('Mã số thuế là bắt buộc', 'Tax code is required', '税番号は必須です');
+      if (!(form.diaChiDN || '').trim()) newErrors.diaChiDN = uiText('Địa chỉ doanh nghiệp là bắt buộc', 'Company address is required', '会社の住所は必須です');
     }
     if (!form.registrationSource) {
       newErrors.registrationSource = language === 'en'
@@ -831,7 +832,7 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.agreeTerms) {
-      alert('Vui lòng đồng ý với Quy định & chính sách sử dụng nền tảng.');
+      alert(uiText('Vui lòng đồng ý với Quy định & chính sách sử dụng nền tảng.', 'Please agree to the platform terms & usage policy.', 'プラットフォームの規約・利用ポリシーに同意してください。'));
       return;
     }
     if (!validateForm()) return;
@@ -842,10 +843,10 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
       if (response.success) {
         setSubmitted(true);
       } else {
-        alert(response.message || 'Đăng ký thất bại. Vui lòng thử lại.');
+        alert(response.message || uiText('Đăng ký thất bại. Vui lòng thử lại.', 'Registration failed. Please try again.', '登録に失敗しました。もう一度お試しください。'));
       }
     } catch (error) {
-      alert(error.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
+      alert(error.message || uiText('Có lỗi xảy ra. Vui lòng thử lại.', 'An error occurred. Please try again.', 'エラーが発生しました。もう一度お試しください。'));
     } finally {
       setLoading(false);
     }
@@ -957,7 +958,7 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
 
             <div style={css.field}>
               <label style={css.label}>
-                {pt.socialLink} <span style={css.hint}>Link hồ sơ (nếu có)</span>
+                {pt.socialLink} <span style={css.hint}>{uiText('Link hồ sơ (nếu có)', 'Profile link (optional)', 'プロフィールリンク（任意）')}</span>
               </label>
               <FInput type="url" placeholder={pt.socialLinkPlaceholder} value={form.facebookLinkedin} onChange={set('facebookLinkedin')} />
             </div>
@@ -1116,7 +1117,7 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
                     <div style={css.upIcon}>📄</div>
                     {uploadedFileName ? (
                       <p style={{ ...css.upText, color: C.red }}>
-                        <strong>{uploadedFileName}</strong> đã được chọn
+                        <strong>{uploadedFileName}</strong> {uiText('đã được chọn', 'selected', 'を選択しました')}
                       </p>
                     ) : (
                       <>
@@ -1334,7 +1335,7 @@ const RegisterPage = ({ shell: shellProp = 'standalone' }) => {
                         ? 'bg-neutral-900 text-white'
                         : 'text-neutral-700 hover:bg-neutral-200/80'
                     }`}
-                    aria-label={`Chuyển sang ngôn ngữ ${lang}`}
+                    aria-label={uiText(`Chuyển sang ngôn ngữ ${lang}`, `Switch language to ${lang}`, `言語を${lang}に切り替え`)}
                   >
                     {lang}
                   </button>

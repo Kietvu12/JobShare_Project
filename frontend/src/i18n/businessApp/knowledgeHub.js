@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Knowledge Hub page — VI / EN / JA */
 
 function resolveLang(language) {
@@ -41,7 +42,7 @@ const KNOWLEDGE_CATEGORY_BY_SLUG = {
 
 export const KNOWLEDGE_HUB_CATEGORY_SLUGS = Object.keys(KNOWLEDGE_CATEGORY_BY_SLUG);
 
-export function getKnowledgeHubCategoryLabel(categoryOrSlug, language = 'vi') {
+export function getKnowledgeHubCategoryLabel(categoryOrSlug, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const slug =
     typeof categoryOrSlug === 'string'
@@ -187,12 +188,12 @@ export const knowledgeHubI18n = {
   },
 };
 
-export function getKnowledgeHubCopy(language = 'vi') {
+export function getKnowledgeHubCopy(language = getCurrentUiLocale()) {
   return knowledgeHubI18n[resolveLang(language)] || knowledgeHubI18n.vi;
 }
 
 /** Nhãn danh mục trên thẻ bài — ưu tiên slug Knowledge Hub */
-export function pickKnowledgePostCategoryLabel(post, language = 'vi', fallback) {
+export function pickKnowledgePostCategoryLabel(post, language = getCurrentUiLocale(), fallback) {
   const copy = getKnowledgeHubCopy(language);
   const fb = fallback !== undefined ? fallback : copy.defaultArticle;
   const category = post?.category;

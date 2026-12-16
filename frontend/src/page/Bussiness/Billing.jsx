@@ -48,6 +48,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/billingUi';
+import { uiText } from '../../utils/uiText.js';
 
 function SummaryCard({ icon: Icon, iconBg, iconColor, title, value, subValue, linkLabel, onLink, accent }) {
   return (
@@ -328,7 +329,7 @@ export default function Billing() {
               accent="#0077B6"
               title={billingCopy.paymentSummary.totalDue}
               value={paymentSummary?.totalDue?.amountLabel || '0 VND'}
-              subValue={`${paymentSummary?.totalDue?.count ?? 0} khoản`}
+              subValue={uiText(`${paymentSummary?.totalDue?.count ?? 0} khoản`, `${paymentSummary?.totalDue?.count ?? 0} item(s)`, `${paymentSummary?.totalDue?.count ?? 0}件`)}
             />
           </div>
         ) : (

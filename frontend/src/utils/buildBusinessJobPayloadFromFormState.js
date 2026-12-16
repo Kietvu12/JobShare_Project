@@ -1,5 +1,6 @@
 import { normalizeJobSalaryCurrency } from './jobSalaryCurrency.js';
 import { isPersistableJobValue } from './jobCommissionUi.js';
+import { uiText } from './uiText.js';
 
 function slugify(text) {
   return String(text || '')
@@ -66,7 +67,7 @@ export function buildBusinessJobPayloadFromFormState(snapshot, options = {}) {
 
   const title = String(formData.title || formData.titleEn || formData.titleJp || '').trim();
   if (!title) {
-    throw new Error('Vui lòng nhập tiêu đề JD (tab Tiếng Việt hoặc dịch) trước khi lưu.');
+    throw new Error(uiText('Vui lòng nhập tiêu đề JD (tab Tiếng Việt hoặc dịch) trước khi lưu.', 'Please enter the JD title (Vietnamese tab or translated) before saving.', '保存する前にJDのタイトルを入力してください（ベトナム語タブまたは翻訳）。'));
   }
 
   const jobCode = String(formData.jobCode || '').trim() || `JD-${Date.now()}`;

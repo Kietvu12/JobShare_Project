@@ -18,6 +18,7 @@ import {
   BarChart3,
   AlertCircle,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const GroupsPage = () => {
   const navigate = useNavigate();
@@ -95,7 +96,7 @@ const GroupsPage = () => {
       loadGroups();
     } catch (error) {
       console.error('Error deleting group:', error);
-      alert(error.message || 'Không thể xóa nhóm');
+      alert(error.message || uiText('Không thể xóa nhóm', 'Could not delete the group', 'グループを削除できません'));
     } finally {
       setDeleting(false);
     }
@@ -116,15 +117,15 @@ const GroupsPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Quản lý nhóm</h1>
-          <p className="text-sm text-gray-600 mt-1">Quản lý các nhóm admin trong hệ thống</p>
+          <h1 className="text-2xl font-bold text-gray-900">{uiText('Quản lý nhóm', 'Group management', 'グループ管理')}</h1>
+          <p className="text-sm text-gray-600 mt-1">{uiText('Quản lý các nhóm admin trong hệ thống', 'Manage admin groups in the system', 'システム内の管理者グループを管理')}</p>
         </div>
         <button
           onClick={() => navigate('/admin/groups/new')}
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>Tạo nhóm mới</span>
+          <span>{uiText('Tạo nhóm mới', 'Create new group', '新規グループを作成')}</span>
         </button>
       </div>
 
@@ -136,7 +137,7 @@ const GroupsPage = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Tìm kiếm theo tên, mã nhóm..."
+                placeholder={uiText('Tìm kiếm theo tên, mã nhóm...', 'Search by name, group code...', '名前、グループコードで検索...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -152,15 +153,15 @@ const GroupsPage = () => {
             }}
             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
-            <option value="">Tất cả trạng thái</option>
-            <option value="1">Đang hoạt động</option>
-            <option value="0">Không hoạt động</option>
+            <option value="">{uiText('Tất cả trạng thái', 'All statuses', 'すべてのステータス')}</option>
+            <option value="1">{uiText('Đang hoạt động', 'Active', '有効')}</option>
+            <option value="0">{uiText('Không hoạt động', 'Inactive', '無効')}</option>
           </select>
           <button
             onClick={handleSearch}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Tìm kiếm
+            {uiText('Tìm kiếm', 'Search', '検索')}
           </button>
         </div>
       </div>
@@ -174,7 +175,7 @@ const GroupsPage = () => {
         ) : groups.length === 0 ? (
           <div className="text-center py-12">
             <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600">Không có nhóm nào</p>
+            <p className="text-gray-600">{uiText('Không có nhóm nào', 'No groups', 'グループがありません')}</p>
           </div>
         ) : (
           <>
@@ -182,13 +183,13 @@ const GroupsPage = () => {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Tên nhóm</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Mã nhóm</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Mã giới thiệu</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Số admin</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Trạng thái</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">Ngày tạo</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-900 uppercase">Thao tác</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Tên nhóm', 'Group name', 'グループ名')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Mã nhóm', 'Group code', 'グループコード')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Mã giới thiệu', 'Referral code', '紹介コード')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Số admin', 'Admins', '管理者数')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Trạng thái', 'Status', 'ステータス')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-900 uppercase">{uiText('Ngày tạo', 'Created at', '作成日')}</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-900 uppercase">{uiText('Thao tác', 'Actions', '操作')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -218,12 +219,12 @@ const GroupsPage = () => {
                         {group.status === 1 ? (
                           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             <CheckCircle className="w-3 h-3" />
-                            Đang hoạt động
+                            {uiText('Đang hoạt động', 'Active', '有効')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
                             <XCircle className="w-3 h-3" />
-                            Không hoạt động
+                            {uiText('Không hoạt động', 'Inactive', '無効')}
                           </span>
                         )}
                       </td>
@@ -235,21 +236,21 @@ const GroupsPage = () => {
                           <button
                             onClick={() => navigate(`/admin/groups/${group.id}`)}
                             className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Xem chi tiết"
+                            title={uiText('Xem chi tiết', 'View details', '詳細を見る')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => navigate(`/admin/groups/${group.id}/edit`)}
                             className="p-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
-                            title="Chỉnh sửa"
+                            title={uiText('Chỉnh sửa', 'Edit', '編集')}
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setDeleteConfirm(group)}
                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Xóa"
+                            title={uiText('Xóa', 'Delete', '削除')}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -265,7 +266,7 @@ const GroupsPage = () => {
             {pagination.totalPages > 1 && (
               <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
                 <div className="text-sm text-gray-700">
-                  Hiển thị {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} trong tổng số {pagination.total} nhóm
+                  {uiText('Hiển thị', 'Showing', '表示中')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {uiText('trong tổng số', 'of', '/ 全')} {pagination.total} {uiText('nhóm', 'groups', 'グループ')}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -312,11 +313,11 @@ const GroupsPage = () => {
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-4">
               <AlertCircle className="w-6 h-6 text-red-600" />
-              <h3 className="text-lg font-semibold text-gray-900">Xác nhận xóa nhóm</h3>
+              <h3 className="text-lg font-semibold text-gray-900">{uiText('Xác nhận xóa nhóm', 'Confirm group deletion', 'グループの削除を確認')}</h3>
             </div>
             <p className="text-sm text-gray-700 mb-6">
-              Bạn có chắc chắn muốn xóa nhóm <strong>{deleteConfirm.name}</strong>? 
-              Hành động này không thể hoàn tác.
+              {uiText('Bạn có chắc chắn muốn xóa nhóm', 'Are you sure you want to delete the group', '本当にグループを削除しますか：')} <strong>{deleteConfirm.name}</strong>? 
+              {uiText('Hành động này không thể hoàn tác.', 'This action cannot be undone.', 'この操作は元に戻せません。')}
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
@@ -324,7 +325,7 @@ const GroupsPage = () => {
                 disabled={deleting}
                 className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50"
               >
-                Hủy
+                {uiText('Hủy', 'Cancel', 'キャンセル')}
               </button>
               <button
                 onClick={() => handleDelete(deleteConfirm.id)}
@@ -334,10 +335,10 @@ const GroupsPage = () => {
                 {deleting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang xóa...</span>
+                    <span>{uiText('Đang xóa...', 'Deleting...', '削除中...')}</span>
                   </>
                 ) : (
-                  'Xóa'
+                  uiText('Xóa', 'Delete', '削除')
                 )}
               </button>
             </div>

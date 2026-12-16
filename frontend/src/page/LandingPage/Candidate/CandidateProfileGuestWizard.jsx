@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { uiText } from '../../../utils/uiText.js';
 
 /** Mũi tên xuống một nét liền: thân dọc + tam giác (không dùng icon tách khỏi đoạn thẳng). */
 function ContinuousDownArrow({ variant = 'short', className = '' }) {
@@ -42,7 +43,7 @@ export default function CandidateProfileGuestWizard({ copy, prefix }) {
     'inline-flex min-h-[44px] min-w-[120px] max-w-full items-center justify-center rounded-lg border border-[#ED212F] bg-white px-4 py-2.5 text-center text-sm font-semibold text-neutral-900 sm:min-w-[140px]';
 
   return (
-    <div className="mx-auto w-full max-w-3xl" aria-label={t.guestGuideAria || 'Hướng dẫn tạo CV'}>
+    <div className="mx-auto w-full max-w-3xl" aria-label={t.guestGuideAria || uiText('Hướng dẫn tạo CV', 'CV creation guide', 'CV作成ガイド')}>
       <h1 className="mb-8 px-1 text-left text-base font-bold leading-snug sm:text-lg md:text-xl">
         <span className="text-neutral-900">{t.guestHeroBefore}</span>
         <span className="text-[#ED212F]">{t.guestHeroAi}</span>

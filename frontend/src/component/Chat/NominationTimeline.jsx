@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, CheckCircle, XCircle, AlertCircle, Calendar, FileText } from 'lucide-react';
-import { getJobApplicationStatus, getJobApplicationStatusLabelByLanguage } from '../../utils/jobApplicationStatus';
+import { getJobApplicationStatus } from '../../utils/jobApplicationStatus';
+import {
+  resolveApplicationStatusLabel,
+  isCtvDnSharedStatusApp,
+  getCtvDnTimelineSteps,
+} from '../../utils/businessApplicationStatusFlow';
+import { parseStatusMessageContent } from '../../utils/statusChangeMessage';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
-
-function parseStatusFromMessage(content) {
-  if (!content || typeof content !== 'string') return null;
-  if (!content.includes('Cập nhật trạng thái') || !content.includes('Trạng thái mới:')) return null;
-  const newMatch = content.match(/\*\*Trạng thái mới:\*\*\s*([^\n*]+)/);
-  const oldMatch = content.match(/\*\*Trạng thái cũ:\*\*\s*([^\n*]+)/);
-  return { newStatusLabel: newMatch?.[1]?.trim() || '', oldStatusLabel: oldMatch?.[1]?.trim() || '' };
-}
 
 const NominationTimeline = ({ nomination, messages = [], layout = 'vertical' }) => {
   const { language } = useLanguage();
@@ -56,10 +54,17 @@ const NominationTimeline = ({ nomination, messages = [], layout = 'vertical' }) 
     return '#d97706';
   };
 
+  const statusLabelContext = {
+    sourceType: nomination?.sourceType,
+    job: nomination?.job,
+    businessId: nomination?.job?.businessId ?? nomination?.job?.business_id ?? nomination?.businessId,
+    collaboratorId: nomination?.collaboratorId ?? nomination?.collaborator_id ?? nomination?.collaborator?.id,
+  };
+
   useEffect(() => {
     if (!nomination) return;
     const currentStatus = Number(nomination.status);
-
+    const useCtvDnFlow = isCtvDnSharedStatusApp(statusLabelContext);
     const events = [];
 
     if (nomination.appliedAt || nomination.applied_at) {
@@ -113,50 +118,88 @@ const NominationTimeline = ({ nomination, messages = [], layout = 'vertical' }) 
       });
     }
 
-    if (messages && messages.length > 0) {
-      messages.forEach((msg) => {
-        if (msg.senderType !== 3) return;
-        const parsed = parseStatusFromMessage(msg.content);
-        if (!parsed) return;
+    if (useCtvDnFlow) {
+      // Luồng DN↔CTV: mốc theo businessApplicationStatusFlow (không có "chờ WS")
+      const flowSteps = getCtvDnTimelineSteps(
+        currentStatus,
+        language,
+        statusLabelContext.sourceType || 'ctv_marketplace',
+      );
+      const baseDate = nomination.appliedAt || nomination.applied_at || nomination.updatedAt || nomination.updated_at;
+      flowSteps.forEach((step, idx) => {
+        const info = getJobApplicationStatus(step.status);
+        const isReject = info?.category === 'rejected' || info?.category === 'cancelled';
+        const isSuccess = info?.category === 'success';
         events.push({
-          id: `status-msg-${msg.id}`,
+          id: `ctv-flow-${step.status}-${idx}`,
           type: 'status',
-          title: parsed.newStatusLabel,
-          date: msg.createdAt || msg.created_at,
-          icon: AlertCircle,
-          color: 'yellow',
-          tagLabel: parsed.newStatusLabel,
+          title: step.isCurrent ? `${t.statusLabel}: ${step.label}` : step.label,
+          date: step.isCurrent
+            ? (nomination.updatedAt || nomination.updated_at || baseDate)
+            : baseDate,
+          icon: isSuccess ? CheckCircle : isReject ? XCircle : AlertCircle,
+          color: isSuccess ? 'green' : isReject ? 'red' : 'yellow',
+          status: step.status,
+          isCurrent: !!step.isCurrent,
+          tagLabel: step.label,
         });
       });
-    }
-
-    if (events.filter(e => e.type === 'status').length === 0) {
-      const currentStatusInfo = getJobApplicationStatus(currentStatus);
-      const statusCategory = currentStatusInfo?.category;
-      const statusLabel = getJobApplicationStatusLabelByLanguage(currentStatus, language);
-      const statusIsSuccess = statusCategory === 'success';
-      const statusIsRejectedOrCancelled = statusCategory === 'rejected' || statusCategory === 'cancelled';
-      events.push({
-        id: 'current_status',
-        type: 'status',
-        title: `${t.statusLabel}: ${statusLabel}`,
-        date: nomination.updatedAt || nomination.updated_at || nomination.appliedAt || nomination.applied_at,
-        icon: statusIsSuccess ? CheckCircle : statusIsRejectedOrCancelled ? XCircle : AlertCircle,
-        color: statusIsSuccess ? 'green' : statusIsRejectedOrCancelled ? 'red' : 'yellow',
-        status: currentStatus,
-        isCurrent: true,
-        tagLabel: statusLabel,
-      });
     } else {
-      const lastStatusEvent = events
-        .filter(e => e.type === 'status')
-        .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-      if (lastStatusEvent) lastStatusEvent.isCurrent = true;
+      if (messages && messages.length > 0) {
+        messages.forEach((msg) => {
+          if (msg.senderType !== 3) return;
+          const parsed = parseStatusMessageContent(msg.content);
+          if (!parsed.isStatusChange) return;
+          const code = parsed.statusCode;
+          const label = code != null
+            ? resolveApplicationStatusLabel(code, language, statusLabelContext)
+            : (parsed.statusName || '');
+          if (!label) return;
+          events.push({
+            id: `status-msg-${msg.id}`,
+            type: 'status',
+            title: label,
+            date: msg.createdAt || msg.created_at,
+            icon: AlertCircle,
+            color: 'yellow',
+            status: code,
+            tagLabel: label,
+          });
+        });
+      }
+
+      if (events.filter((e) => e.type === 'status').length === 0) {
+        const currentStatusInfo = getJobApplicationStatus(currentStatus);
+        const statusCategory = currentStatusInfo?.category;
+        const statusLabel = resolveApplicationStatusLabel(currentStatus, language, statusLabelContext);
+        const statusIsSuccess = statusCategory === 'success';
+        const statusIsRejectedOrCancelled = statusCategory === 'rejected' || statusCategory === 'cancelled';
+        events.push({
+          id: 'current_status',
+          type: 'status',
+          title: `${t.statusLabel}: ${statusLabel}`,
+          date: nomination.updatedAt || nomination.updated_at || nomination.appliedAt || nomination.applied_at,
+          icon: statusIsSuccess ? CheckCircle : statusIsRejectedOrCancelled ? XCircle : AlertCircle,
+          color: statusIsSuccess ? 'green' : statusIsRejectedOrCancelled ? 'red' : 'yellow',
+          status: currentStatus,
+          isCurrent: true,
+          tagLabel: statusLabel,
+        });
+      } else {
+        const lastStatusEvent = events
+          .filter((e) => e.type === 'status')
+          .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+        if (lastStatusEvent) lastStatusEvent.isCurrent = true;
+      }
     }
 
-    events.sort((a, b) => new Date(a.date) - new Date(b.date));
+    events.sort((a, b) => {
+      // Giữ thứ tự flow CTV: created trước, sau đó theo date; mốc flow cùng date theo thứ tự push
+      if (a.id?.startsWith?.('ctv-flow-') && b.id?.startsWith?.('ctv-flow-')) return 0;
+      return new Date(a.date) - new Date(b.date);
+    });
     setTimelineEvents(events);
-  }, [nomination, messages, language]);
+  }, [nomination, messages, language, t.nominationCreated, t.interviewRound1, t.interviewRound2, t.nyushaDate, t.statusLabel]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -300,4 +343,3 @@ const NominationTimeline = ({ nomination, messages = [], layout = 'vertical' }) 
 };
 
 export default NominationTimeline;
-

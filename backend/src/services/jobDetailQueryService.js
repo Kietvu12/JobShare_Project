@@ -7,6 +7,7 @@ import {
   JobRecruitingCompany,
   JobRecruitingCompanyService,
   JobRecruitingCompanyBusinessSector,
+  Business,
   WorkingLocation,
   WorkingLocationDetail,
   SalaryRange,
@@ -74,6 +75,13 @@ function buildBelongsToIncludes(scope) {
     model: JobRecruitingCompany,
     as: 'recruitingCompany',
     required: false,
+  });
+
+  includes.push({
+    model: Business,
+    as: 'business',
+    required: false,
+    attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp'],
   });
 
   return includes;
@@ -151,6 +159,13 @@ async function loadHasManyRelations(jobId, scope) {
   const isCtv = scope === 'ctv';
 
   const tasks = [
+    // CTV detail also needs workingLocations — many DN jobs only store region here (not details)
+    ['workingLocations', WorkingLocation.findAll({
+      where,
+      ...(isCtv
+        ? { attributes: ['id', 'location', 'locationEn', 'locationJp', 'country', 'countryEn', 'countryJp'] }
+        : {}),
+    })],
     ['workingLocationDetails', WorkingLocationDetail.findAll({
       where,
       ...(isCtv ? { attributes: ['id', 'content', 'contentEn', 'contentJp'] } : {}),
@@ -191,7 +206,6 @@ async function loadHasManyRelations(jobId, scope) {
 
   if (!isCtv) {
     tasks.push(
-      ['workingLocations', WorkingLocation.findAll({ where })],
       ['overtimeAllowances', OvertimeAllowance.findAll({ where })],
       ['workingHours', WorkingHour.findAll({ where })],
       ['jobPickupIds', JobPickupId.findAll({

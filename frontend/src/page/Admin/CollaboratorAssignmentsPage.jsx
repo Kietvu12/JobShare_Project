@@ -19,6 +19,7 @@ import {
   Check,
 } from 'lucide-react';
 import { getJobApplicationStatus } from '../../utils/jobApplicationStatus';
+import { uiText } from '../../utils/uiText.js';
 
 const CollaboratorAssignmentsPage = () => {
   const navigate = useNavigate();
@@ -1298,7 +1299,7 @@ const CollaboratorAssignmentsPage = () => {
               className="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors"
               style={{ backgroundColor: '#f3f4f6', color: '#374151' }}
             >
-              {t.resetFilter || 'Xóa lọc'}
+              {t.resetFilter || uiText('Xóa lọc', 'Clear filter', 'フィルターをクリア')}
             </button>
           </div>
         </div>
@@ -1307,7 +1308,7 @@ const CollaboratorAssignmentsPage = () => {
         <div className="rounded-lg border overflow-hidden flex-1 min-h-0 flex flex-col" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
           <div className="p-2.5 border-b flex items-center" style={{ backgroundColor: '#f9fafb', borderColor: '#e5e7eb' }}>
             <h2 className="text-xs font-bold" style={{ color: '#111827' }}>
-              Danh sách admin &amp; tình trạng quản lý
+              {uiText('Danh sách admin & tình trạng quản lý', 'Admin list & management status', '管理者一覧と管理状況')}
             </h2>
           </div>
           {loading ? (

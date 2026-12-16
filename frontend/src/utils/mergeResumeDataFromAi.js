@@ -508,9 +508,6 @@ function pickValidJobCategoryId(...sources) {
   return '';
 }
 
-export const CV_AI_PARSE_BASE_URL = 'https://ws-jobshare.com/api_ai';
-export const CV_AI_PARSE_URL = `${CV_AI_PARSE_BASE_URL}/v3/resume/cv`;
-
 function hasV2NestedResumeShape(o) {
   if (!o || typeof o !== 'object') return false;
   return (
@@ -523,7 +520,7 @@ function hasV2NestedResumeShape(o) {
   );
 }
 
-/** API v3: flat resume object (see backend/example.json). */
+/** API v3: flat resume object from POST /api_ai/v3/resume/cv. */
 function hasV3FlatResumeShape(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
   if (hasV2NestedResumeShape(o)) return false;

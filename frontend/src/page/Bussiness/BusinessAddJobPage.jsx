@@ -10,6 +10,7 @@ import {
   submitScoutPerformanceHearingForJob,
 } from '../../utils/scoutPerformanceHearingPending';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 /** Wrapper — chiều cao full để 2 cột scroll độc lập */
 const BusinessAddJobPage = () => {
@@ -41,7 +42,7 @@ const BusinessAddJobPage = () => {
     navigate(returnPath, {
       replace: true,
       state: {
-        performanceError: hearingRes?.message || 'Không thể gửi yêu cầu Scout Ủy Thác.',
+        performanceError: hearingRes?.message || uiText('Không thể gửi yêu cầu Scout Ủy Thác.', 'Could not send the Entrusted Scout request.', '委託スカウトの依頼を送信できませんでした。'),
       },
     });
   }, [navigate]);
@@ -84,7 +85,7 @@ const BusinessAddJobPage = () => {
     <div className="relative h-full min-h-0 w-full min-w-0 flex flex-col overflow-hidden px-1 sm:px-2">
       {hearingPending?.cvId ? (
         <div className="mb-2 shrink-0 rounded-xl border border-[#0077B6]/20 bg-[#e8f4fa] px-4 py-2.5 text-sm text-[#006399]">
-          Bạn đang tạo JD cho <strong>Scout Ủy Thác</strong>. Sau khi lưu, hệ thống sẽ tự gửi yêu cầu hearing với JD này.
+          Bạn đang tạo JD cho <strong>{uiText('Scout Ủy Thác', 'Entrusted Scout', '委託スカウト')}</strong>. Sau khi lưu, hệ thống sẽ tự gửi yêu cầu hearing với JD này.
         </div>
       ) : null}
 
@@ -92,7 +93,7 @@ const BusinessAddJobPage = () => {
         <div className="absolute inset-0 z-[10060] flex items-center justify-center bg-white/75">
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-lg">
             <Loader2 className="h-4 w-4 animate-spin text-[#0077B6]" aria-hidden />
-            Đang gửi yêu cầu Scout Ủy Thác...
+            {uiText('Đang gửi yêu cầu Scout Ủy Thác...', 'Sending the Entrusted Scout request...', '委託スカウトの依頼を送信中...')}
           </div>
         </div>
       ) : null}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import { uiText } from '../../utils/uiText.js';
  import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 import './RichTextEditor.css';
@@ -168,7 +169,7 @@ export default function RichTextEditor({ value = '', onChange, placeholder, post
       const isImageLike = !rawMime || rawMime.startsWith('image/');
       if (!isImageLike) {
         debugLog('upload:reject-non-image', { rawMime });
-        alert('Chỉ cho phép ảnh.');
+        alert(uiText('Chỉ cho phép ảnh.', 'Only images are allowed.', '画像のみ許可されています。'));
         return null;
       }
 
@@ -233,11 +234,11 @@ export default function RichTextEditor({ value = '', onChange, placeholder, post
           } catch (err) {
             console.error('Upload image error:', err);
             debugLog('upload:error-fallback', { message: err?.message, err });
-            alert('Lỗi upload ảnh: ' + (err.message || ''));
+            alert(uiText('Lỗi upload ảnh: ', 'Image upload error: ', '画像アップロードエラー: ') + (err.message || ''));
           }
           return null;
         }
-        alert('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP');
+        alert(uiText('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP', 'Only images are allowed: JPG, PNG, GIF, WEBP', '画像のみ許可されています: JPG、PNG、GIF、WEBP'));
         return null;
       }
 
@@ -285,7 +286,7 @@ export default function RichTextEditor({ value = '', onChange, placeholder, post
       } catch (err) {
         console.error('Upload image error:', err);
         debugLog('upload:error', { message: err?.message, err });
-        alert('Lỗi upload ảnh: ' + (err.message || ''));
+        alert(uiText('Lỗi upload ảnh: ', 'Image upload error: ', '画像アップロードエラー: ') + (err.message || ''));
       }
       debugLog('upload:return-null');
       return null;
@@ -366,7 +367,7 @@ export default function RichTextEditor({ value = '', onChange, placeholder, post
 
     const quill = new Quill(containerRef.current, {
       theme: 'snow',
-      placeholder: placeholder || 'Nhập nội dung...',
+      placeholder: placeholder || uiText('Nhập nội dung...', 'Enter content...', '内容を入力...'),
       readOnly: disabled,
       modules: {
         toolbar: {

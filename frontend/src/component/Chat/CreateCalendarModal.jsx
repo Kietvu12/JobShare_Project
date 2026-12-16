@@ -3,6 +3,7 @@ import { X, Calendar as CalendarIcon, Clock, Save } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const CreateCalendarModal = ({ message, jobApplicationId, userType, onClose, onSuccess }) => {
   const { language } = useLanguage();
@@ -11,25 +12,25 @@ const CreateCalendarModal = ({ message, jobApplicationId, userType, onClose, onS
     interview: t.interview || 'Phỏng vấn',
     nyusha: t.nyusha || 'Nyusha',
     other: t.other || 'Khác',
-    newAppointment: t.newAppointment || 'Lịch hẹn mới',
-    candidateInterview: t.candidateInterview || 'Phỏng vấn ứng viên',
+    newAppointment: t.newAppointment || uiText('Lịch hẹn mới', 'New appointment', '新しい予定'),
+    candidateInterview: t.candidateInterview || uiText('Phỏng vấn ứng viên', 'Candidate interview', '候補者面接'),
     loading: t.loading || 'Đang tạo...',
-    createSchedule: t.createSchedule || 'Tạo lịch hẹn',
-    scheduleCreated: t.scheduleCreated || 'Tạo lịch hẹn thành công! Lịch hẹn đã được cập nhật vào calendar.',
-    scheduleError: t.scheduleError || 'Có lỗi xảy ra khi tạo lịch hẹn',
-    appointmentDetails: t.appointmentDetails || 'Lịch hẹn từ tin nhắn',
-    jobApplication: t.jobApplication || 'Đơn ứng tuyển',
-    eventType: t.eventType || 'Loại sự kiện',
+    createSchedule: t.createSchedule || uiText('Tạo lịch hẹn', 'Create appointment', '予定を作成'),
+    scheduleCreated: t.scheduleCreated || uiText('Tạo lịch hẹn thành công! Lịch hẹn đã được cập nhật vào calendar.', 'Appointment created successfully! The calendar has been updated.', '予定を作成しました！カレンダーに反映されました。'),
+    scheduleError: t.scheduleError || uiText('Có lỗi xảy ra khi tạo lịch hẹn', 'An error occurred while creating the appointment', '予定の作成中にエラーが発生しました'),
+    appointmentDetails: t.appointmentDetails || uiText('Lịch hẹn từ tin nhắn', 'Appointment from message', 'メッセージからの予定'),
+    jobApplication: t.jobApplication || uiText('Đơn ứng tuyển', 'Application', '応募'),
+    eventType: t.eventType || uiText('Loại sự kiện', 'Event type', 'イベント種別'),
     title: t.title || 'Tiêu đề',
-    startTime: t.startTime || 'Thời gian bắt đầu',
-    endTime: t.endTime || 'Thời gian kết thúc',
-    description: t.description || 'Mô tả / Ghi chú',
+    startTime: t.startTime || uiText('Thời gian bắt đầu', 'Start time', '開始時間'),
+    endTime: t.endTime || uiText('Thời gian kết thúc', 'End time', '終了時間'),
+    description: t.description || uiText('Mô tả / Ghi chú', 'Description / Notes', '説明・メモ'),
     status: t.status || 'Trạng thái',
     cancel: t.cancel || 'Hủy',
-    pending: t.pending || 'Chờ xác nhận',
-    confirmed: t.confirmed || 'Đã xác nhận',
-    cancelled: t.cancelled || 'Đã hủy',
-    required: t.required || 'là bắt buộc'
+    pending: t.pending || uiText('Chờ xác nhận', 'Pending confirmation', '確認待ち'),
+    confirmed: t.confirmed || uiText('Đã xác nhận', 'Confirmed', '確認済み'),
+    cancelled: t.cancelled || uiText('Đã hủy', 'Cancelled', 'キャンセル済み'),
+    required: t.required || uiText('là bắt buộc', 'is required', 'は必須です')
   };
   const [formData, setFormData] = useState({
     eventType: 1, // 1: Interview, 2: Nyusha
@@ -124,7 +125,7 @@ const CreateCalendarModal = ({ message, jobApplicationId, userType, onClose, onS
           ...prev,
           eventType,
           title: eventType === 1 ? text.candidateInterview : text.nyusha,
-          description: `${text.appointmentDetails}: ${content}\n${t.date || 'Ngày'}: ${dateText}`,
+          description: `${text.appointmentDetails}: ${content}\n${t.date || uiText('Ngày', 'Date', '日付')}: ${dateText}`,
           startAt,
           endAt
         }));
@@ -159,8 +160,8 @@ const CreateCalendarModal = ({ message, jobApplicationId, userType, onClose, onS
         
         // Update title with candidate and job info
         if (app) {
-          const candidateName = app.name || app.cv?.fullName || 'Ứng viên';
-          const jobTitle = app.job?.title || 'Công việc';
+          const candidateName = app.name || app.cv?.fullName || uiText('Ứng viên', 'Candidate', '候補者');
+          const jobTitle = app.job?.title || uiText('Công việc', 'Job', '求人');
           setFormData(prev => ({
             ...prev,
             title: prev.title || `${prev.eventType === 1 ? 'Phỏng vấn' : 'Nyusha'}: ${candidateName} - ${jobTitle}`
@@ -367,7 +368,7 @@ const CreateCalendarModal = ({ message, jobApplicationId, userType, onClose, onS
               name="description"
               value={formData.description}
               onChange={handleInputChange}
-              placeholder="Nhập mô tả hoặc ghi chú cho lịch hẹn..."
+              placeholder={uiText('Nhập mô tả hoặc ghi chú cho lịch hẹn...', 'Enter a description or notes for the appointment...', '予定の説明やメモを入力...')}
               rows="3"
               className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none resize-none"
               style={{ borderColor: '#d1d5db' }}

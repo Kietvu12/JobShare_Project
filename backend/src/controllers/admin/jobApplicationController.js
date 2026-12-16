@@ -455,7 +455,7 @@ export const jobApplicationController = {
           model: Job,
           as: 'job',
           required: false,
-          attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'slug'],
+          attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'slug', 'businessId'],
           include: [{
             model: JobRecruitingCompany,
             as: 'recruitingCompany',
@@ -816,94 +816,6 @@ export const jobApplicationController = {
         ]
       });
 
-      // Tạo 3 tin nhắn intro (vi/en/ja) sau khi tạo đơn tiến cử
-      try {
-        await createNominationIntroMessages({
-          jobApplicationId: jobApplication.id,
-          adminId: req.admin?.id || null,
-          collaboratorId: jobApplication.collaboratorId || null,
-          cv: jobApplication.cv,
-          job: jobApplication.job,
-        });
-      } catch (messageError) {
-        console.error('[Admin createJobApplication] Error creating intro messages:', messageError);
-      }
-
-      if (jobApplication.collaboratorId) {
-        try {
-          await collaboratorNotificationService.notifyNominationCreated({
-            collaboratorId: jobApplication.collaboratorId,
-            candidateName: jobApplication.cv?.name || null,
-            jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-            jobId: jobApplication.jobId || null,
-            jobApplicationId: jobApplication.id,
-            createdByAdmin: true
-          });
-        } catch (notificationError) {
-          console.error('[Admin createJobApplication] Error creating notification:', notificationError);
-        }
-
-        try {
-          const recipientEmail = jobApplication.collaborator?.email || null;
-          await nominationEmailService.sendNominationSubmittedEmail({
-            to: recipientEmail,
-            jobApplicationId: jobApplication.id,
-            jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-            candidateName: jobApplication.cv?.name || null,
-            jobTitleVi: jobApplication.job?.title || null,
-            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
-            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null
-          });
-        } catch (emailError) {
-          console.error('[Admin createJobApplication] Error sending nomination email:', emailError);
-        }
-      }
-
-      try {
-        await nominationEmailService.sendNewNominationAdminNotification({
-          jobApplicationId: jobApplication.id,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
-          appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
-          collaboratorLabel: jobApplication.collaborator?.name
-            || (req.admin?.name ? `Admin (${req.admin.name})` : 'Admin (hệ thống)')
-        });
-      } catch (adminNotifyErr) {
-        console.error('[Admin createJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
-      }
-
-      try {
-        const businessId = jobApplication.job?.businessId;
-        if (businessId) {
-          await collaboratorNotificationService.notifyBusinessNominationCreated({
-            businessId,
-            candidateName: jobApplication.cv?.name || null,
-            jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-            jobId: jobApplication.jobId || null,
-            jobApplicationId: jobApplication.id,
-            ctvName: jobApplication.collaborator?.name || (req.admin?.name ? `Admin (${req.admin.name})` : null),
-          });
-        }
-      } catch (bizNotifErr) {
-        console.error('[Admin createJobApplication] Error creating business notification:', bizNotifErr);
-      }
-
-      try {
-        await sendBusinessNewApplicationWithCv({
-          jobApplicationId: jobApplication.id,
-          jobId: jobApplication.jobId,
-          businessId: jobApplication.job?.businessId,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
-        });
-      } catch (bizMailErr) {
-        console.error('[Admin createJobApplication] Error sending business application email:', bizMailErr);
-      }
-
       // Log action
       await ActionLog.create({
         adminId: req.admin.id,
@@ -914,11 +826,102 @@ export const jobApplicationController = {
         description: `Tạo mới đơn ứng tuyển: Job #${jobId}`
       });
 
+      // Trả 201 ngay — intro/email/notification chạy nền để UI không treo chờ S3/SMTP
       res.status(201).json({
         success: true,
         message: 'Tạo đơn ứng tuyển thành công',
         data: { jobApplication }
       });
+
+      const sideEffects = async () => {
+        try {
+          await createNominationIntroMessages({
+            jobApplicationId: jobApplication.id,
+            adminId: req.admin?.id || null,
+            collaboratorId: jobApplication.collaboratorId || null,
+            cv: jobApplication.cv,
+            job: jobApplication.job,
+          });
+        } catch (messageError) {
+          console.error('[Admin createJobApplication] Error creating intro messages:', messageError);
+        }
+
+        if (jobApplication.collaboratorId) {
+          try {
+            await collaboratorNotificationService.notifyNominationCreated({
+              collaboratorId: jobApplication.collaboratorId,
+              candidateName: jobApplication.cv?.name || null,
+              jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+              jobId: jobApplication.jobId || null,
+              jobApplicationId: jobApplication.id,
+              createdByAdmin: true
+            });
+          } catch (notificationError) {
+            console.error('[Admin createJobApplication] Error creating notification:', notificationError);
+          }
+
+          try {
+            const recipientEmail = jobApplication.collaborator?.email || null;
+            await nominationEmailService.sendNominationSubmittedEmail({
+              to: recipientEmail,
+              jobApplicationId: jobApplication.id,
+              jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+              candidateName: jobApplication.cv?.name || null,
+              jobTitleVi: jobApplication.job?.title || null,
+              jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
+              jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null
+            });
+          } catch (emailError) {
+            console.error('[Admin createJobApplication] Error sending nomination email:', emailError);
+          }
+        }
+
+        try {
+          await nominationEmailService.sendNewNominationAdminNotification({
+            jobApplicationId: jobApplication.id,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
+            appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
+            collaboratorLabel: jobApplication.collaborator?.name
+              || (req.admin?.name ? `Admin (${req.admin.name})` : 'Admin (hệ thống)')
+          });
+        } catch (adminNotifyErr) {
+          console.error('[Admin createJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
+        }
+
+        try {
+          const businessId = jobApplication.job?.businessId;
+          if (businessId) {
+            await collaboratorNotificationService.notifyBusinessNominationCreated({
+              businessId,
+              candidateName: jobApplication.cv?.name || null,
+              jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+              jobId: jobApplication.jobId || null,
+              jobApplicationId: jobApplication.id,
+              ctvName: jobApplication.collaborator?.name || (req.admin?.name ? `Admin (${req.admin.name})` : null),
+            });
+          }
+        } catch (bizNotifErr) {
+          console.error('[Admin createJobApplication] Error creating business notification:', bizNotifErr);
+        }
+
+        try {
+          await sendBusinessNewApplicationWithCv({
+            jobApplicationId: jobApplication.id,
+            jobId: jobApplication.jobId,
+            businessId: jobApplication.job?.businessId,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
+          });
+        } catch (bizMailErr) {
+          console.error('[Admin createJobApplication] Error sending business application email:', bizMailErr);
+        }
+      };
+      void sideEffects();
     } catch (error) {
       next(error);
     }
@@ -1120,105 +1123,7 @@ export const jobApplicationController = {
 
       const newData = jobApplication.toJSON();
 
-      // Tự động tạo tin nhắn nếu có thay đổi status
-      if (updateData.status !== undefined && oldData.status !== parseInt(updateData.status)) {
-        try {
-          await statusMessageService.createStatusMessage({
-            jobApplicationId: id,
-            oldStatus: oldData.status,
-            newStatus: parseInt(updateData.status),
-            adminId: req.admin.id,
-            note: updateData.rejectNote || null
-          });
-        } catch (messageError) {
-          console.error('[Job Application] Error creating status message:', messageError);
-        }
-
-        if (jobApplication.collaboratorId) {
-          try {
-            await collaboratorNotificationService.notifyStatusChanged({
-              collaboratorId: jobApplication.collaboratorId,
-              candidateName: jobApplication.cv?.name || null,
-              jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-              status: parseInt(updateData.status),
-              nyushaDate: jobApplication.nyushaDate || null,
-              jobId: jobApplication.jobId || null,
-              jobApplicationId: jobApplication.id
-            });
-            if (parseInt(updateData.status, 10) === 2) {
-              await collaboratorNotificationService.notifyNominationApproved({
-                collaboratorId: jobApplication.collaboratorId,
-                candidateName: jobApplication.cv?.name || null,
-                jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-                jobId: jobApplication.jobId || null,
-                jobApplicationId: jobApplication.id
-              });
-            }
-          } catch (notificationError) {
-            console.error('[Job Application] Error creating status notification:', notificationError);
-          }
-
-          const businessId = jobApplication.job?.businessId;
-          if (businessId) {
-            try {
-              await collaboratorNotificationService.notifyBusinessStatusChanged({
-                businessId,
-                candidateName: jobApplication.cv?.name || null,
-                jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
-                status: parseInt(updateData.status, 10),
-                jobId: jobApplication.jobId || null,
-                jobApplicationId: jobApplication.id,
-              });
-            } catch (businessNotificationError) {
-              console.error('[Job Application] Business status notification error:', businessNotificationError);
-            }
-          }
-
-          try {
-            await sendInterviewEmailIfNeeded(jobApplication.id, parseInt(updateData.status, 10));
-          } catch (emailError) {
-            console.error('[Job Application] Error sending interview scheduled email:', emailError);
-          }
-          try {
-            await sendFailedEmailIfNeeded(
-              jobApplication.id,
-              parseInt(updateData.status, 10),
-              updateData.rejectNote || null
-            );
-          } catch (emailError) {
-            console.error('[Job Application] Error sending failed nomination email:', emailError);
-          }
-          try {
-            await sendJobOfferEmailIfNeeded(jobApplication.id, parseInt(updateData.status, 10));
-          } catch (emailError) {
-            console.error('[Job Application] Error sending job offer email:', emailError);
-          }
-          try {
-            await sendOfferAcceptedEmailIfNeeded(jobApplication.id, parseInt(updateData.status, 10));
-          } catch (emailError) {
-            console.error('[Job Application] Error sending offer accepted email:', emailError);
-          }
-          try {
-            await sendJoinedCompanyEmailIfNeeded(jobApplication.id, parseInt(updateData.status, 10));
-          } catch (emailError) {
-            console.error('[Job Application] Error sending joined company email:', emailError);
-          }
-        }
-      } else if (updateData.status === undefined) {
-        // Nếu không thay đổi status, kiểm tra các thay đổi khác
-        try {
-          await statusMessageService.createUpdateMessage({
-            jobApplicationId: id,
-            oldData,
-            newData,
-            adminId: req.admin.id
-          });
-        } catch (messageError) {
-          console.error('[Job Application] Error creating update message:', messageError);
-        }
-      }
-
-      // Log action
+      // Log action (trước response — nhanh, không SMTP)
       await ActionLog.create({
         adminId: req.admin.id,
         object: 'JobApplication',
@@ -1229,11 +1134,121 @@ export const jobApplicationController = {
         description: `Cập nhật đơn ứng tuyển #${id}`
       });
 
+      // Trả response ngay — message/email/notification chạy nền
       res.json({
         success: true,
         message: 'Cập nhật đơn ứng tuyển thành công',
         data: { jobApplication }
       });
+
+      const statusChanged =
+        updateData.status !== undefined && oldData.status !== parseInt(updateData.status, 10);
+      const newStatusNum = statusChanged ? parseInt(updateData.status, 10) : null;
+      const rejectNoteForSideEffects =
+        updateData.rejectNote !== undefined && updateData.rejectNote !== null
+          ? String(updateData.rejectNote).trim() || null
+          : null;
+      const applicationIdNum = parseInt(id, 10);
+      const adminIdForSideEffects = req.admin.id;
+
+      const sideEffects = async () => {
+        if (statusChanged) {
+          try {
+            await statusMessageService.createStatusMessage({
+              jobApplicationId: applicationIdNum,
+              oldStatus: oldData.status,
+              newStatus: newStatusNum,
+              adminId: adminIdForSideEffects,
+              note: rejectNoteForSideEffects
+            });
+          } catch (messageError) {
+            console.error('[Job Application] Error creating status message:', messageError);
+          }
+
+          if (jobApplication.collaboratorId) {
+            try {
+              await collaboratorNotificationService.notifyStatusChanged({
+                collaboratorId: jobApplication.collaboratorId,
+                candidateName: jobApplication.cv?.name || null,
+                jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+                status: newStatusNum,
+                nyushaDate: jobApplication.nyushaDate || null,
+                jobId: jobApplication.jobId || null,
+                jobApplicationId: jobApplication.id
+              });
+              if (newStatusNum === 2) {
+                await collaboratorNotificationService.notifyNominationApproved({
+                  collaboratorId: jobApplication.collaboratorId,
+                  candidateName: jobApplication.cv?.name || null,
+                  jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+                  jobId: jobApplication.jobId || null,
+                  jobApplicationId: jobApplication.id
+                });
+              }
+            } catch (notificationError) {
+              console.error('[Job Application] Error creating status notification:', notificationError);
+            }
+
+            const businessId = jobApplication.job?.businessId;
+            if (businessId) {
+              try {
+                await collaboratorNotificationService.notifyBusinessStatusChanged({
+                  businessId,
+                  candidateName: jobApplication.cv?.name || null,
+                  jobCode: jobApplication.job?.jobCode || String(jobApplication.id),
+                  status: newStatusNum,
+                  jobId: jobApplication.jobId || null,
+                  jobApplicationId: jobApplication.id,
+                });
+              } catch (businessNotificationError) {
+                console.error('[Job Application] Business status notification error:', businessNotificationError);
+              }
+            }
+
+            try {
+              await sendInterviewEmailIfNeeded(jobApplication.id, newStatusNum);
+            } catch (emailError) {
+              console.error('[Job Application] Error sending interview scheduled email:', emailError);
+            }
+            try {
+              await sendFailedEmailIfNeeded(
+                jobApplication.id,
+                newStatusNum,
+                rejectNoteForSideEffects
+              );
+            } catch (emailError) {
+              console.error('[Job Application] Error sending failed nomination email:', emailError);
+            }
+            try {
+              await sendJobOfferEmailIfNeeded(jobApplication.id, newStatusNum);
+            } catch (emailError) {
+              console.error('[Job Application] Error sending job offer email:', emailError);
+            }
+            try {
+              await sendOfferAcceptedEmailIfNeeded(jobApplication.id, newStatusNum);
+            } catch (emailError) {
+              console.error('[Job Application] Error sending offer accepted email:', emailError);
+            }
+            try {
+              await sendJoinedCompanyEmailIfNeeded(jobApplication.id, newStatusNum);
+            } catch (emailError) {
+              console.error('[Job Application] Error sending joined company email:', emailError);
+            }
+          }
+        } else if (updateData.status === undefined) {
+          try {
+            await statusMessageService.createUpdateMessage({
+              jobApplicationId: applicationIdNum,
+              oldData,
+              newData,
+              adminId: adminIdForSideEffects
+            });
+          } catch (messageError) {
+            console.error('[Job Application] Error creating update message:', messageError);
+          }
+        }
+      };
+      void sideEffects();
     } catch (error) {
       next(error);
     }
@@ -1595,19 +1610,6 @@ export const jobApplicationController = {
 
       await jobApplication.save();
 
-      if (oldStatus !== statusNum) {
-        try {
-          const { notifyAdminJobApplicationStatusChange } = await import('../../services/businessJobApplicationService.js');
-          await notifyAdminJobApplicationStatusChange({
-            jobApplication,
-            oldStatus,
-            newStatus: statusNum,
-          });
-        } catch (bizMailErr) {
-          console.error('[admin updateStatus] business notification email:', bizMailErr?.message || bizMailErr);
-        }
-      }
-
       // Cập nhật CV status/phase dựa trên job application status
       if (jobApplication.cvCode) {
         try {
@@ -1665,24 +1667,45 @@ export const jobApplicationController = {
               message: 'Vui lòng nhập số tiền thanh toán hợp lệ'
             });
           }
-          const paymentWhere = { jobApplicationId: jobApplication.id };
-          let paymentRequest = await PaymentRequest.findOne({ where: paymentWhere });
 
-          if (paymentRequest) {
-            paymentRequest.amount = amount;
-            if (paymentRequest.status === 0) {
-              paymentRequest.status = 1; // Đã phê duyệt (admin nhập số tiền từ chat / danh sách)
-              paymentRequest.approvedAt = new Date();
-            }
-            await paymentRequest.save();
-          } else {
-            await PaymentRequest.create({
-              collaboratorId: jobApplication.collaboratorId,
-              jobApplicationId: jobApplication.id,
-              amount,
-              status: 1, // Đã phê duyệt (chưa đến hạn scheduler vẫn có thể ghi nhận từ admin)
-              approvedAt: new Date()
+          // Sàn CTV: paymentAmount = phí DN trả WS → stub settlement + PR với phần CTV (sau phí sàn)
+          let handledAsMarketplace = false;
+          try {
+            const jobForMkt = await Job.findByPk(jobApplication.jobId, {
+              attributes: ['id', 'businessId'],
             });
+            if (jobForMkt?.businessId) {
+              const { approveMarketplaceCtvPayoutAfterBusinessPaid } = await import('../../services/marketplaceCtvPayoutService.js');
+              const mktSummary = await approveMarketplaceCtvPayoutAfterBusinessPaid({
+                jobApplicationId: jobApplication.id,
+                businessAmount: amount,
+              });
+              handledAsMarketplace = !!mktSummary?.isMarketplace;
+            }
+          } catch (mktErr) {
+            console.error('[Payment Request] marketplace payout on status=paid:', mktErr?.message || mktErr);
+          }
+
+          if (!handledAsMarketplace) {
+            const paymentWhere = { jobApplicationId: jobApplication.id };
+            let paymentRequest = await PaymentRequest.findOne({ where: paymentWhere });
+
+            if (paymentRequest) {
+              paymentRequest.amount = amount;
+              if (paymentRequest.status === 0) {
+                paymentRequest.status = 1; // Đã phê duyệt (admin nhập số tiền từ chat / danh sách)
+                paymentRequest.approvedAt = new Date();
+              }
+              await paymentRequest.save();
+            } else {
+              await PaymentRequest.create({
+                collaboratorId: jobApplication.collaboratorId,
+                jobApplicationId: jobApplication.id,
+                amount,
+                status: 1, // Đã phê duyệt (chưa đến hạn scheduler vẫn có thể ghi nhận từ admin)
+                approvedAt: new Date()
+              });
+            }
           }
         } catch (paymentError) {
           console.error('[Payment Request] Error creating/updating payment on status=paid:', paymentError);
@@ -1693,20 +1716,57 @@ export const jobApplicationController = {
         }
       }
 
-      // Tự động tạo tin nhắn trạng thái nếu có thay đổi (jobApplicationId số để Message lưu đúng, GET messages trả về đủ)
-      if (oldStatus !== statusNum) {
+      // Log action
+      await ActionLog.create({
+        adminId: req.admin.id,
+        object: 'JobApplication',
+        action: 'update_status',
+        ip: req.ip || req.connection.remoteAddress,
+        before: oldData,
+        after: jobApplication.toJSON(),
+        description: `Cập nhật trạng thái đơn ứng tuyển #${id}: ${status}`
+      });
+
+      // Trả response ngay — email/notification/chat sync chạy nền
+      res.json({
+        success: true,
+        message: 'Cập nhật trạng thái đơn ứng tuyển thành công',
+        data: { jobApplication }
+      });
+
+      if (oldStatus === statusNum) {
+        return;
+      }
+
+      const rejectNoteForSideEffects =
+        rejectNote !== undefined && rejectNote !== null ? String(rejectNote).trim() || null : null;
+      const paymentAmountForSideEffects =
+        statusNum === STATUS_PAID && paymentAmount != null ? parseFloat(paymentAmount) : null;
+      const applicationIdNum = parseInt(id, 10);
+
+      const sideEffects = async () => {
+        try {
+          const { notifyAdminJobApplicationStatusChange } = await import('../../services/businessJobApplicationService.js');
+          await notifyAdminJobApplicationStatusChange({
+            jobApplication,
+            oldStatus,
+            newStatus: statusNum,
+          });
+        } catch (bizMailErr) {
+          console.error('[admin updateStatus] business notification email:', bizMailErr?.message || bizMailErr);
+        }
+
         try {
           await statusMessageService.createStatusMessage({
-            jobApplicationId: parseInt(id, 10),
+            jobApplicationId: applicationIdNum,
             oldStatus,
             newStatus: statusNum,
             adminId: req.admin.id,
-            note: rejectNote !== undefined && rejectNote !== null ? String(rejectNote).trim() || null : null,
-            paymentAmount: statusNum === STATUS_PAID && paymentAmount != null ? parseFloat(paymentAmount) : null
+            note: rejectNoteForSideEffects,
+            paymentAmount: paymentAmountForSideEffects
           });
         } catch (messageError) {
           console.error('[Job Application] Error creating status message:', messageError);
-          // Không throw error để không ảnh hưởng đến việc update status
         }
 
         if (statusNum === STATUS_JOINED && oldStatus !== STATUS_JOINED) {
@@ -1720,7 +1780,7 @@ export const jobApplicationController = {
             const wsBusinessId = fullForWs?.job?.businessId;
             if (wsBusinessId) {
               await syncWsChatAfterJoinedCompany({
-                jobApplicationId: parseInt(id, 10),
+                jobApplicationId: applicationIdNum,
                 businessId: wsBusinessId,
                 businessName: null,
                 candidateName: fullForWs?.cv?.name || null,
@@ -1730,13 +1790,23 @@ export const jobApplicationController = {
           } catch (paymentMsgError) {
             console.error('[Job Application] syncWsChatAfterJoinedCompany:', paymentMsgError);
           }
+
+          try {
+            const { ensureMarketplaceSettlementAndPaymentForApplication } = await import('../../services/marketplaceCtvPayoutService.js');
+            await ensureMarketplaceSettlementAndPaymentForApplication({
+              jobApplicationId: applicationIdNum,
+            });
+          } catch (mktPayoutErr) {
+            console.error('[Job Application] marketplace CTV payout stub:', mktPayoutErr?.message || mktPayoutErr);
+          }
         }
 
+        let fullJobApplication = null;
         if (jobApplication.collaboratorId) {
           try {
-            const fullJobApplication = await JobApplication.findByPk(jobApplication.id, {
+            fullJobApplication = await JobApplication.findByPk(jobApplication.id, {
               include: [
-                { model: Job, as: 'job', required: false, attributes: ['id', 'jobCode', 'title'] },
+                { model: Job, as: 'job', required: false, attributes: ['id', 'jobCode', 'title', 'businessId'] },
                 { model: CVStorage, as: 'cv', required: false, attributes: ['id', 'name', 'code'] }
               ]
             });
@@ -1788,7 +1858,7 @@ export const jobApplicationController = {
             await sendFailedEmailIfNeeded(
               jobApplication.id,
               statusNum,
-              rejectNote !== undefined && rejectNote !== null ? String(rejectNote).trim() || null : null
+              rejectNoteForSideEffects
             );
           } catch (emailError) {
             console.error('[Job Application] Error sending failed nomination email:', emailError);
@@ -1809,24 +1879,8 @@ export const jobApplicationController = {
             console.error('[Job Application] Error sending joined company email:', emailError);
           }
         }
-      }
-
-      // Log action
-      await ActionLog.create({
-        adminId: req.admin.id,
-        object: 'JobApplication',
-        action: 'update_status',
-        ip: req.ip || req.connection.remoteAddress,
-        before: oldData,
-        after: jobApplication.toJSON(),
-        description: `Cập nhật trạng thái đơn ứng tuyển #${id}: ${status}`
-      });
-
-      res.json({
-        success: true,
-        message: 'Cập nhật trạng thái đơn ứng tuyển thành công',
-        data: { jobApplication }
-      });
+      };
+      void sideEffects();
     } catch (error) {
       next(error);
     }

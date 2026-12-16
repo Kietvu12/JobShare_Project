@@ -174,6 +174,27 @@ CREATE TABLE `business_ctv_marketplace_interests` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `business_ctv_marketplace_listing_allowlist`
+--
+
+DROP TABLE IF EXISTS `business_ctv_marketplace_listing_allowlist`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `business_ctv_marketplace_listing_allowlist` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `listing_id` bigint unsigned NOT NULL,
+  `collaborator_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ctv_mkt_allowlist` (`listing_id`,`collaborator_id`),
+  KEY `idx_ctv_mkt_allowlist_listing` (`listing_id`),
+  KEY `idx_ctv_mkt_allowlist_ctv` (`collaborator_id`),
+  CONSTRAINT `fk_ctv_mkt_allowlist_listing` FOREIGN KEY (`listing_id`) REFERENCES `business_ctv_marketplace_listings` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_ctv_mkt_allowlist_ctv` FOREIGN KEY (`collaborator_id`) REFERENCES `collaborators` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `business_ctv_marketplace_listings`
 --
 

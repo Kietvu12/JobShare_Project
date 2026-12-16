@@ -17,6 +17,7 @@ import {
   JobRecruitingCompanyService,
   JobRecruitingCompanyBusinessSector,
   BusinessCtvMarketplaceListing,
+  Business,
 } from '../models/index.js';
 import sequelize from '../config/database.js';
 import { parseDateOnlyQuery } from '../utils/parseDateOnlyQuery.js';
@@ -24,6 +25,7 @@ import { decodeJobCursor, encodeJobCursor, primaryValueFromRow } from '../utils/
 import { getJobListCached, setJobListCached } from './jobListCache.js';
 import { buildJapaneseLevelWhereClause } from '../utils/japaneseLevelFilter.js';
 import { MARKETPLACE_LISTING_STATUS } from '../constants/candidateSharing.js';
+import { buildCtvMarketplacePublishedExistsSql } from '../utils/ctvMarketplaceVisibility.js';
 
 export const MAX_JOB_LIST_LIMIT = 50;
 
@@ -75,16 +77,6 @@ const LIST_JOB_ATTRIBUTES = [
   'interviewLocation',
   'salaryCurrency'
 ];
-
-/** Job doanh nghiệp chỉ hiện trên sàn CTV khi listing PUBLISHED */
-const CTV_MARKETPLACE_PUBLISHED_EXISTS = `(
-  EXISTS (
-    SELECT 1 FROM business_ctv_marketplace_listings m
-    WHERE m.job_id = \`Job\`.\`id\`
-      AND m.status = ${MARKETPLACE_LISTING_STATUS.PUBLISHED}
-      AND m.deleted_at IS NULL
-  )
-)`;
 
 function clampLimit(raw) {
   const n = parseInt(raw, 10);
@@ -215,13 +207,15 @@ export async function buildJobListFilterState(query, opts) {
     } else {
       where.status = opts.defaultStatus ?? 1;
     }
-    // Admin/WS jobs (không có businessId) luôn hiện; job DN chỉ hiện sau khi sàn CTV được duyệt & publish
+    // Admin/WS jobs (không có businessId) luôn hiện; job DN chỉ hiện khi listing PUBLISHED
+    // + (không allowlist hoặc CTV nằm trong allowlist)
+    const marketplaceExistsSql = buildCtvMarketplacePublishedExistsSql(opts.collaboratorId);
     where[Op.and] = [
       ...(Array.isArray(where[Op.and]) ? where[Op.and] : []),
       {
         [Op.or]: [
           { businessId: null },
-          sequelize.literal(CTV_MARKETPLACE_PUBLISHED_EXISTS),
+          sequelize.literal(marketplaceExistsSql),
         ],
       },
     ];
@@ -544,6 +538,12 @@ function buildIncludes({ mode, salaryWhere, sectorNameList }) {
       required: false,
       attributes: ['id', 'name', 'nameEn', 'nameJp', 'companyCode', 'logo']
     },
+    {
+      model: Business,
+      as: 'business',
+      required: false,
+      attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp']
+    },
     recruitingCompanyInclude(sectorNameList),
     {
       model: JobValue,
@@ -628,7 +628,8 @@ export async function executeJobListQuery({
   reqQuery,
   cursorToken,
   limitRaw,
-  skipCache = false
+  skipCache = false,
+  collaboratorId = null,
 }) {
   const limit = clampLimit(limitRaw);
   const fetchLimit = limit + 1;
@@ -636,7 +637,8 @@ export async function executeJobListQuery({
   const filter = await buildJobListFilterState(reqQuery, {
     mode,
     defaultStatus: 1,
-    defaultSortOrder: mode === 'ctv' ? 'DESC' : 'ASC'
+    defaultSortOrder: mode === 'ctv' ? 'DESC' : 'ASC',
+    collaboratorId,
   });
 
   let cursorDecoded = decodeJobCursor(cursorToken);

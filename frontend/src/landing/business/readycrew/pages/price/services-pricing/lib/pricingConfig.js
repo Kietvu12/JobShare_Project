@@ -5,7 +5,7 @@
 export const PRICING_CONFIG = {
   currency: 'JPY',
   referenceDate: '2026-10-19',
-  creditsPerUnlock: 100,
+  creditsPerUnlock: 5,
   partnerPlatformPercent: 20,
   managedRates: {
     junior: [15, 15],

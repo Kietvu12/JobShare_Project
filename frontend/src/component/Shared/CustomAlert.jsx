@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, Info, CheckCircle, AlertTriangle, AlertCircle } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Alert tùy chỉnh: icon dạng line, chữ bold, căn giữa card.
@@ -54,7 +55,7 @@ const CustomAlert = ({ open, type = 'info', title, message, actionLabel, onActio
           onClick={onClose}
           className="absolute top-3 right-3 p-1 rounded-md hover:bg-gray-100 transition-colors z-10"
           style={{ color: '#9ca3af' }}
-          aria-label="Đóng"
+          aria-label={uiText('Đóng', 'Close', '閉じる')}
         >
           <X className="w-5 h-5" strokeWidth={2} />
         </button>

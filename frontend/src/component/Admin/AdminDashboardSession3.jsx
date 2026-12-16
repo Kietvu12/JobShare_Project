@@ -11,6 +11,7 @@ import DatePicker from 'react-datepicker';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const PaymentMonthPickerInput = forwardRef(({ value, onClick }, ref) => (
   <button
@@ -57,7 +58,7 @@ const AdminDashboardSession3 = () => {
         setAllRequests(Array.isArray(rows) ? rows : []);
       } catch (err) {
         console.error('Error loading payment requests:', err);
-        setError(t.errorLoadingData || 'Không thể tải dữ liệu yêu cầu thanh toán');
+        setError(t.errorLoadingData || uiText('Không thể tải dữ liệu yêu cầu thanh toán', 'Unable to load payment request data', '支払い依頼データを読み込めません'));
       } finally {
         setLoading(false);
       }

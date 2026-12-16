@@ -13,6 +13,7 @@ import hotJobIcon from '../../assets/icon for dashboard/Xem job đang hot.png';
 import trackCandidateIcon from '../../assets/icon for dashboard/Theo dõi ứng viên.png';
 import adminIcon from '../../assets/icon for dashboard/Admin.png';
 import AgentHomePageSession1 from './AgentHomePageSession1';
+import { uiText } from '../../utils/uiText.js';
 
 /** Job pickup tự sinh từ Sàn CTV — không hiển thị ở mục Job Pickup trên home */
 const MARKETPLACE_JOB_PICKUP_NAMES = new Set([
@@ -665,7 +666,7 @@ const AgentHomePageSession3 = () => {
           if (commissionType === 'fixed') {
             const amount = parseInt(value) || 0;
             if (amount > 0) {
-              commissionText = `${amount.toLocaleString('vi-VN')} yên`;
+              commissionText = uiText(`${amount.toLocaleString('vi-VN')} yên`, `${amount.toLocaleString('vi-VN')} yen`, `${amount.toLocaleString('vi-VN')}円`);
             }
           } else if (commissionType === 'percent') {
             // Nếu là percent, giá trị có thể là string như "5%" hoặc số
@@ -694,7 +695,7 @@ const AgentHomePageSession3 = () => {
             // Phí cố định
             const amount = parseInt(firstValue) || 0;
             if (amount > 0) {
-              commissionText = `${amount.toLocaleString('vi-VN')} yên`;
+              commissionText = uiText(`${amount.toLocaleString('vi-VN')} yên`, `${amount.toLocaleString('vi-VN')} yen`, `${amount.toLocaleString('vi-VN')}円`);
             }
           } else if (type === 2) {
             // Phí %

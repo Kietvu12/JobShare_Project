@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCreditAmount, formatYenAmount } from '../../utils/businessCreditPackages';
+import { uiText } from '../../utils/uiText.js';
 
 function CreditStackIcon({ color, className = '' }) {
   return (
@@ -65,7 +66,11 @@ export default function CreditPackageCard({ pkg, selected, onSelect }) {
         )}
 
         <span className="biz-ui-micro mt-0.5 px-1 leading-snug text-slate-500">
-          (tương đương {pkg.profileOpens} lần mở hồ sơ)
+          {uiText(
+            `(tương đương ${pkg.profileOpens} lần mở hồ sơ)`,
+            `(≈ ${pkg.profileOpens} profile unlocks)`,
+            `（プロフィール開示 約${pkg.profileOpens}回）`,
+          )}
         </span>
       </div>
     </button>

@@ -5,6 +5,7 @@ import { applySectionOverridePatch } from '../../utils/landingPageContentLocale'
 import { getEditorContentLocale } from '../../utils/landingPageEditorContentLocale';
 import { isStoredMediaKey, normalizePostImageUrl } from '../../services/api';
 import { useLandingPageEditorUi } from '../../context/LandingPageEditorUiContext';
+import { uiText } from '../../utils/uiText.js';
 
 function Field({ label, children, hint }) {
   return (
@@ -86,8 +87,8 @@ function ItemsEditor({ items, onChange, fields = ['title', 'body'], templateFold
       {list.map((item, i) => (
         <div key={i} className="p-2 border rounded-lg bg-slate-50">
           <div className="flex items-center justify-between mb-1">
-            <div className="text-[10px] font-bold text-slate-500">Mục {i + 1}</div>
-            <button type="button" onClick={() => removeAt(i)} className="p-0.5 text-red-400 hover:text-red-600" title="Xóa mục">
+            <div className="text-[10px] font-bold text-slate-500">{uiText('Mục', 'Section', 'セクション')} {i + 1}</div>
+            <button type="button" onClick={() => removeAt(i)} className="p-0.5 text-red-400 hover:text-red-600" title={uiText('Xóa mục', 'Delete item', '項目を削除')}>
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
@@ -180,7 +181,7 @@ function ItemsEditor({ items, onChange, fields = ['title', 'body'], templateFold
                   updateList(next);
                 }}
                 className={inputCls()}
-                placeholder="#plan hoặc contact.html"
+                placeholder={uiText('#plan hoặc contact.html', '#plan or contact.html', '#plan または contact.html')}
               />
             </Field>
           )}
@@ -280,7 +281,7 @@ export default function HtmlSectionPropsEditor({ section, onChange, templateFold
           <div key={i} className="p-2 border rounded-lg bg-slate-50">
             <div className="flex items-center justify-between mb-1">
               <div className="text-[10px] font-bold text-slate-500">Slide {i + 1}</div>
-              <button type="button" onClick={() => removeSlide(i)} className="p-0.5 text-red-400 hover:text-red-600" title="Xóa slide">
+              <button type="button" onClick={() => removeSlide(i)} className="p-0.5 text-red-400 hover:text-red-600" title={uiText('Xóa slide', 'Delete slide', 'スライドを削除')}>
                 <Trash2 className="w-3 h-3" />
               </button>
             </div>
@@ -736,7 +737,7 @@ export default function HtmlSectionPropsEditor({ section, onChange, templateFold
     return (
       <>
         <HeadingEditor heading={effective.heading} onChange={(h) => setOverride(section, onChange, { heading: h })} />
-        <p className="text-[10px] font-bold text-slate-500 mb-1">Gói / cột</p>
+        <p className="text-[10px] font-bold text-slate-500 mb-1">{uiText('Gói / cột', 'Plan / column', 'プラン／列')}</p>
         {plans.map((plan, i) => (
           <div key={i} className="p-2 border rounded-lg bg-slate-50 mb-2">
             <Field label={pe.planNameN(i + 1)}>

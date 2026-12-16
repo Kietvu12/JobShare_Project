@@ -51,7 +51,12 @@ import { getRecruitmentLocationLabel } from '../../utils/recruitmentLocationLabe
 import { hasActiveAgentJobSearchCriteria, hasAdminJobsToolbarListContext } from '../../utils/agentJobSearchCriteria';
 import { formatDisplayDate, jobCreatedUpdatedLabels } from '../../utils/formatDisplayDate';
 import { buildPublicShareJobUrl } from '../../utils/localeRoutes';
+import {
+  resolveJobHiringCompanyName,
+  resolveJobWorkingLocationText,
+} from '../../utils/jobDisplayInfo.js';
 import JobCommissionBanner from '../Shared/JobCommissionBanner.jsx';
+import { computeMarketplaceCommissionSplit } from '../Shared/MarketplaceCommissionSplit.jsx';
 
 const JD_DOWNLOAD_TYPES = ['jdFile', 'jdFileEn', 'jdFileJp', 'jdOriginalFile'];
 
@@ -214,6 +219,8 @@ const AgentJobsPageSession2 = ({
   onRemoveFromJobPickup,
   /** ID job (string) đang gỡ khỏi pick-up — để disable nút */
   detachingFromPickupJobId = null,
+  /** Báo số job đã biết lên parent (đồng bộ header Session1) */
+  onKnownResultCount,
 }) => {
   const { language } = useLanguage();
   const navigate = useNavigate();
@@ -262,6 +269,8 @@ const AgentJobsPageSession2 = ({
   /** Tăng khi propJobs (kết quả tìm từ Session1) có dữ liệu — hủy ghi đè từ fetch server chậm */
   const serverListFetchGenerationRef = useRef(0);
   const lastTranslationFillKeyRef = useRef('');
+  /** Đã có ít nhất một lần biết count thật (tránh báo 0 trước fetch đầu) */
+  const hasKnownCountRef = useRef(false);
 
   useEffect(() => {
     if (propJobs != null) {
@@ -535,7 +544,7 @@ const AgentJobsPageSession2 = ({
 
     if (propJobs === null) {
       setJobs([]);
-      setTotalJobs(0);
+      // Không ép totalJobs=0 khi đang chờ fetch — tránh header hiện 0 trong lúc list load
       setTotalPages(1);
       setHasMoreFromApi(false);
       // JobsListPage giữ jobs=null cho danh sách server — không được reset trang khi mount lại hoặc back từ chi tiết (session đã khôi phục currentPage/pageCursors).
@@ -566,6 +575,20 @@ const AgentJobsPageSession2 = ({
       }
     }
   }, [propJobs, showAllJobs, limit]);
+
+  // Đồng bộ count đã biết lên Session1 (JobsListPage)
+  useEffect(() => {
+    if (typeof onKnownResultCount !== 'function') return;
+    // Đang load trang trống sau clear/mount — giữ count cũ, tránh header hiện 0
+    if (loading && jobs.length === 0) return;
+    if (typeof totalJobs !== 'number' || totalJobs < 0) return;
+    // Mount ban đầu: chưa fetch xong, chưa có propJobs — đừng báo 0
+    if (!hasKnownCountRef.current && jobs.length === 0 && totalJobs === 0 && propJobs == null) {
+      return;
+    }
+    hasKnownCountRef.current = true;
+    onKnownResultCount(totalJobs);
+  }, [totalJobs, loading, jobs.length, propJobs, onKnownResultCount]);
 
   // Server list: cursor pagination when parent does not pass propJobs
   useEffect(() => {
@@ -734,7 +757,8 @@ const AgentJobsPageSession2 = ({
         : await apiService.getCTVJobs(params);
       if (fetchGeneration !== serverListFetchGenerationRef.current) return;
       if (response.success && response.data) {
-        setJobs(response.data.jobs || []);
+        const nextJobs = response.data.jobs || [];
+        setJobs(nextJobs);
         if (response.data.pagination) {
           const { nextCursor, hasMore, limit: lim, total, totalPages: tp } = response.data.pagination;
           if (nextCursor !== undefined || hasMore !== undefined) {
@@ -745,7 +769,7 @@ const AgentJobsPageSession2 = ({
               return next;
             });
             const pageSize = lim || limit;
-            setTotalJobs((page - 1) * pageSize + (response.data.jobs || []).length + (hasMore ? 1 : 0));
+            setTotalJobs((page - 1) * pageSize + nextJobs.length + (hasMore ? 1 : 0));
             setTotalPages(null);
           } else if (tp != null && total != null) {
             setTotalPages(tp || 1);
@@ -754,12 +778,17 @@ const AgentJobsPageSession2 = ({
             setCurrentPage(response.data.pagination.page || page);
           } else {
             setTotalPages(1);
-            setTotalJobs((response.data.jobs || []).length);
+            setTotalJobs(nextJobs.length);
             setHasMoreFromApi(false);
           }
+        } else {
+          setTotalPages(1);
+          setTotalJobs(nextJobs.length);
+          setHasMoreFromApi(false);
         }
       } else {
         setJobs([]);
+        setTotalJobs(0);
       }
     } catch (error) {
       console.error('Error loading jobs:', error);
@@ -942,9 +971,12 @@ const mockJobs = [
 
   const pickByLanguage = (viText, enText, jpText) => {
     const lang = language === 'jp' ? 'ja' : language;
-    if (lang === 'en') return enText || '';
-    if (lang === 'ja') return jpText || '';
-    return viText || '';
+    const vi = String(viText || '').trim();
+    const en = String(enText || '').trim();
+    const ja = String(jpText || '').trim();
+    if (lang === 'en') return en || vi || ja;
+    if (lang === 'ja') return ja || en || vi;
+    return vi || en || ja;
   };
 
   /** Normalize job text from API (string, JSON string, array, or { vi, en, ja/jp }) — same rules as AddJob JD parse. */
@@ -1429,8 +1461,27 @@ const mockJobs = [
       return `${formatted}% thu nhập năm`;
     };
 
+    // Job sàn / DN: CTV net share (job% × (100 − platformFee%) / 100), không nhân rank
+    const marketplaceCommissionSplit = computeMarketplaceCommissionSplit({
+      job,
+      useAdminAPI,
+      jobValues,
+      formatAmountWithCurrency,
+      campaignPercent,
+      language,
+    });
+
+    if (marketplaceCommissionSplit) {
+      commissionText = marketplaceCommissionSplit.agentFeeText;
+      commissionTiers = [
+        {
+          label: language === 'vi' ? 'Phí bạn nhận' : language === 'en' ? 'Your fee' : '受取額',
+          amount: marketplaceCommissionSplit.agentFeeText,
+        },
+      ];
+    }
     // Backend đã tính sẵn (salary gốc × campaign%): min/max là giá trị gốc (yen/Y)
-    if (job.computedCampaignCommission) {
+    else if (job.computedCampaignCommission) {
       const { min, max } = job.computedCampaignCommission;
       isCommissionFromCampaign = true;
       if (adminOnlyPercentOrAmount && hasCampaignPercent && campaignPercent != null) {
@@ -1657,31 +1708,33 @@ const mockJobs = [
     })();
 
     // Job content: description, recruitment reason, highlights (list API may omit empty description)
+    // Không nhét VI vào slot JA — cascade locale → các ngôn ngữ còn lại.
+    const pickLocalizedCascade = (viText, enText, jpText) => {
+      const lang = language === 'jp' ? 'ja' : language;
+      const vi = String(viText || '').trim();
+      const en = String(enText || '').trim();
+      const ja = String(jpText || '').trim();
+      if (lang === 'ja') return ja || en || vi;
+      if (lang === 'en') return en || vi || ja;
+      return vi || en || ja;
+    };
     const descVi = jobTextToPlain(job.description, 'vi');
-    const descEn =
-      jobTextToPlain(job.descriptionEn || job.description_en, 'en') ||
-      jobTextToPlain(job.description, 'en');
-    const descJp =
-      jobTextToPlain(job.descriptionJp || job.description_jp, 'ja') ||
-      jobTextToPlain(job.description, 'ja');
-    const description = pickByLanguage(descVi, descEn, descJp);
+    const descEn = jobTextToPlain(job.descriptionEn || job.description_en, 'en');
+    const descJp = jobTextToPlain(job.descriptionJp || job.description_jp, 'ja');
+    const description = pickLocalizedCascade(descVi, descEn, descJp);
 
     const rrVi = jobTextToPlain(job.recruitmentReason || job.recruitment_reason, 'vi');
-    const rrEn =
-      jobTextToPlain(job.recruitmentReasonEn || job.recruitment_reason_en, 'en') ||
-      jobTextToPlain(job.recruitmentReason || job.recruitment_reason, 'en');
-    const rrJp =
-      jobTextToPlain(job.recruitmentReasonJp || job.recruitment_reason_jp, 'ja') ||
-      jobTextToPlain(job.recruitmentReason || job.recruitment_reason, 'ja');
-    const recruitmentReasonText = pickByLanguage(rrVi, rrEn, rrJp);
+    const rrEn = jobTextToPlain(job.recruitmentReasonEn || job.recruitment_reason_en, 'en');
+    const rrJp = jobTextToPlain(job.recruitmentReasonJp || job.recruitment_reason_jp, 'ja');
+    const recruitmentReasonText = pickLocalizedCascade(rrVi, rrEn, rrJp);
 
-    const highlightsRaw = pickByLanguage(
+    const highlightsRaw = pickLocalizedCascade(
       jobTextToPlain(job.highlights, 'vi'),
       jobTextToPlain(job.highlights, 'en'),
       jobTextToPlain(job.highlights, 'ja')
     ).trim();
 
-    const legacyBody = pickByLanguage(
+    const legacyBody = pickLocalizedCascade(
       jobTextToPlain(job.jobContent, 'vi'),
       jobTextToPlain(job.jobContent, 'en'),
       jobTextToPlain(job.jobContent, 'ja')
@@ -1770,15 +1823,7 @@ const mockJobs = [
       job.titleJp || job.title_jp
     );
 
-    const companyName = (() => {
-      const viName = job.recruitingCompany?.companyName || '';
-      const enName = job.recruitingCompany?.companyNameEn || job.recruitingCompany?.company_name_en || '';
-      const jpName = job.recruitingCompany?.companyNameJp || job.recruitingCompany?.company_name_jp || '';
-
-      if (language === 'ja') return jpName || enName || viName;
-      if (language === 'en') return enName || viName;
-      return viName || enName;
-    })();
+    const companyName = resolveJobHiringCompanyName(job, language);
 
     const rawStatus = job.status ?? job.job_status;
     const statusNum =
@@ -1795,10 +1840,14 @@ const mockJobs = [
       job.dataValues?.interviewLocation ??
       job.dataValues?.interview_location;
     const recruitmentLocLabel = getRecruitmentLocationLabel(interviewLocRaw, language);
+    const workingLocFallback =
+      locationText ||
+      resolveJobWorkingLocationText(job, language, { stripHtml });
     const recruitmentTypeRaw = job.recruitmentType ?? job.recruitment_type ?? job.dataValues?.recruitmentType ?? job.dataValues?.recruitment_type;
     const recruitmentTypeLabel = getRecruitmentTypeLabel(recruitmentTypeRaw, language);
     const recruitmentLocationUnset =
       language === 'vi' ? 'Chưa cập nhật' : language === 'en' ? 'Not set' : '未設定';
+    const recruitmentLocationDisplay = recruitmentLocLabel || workingLocFallback || recruitmentLocationUnset;
 
     return {
       id: String(job.id),
@@ -1811,6 +1860,7 @@ const mockJobs = [
       title: title || '',
       company: companyName || '',
       recruitingCompany: job.recruitingCompany,
+      business: job.business || null,
       category,
       applicationConditions,
       jobContent,
@@ -1827,8 +1877,8 @@ const mockJobs = [
       nationality,
       gender,
       educationLevel,
-      recruitmentLocation: recruitmentLocLabel || recruitmentLocationUnset,
-      recruitmentLocationIsSet: !!recruitmentLocLabel,
+      recruitmentLocation: recruitmentLocationDisplay,
+      recruitmentLocationIsSet: !!(recruitmentLocLabel || workingLocFallback),
       recruitmentType: recruitmentTypeLabel,
       recruitmentTypeIsSet: !!recruitmentTypeLabel,
       createdAt,

@@ -54,7 +54,7 @@ import { getScoutCandidateDetailUrl } from '../../utils/scoutCandidateDetailUrl'
 import CreditTopUpModal from '../../component/Bussiness/CreditTopUpModal'
 import ScoutCreditPackagesIntro from '../../component/Bussiness/ScoutCreditPackagesIntro'
 import ScoutInsufficientCreditModal from '../../component/Bussiness/ScoutInsufficientCreditModal'
-import creditIllustration from '../../assets/scout_credit_vi.png'
+import creditIllustration from '../../assets/scout_credit_vi.jpg'
 import performanceIllustration from '../../assets/scout_per_vi.png'
 import {
   BUSINESS_HOMEPAGE_PAGE_BASE_STYLES,
@@ -2035,8 +2035,11 @@ const Scout = ({ variant = 'credit' } = {}) => {
             setCredit(previewRes.data.credit)
           }
 
+          // Đã gắn JD / performance: matching chạy ở loadJobAiMatches(selectedJobId).
+          // Không gọi thêm scores với "job đầu danh sách" (gây request job 743 khi đang xem 745).
+          const deepLinked = Boolean(selectedJobId || performanceRequestId)
           const cvIds = list.map((c) => c.id).filter(Boolean)
-          if (cvIds.length) {
+          if (cvIds.length && !deepLinked) {
             try {
               let firstJobId = null
               const jobsRes = await apiService.getBusinessJobs({ page: 1, limit: 1 })
@@ -2062,7 +2065,7 @@ const Scout = ({ variant = 'credit' } = {}) => {
     }
     loadPreview()
     return () => { cancelled = true }
-  }, [])
+  }, [selectedJobId, performanceRequestId])
 
   const enterScoutDashboard = useCallback(() => {
     setForceDashboard(true)
@@ -2158,15 +2161,61 @@ const Scout = ({ variant = 'credit' } = {}) => {
     setMatchLoading(true)
     try {
       const { candidates: scoutList, cvIds } = await fetchAllBusinessScoutCandidates(apiService)
-      setAllScoutCandidates(scoutList)
+      let mergedScoutList = Array.isArray(scoutList) ? [...scoutList] : []
       if (!cvIds.length) {
+        setAllScoutCandidates(mergedScoutList)
         setScoreByCvId({})
         setAiMatchedTotal(0)
         return
       }
       const matches = await fetchJobScoutAiMatches(apiService, jobId, cvIds)
-      setScoreByCvId(buildScoreMapFromMatches(matches))
-      setAiMatchedTotal(matches.length)
+      const scoreMap = buildScoreMapFromMatches(matches)
+      setScoreByCvId(scoreMap)
+
+      // AI có thể trả CV id ngoài pool / bỏ qua cv_ids → bổ sung để UI không ra 0 khi API có items.
+      const knownIds = new Set(mergedScoutList.map((c) => String(c.id)))
+      const missingIds = Object.keys(scoreMap).filter((id) => scoreMap[id] > 0 && !knownIds.has(id))
+      if (missingIds.length) {
+        const extras = await Promise.all(
+          missingIds.slice(0, 30).map(async (id) => {
+            try {
+              const res = await apiService.getBusinessScoutCandidateById(id)
+              return res?.data?.candidate || res?.data || null
+            } catch {
+              return null
+            }
+          }),
+        )
+        extras.filter(Boolean).forEach((c) => {
+          const key = String(c.id)
+          if (knownIds.has(key)) return
+          knownIds.add(key)
+          mergedScoutList.push(c)
+        })
+        // Fallback tối thiểu nếu detail API không trả (vẫn hiện thẻ từ score AI)
+        missingIds.forEach((id) => {
+          if (knownIds.has(id)) return
+          const matchRow = (matches || []).find((m) => String(m.id ?? m.cv_id) === id)
+          knownIds.add(id)
+          mergedScoutList.push({
+            id,
+            isUnlocked: false,
+            anonymousName: `Ẩn danh #${id}`,
+            desiredPosition: matchRow?.metadata?.desired_position || matchRow?.metadata?.desiredPosition || null,
+            desiredWorkLocation: matchRow?.metadata?.desired_work_location || matchRow?.metadata?.location || null,
+            scoutPublicSummary: null,
+            technicalSkills: matchRow?.metadata?.skills || null,
+            experienceYears: matchRow?.metadata?.experience_years || null,
+          })
+        })
+      }
+
+      setAllScoutCandidates(mergedScoutList)
+      const visibleMatchCount = mergedScoutList.filter((c) => {
+        const s = scoreMap[String(c.id)]
+        return s != null && Number(s) > 0
+      }).length
+      setAiMatchedTotal(visibleMatchCount || matches.length)
     } catch (e) {
       console.error(e)
       setScoreByCvId({})

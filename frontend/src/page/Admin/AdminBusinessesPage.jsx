@@ -22,20 +22,21 @@ import {
 import apiService from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const STATUS_OPTIONS = [
-  { value: '0', label: 'Chờ duyệt', dot: '#94a3b8' },
-  { value: '1', label: 'Hoạt động', dot: '#10b981' },
-  { value: '2', label: 'Từ chối', dot: '#ef4444' },
-  { value: '3', label: 'Tạm khóa', dot: '#f59e0b' },
+  { value: '0', get label() { return uiText('Chờ duyệt', 'Pending', '承認待ち'); }, dot: '#94a3b8' },
+  { value: '1', get label() { return uiText('Hoạt động', 'Active', '稼働中'); }, dot: '#10b981' },
+  { value: '2', get label() { return uiText('Từ chối', 'Rejected', '却下'); }, dot: '#ef4444' },
+  { value: '3', get label() { return uiText('Tạm khóa', 'Suspended', '一時停止'); }, dot: '#f59e0b' },
 ];
 
 function statusBadge(status) {
   const n = Number(status);
-  if (n === 1) return { text: 'Hoạt động', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' };
-  if (n === 2) return { text: 'Từ chối', bg: '#fee2e2', color: '#991b1b', border: '#fecaca' };
-  if (n === 3) return { text: 'Tạm khóa', bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
-  return { text: 'Chờ duyệt', bg: '#f3f4f6', color: '#374151', border: '#e5e7eb' };
+  if (n === 1) return { text: uiText('Hoạt động', 'Active', '稼働中'), bg: '#dcfce7', color: '#166534', border: '#bbf7d0' };
+  if (n === 2) return { text: uiText('Từ chối', 'Rejected', '却下'), bg: '#fee2e2', color: '#991b1b', border: '#fecaca' };
+  if (n === 3) return { text: uiText('Tạm khóa', 'Suspended', '一時停止'), bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
+  return { text: uiText('Chờ duyệt', 'Pending', '承認待ち'), bg: '#f3f4f6', color: '#374151', border: '#e5e7eb' };
 }
 
 export default function AdminBusinessesPage() {
@@ -95,7 +96,7 @@ export default function AdminBusinessesPage() {
       }
     } catch (e) {
       console.error(e);
-      alert(e.message || 'Không tải được danh sách doanh nghiệp');
+      alert(e.message || uiText('Không tải được danh sách doanh nghiệp', 'Could not load the business list', '企業一覧を読み込めませんでした'));
     } finally {
       setLoading(false);
     }
@@ -152,10 +153,10 @@ export default function AdminBusinessesPage() {
       if (res?.success) {
         await loadBusinesses();
       } else {
-        alert(res?.message || 'Cập nhật trạng thái thất bại');
+        alert(res?.message || uiText('Cập nhật trạng thái thất bại', 'Status update failed', 'ステータスの更新に失敗しました'));
       }
     } catch (err) {
-      alert(err.message || 'Cập nhật trạng thái thất bại');
+      alert(err.message || uiText('Cập nhật trạng thái thất bại', 'Status update failed', 'ステータスの更新に失敗しました'));
     } finally {
       setActionLoadingId(null);
     }
@@ -163,34 +164,34 @@ export default function AdminBusinessesPage() {
 
   const handleApprove = (biz, e) => {
     e?.stopPropagation?.();
-    handleUpdateStatus(biz, 1, `Duyệt tài khoản "${biz.companyName}"?`);
+    handleUpdateStatus(biz, 1, uiText(`Duyệt tài khoản "${biz.companyName}"?`, `Approve account "${biz.companyName}"?`, `アカウント「${biz.companyName}」を承認しますか？`));
   };
 
   const handleReject = (biz, e) => {
     e?.stopPropagation?.();
-    handleUpdateStatus(biz, 2, `Từ chối tài khoản "${biz.companyName}"?`);
+    handleUpdateStatus(biz, 2, uiText(`Từ chối tài khoản "${biz.companyName}"?`, `Reject account "${biz.companyName}"?`, `アカウント「${biz.companyName}」を却下しますか？`));
   };
 
   const handleLock = (biz, e) => {
     e?.stopPropagation?.();
-    handleUpdateStatus(biz, 3, `Tạm khóa tài khoản "${biz.companyName}"?`);
+    handleUpdateStatus(biz, 3, uiText(`Tạm khóa tài khoản "${biz.companyName}"?`, `Suspend account "${biz.companyName}"?`, `アカウント「${biz.companyName}」を一時停止しますか？`));
   };
 
   const handleUnlock = (biz, e) => {
     e?.stopPropagation?.();
-    handleUpdateStatus(biz, 1, `Mở khóa tài khoản "${biz.companyName}"?`);
+    handleUpdateStatus(biz, 1, uiText(`Mở khóa tài khoản "${biz.companyName}"?`, `Unlock account "${biz.companyName}"?`, `アカウント「${biz.companyName}」のロックを解除しますか？`));
   };
 
   const handleDelete = async (biz, e) => {
     e?.stopPropagation?.();
-    if (!window.confirm(`Xóa tài khoản "${biz.companyName}"?`)) return;
+    if (!window.confirm(uiText(`Xóa tài khoản "${biz.companyName}"?`, `Delete account "${biz.companyName}"?`, `アカウント「${biz.companyName}」を削除しますか？`))) return;
     setActionLoadingId(biz.id);
     try {
       const res = await apiService.deleteAdminBusiness(biz.id);
       if (res?.success) loadBusinesses();
-      else alert(res?.message || 'Xóa thất bại');
+      else alert(res?.message || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
     } catch (err) {
-      alert(err.message || 'Xóa thất bại');
+      alert(err.message || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
     } finally {
       setActionLoadingId(null);
     }
@@ -221,7 +222,7 @@ export default function AdminBusinessesPage() {
           <button
             type="button"
             disabled={busy}
-            title="Duyệt"
+            title={uiText('Duyệt', 'Approve', '承認')}
             onClick={(e) => handleApprove(biz, e)}
             onMouseEnter={() => setHoveredApproveButtonIndex(index)}
             onMouseLeave={() => setHoveredApproveButtonIndex(null)}
@@ -232,12 +233,12 @@ export default function AdminBusinessesPage() {
             }}
           >
             <CheckCircle className="h-3 w-3" />
-            {!compact && 'Duyệt'}
+            {!compact && uiText('Duyệt', 'Approve', '承認')}
           </button>
           <button
             type="button"
             disabled={busy}
-            title="Từ chối"
+            title={uiText('Từ chối', 'Reject', '却下')}
             onClick={(e) => handleReject(biz, e)}
             onMouseEnter={() => setHoveredRejectButtonIndex(index)}
             onMouseLeave={() => setHoveredRejectButtonIndex(null)}
@@ -248,7 +249,7 @@ export default function AdminBusinessesPage() {
             }}
           >
             <XCircle className="h-3 w-3" />
-            {!compact && 'Từ chối'}
+            {!compact && uiText('Từ chối', 'Reject', '却下')}
           </button>
         </div>
       );
@@ -259,7 +260,7 @@ export default function AdminBusinessesPage() {
         <button
           type="button"
           disabled={busy}
-          title="Tạm khóa"
+          title={uiText('Tạm khóa', 'Suspend', '一時停止')}
           onClick={(e) => handleLock(biz, e)}
           onMouseEnter={() => setHoveredLockButtonIndex(index)}
           onMouseLeave={() => setHoveredLockButtonIndex(null)}
@@ -270,7 +271,7 @@ export default function AdminBusinessesPage() {
           }}
         >
           <Lock className="h-3 w-3" />
-          {!compact && 'Khóa'}
+          {!compact && uiText('Khóa', 'Lock', 'ロック')}
         </button>
       );
     }
@@ -280,7 +281,7 @@ export default function AdminBusinessesPage() {
         <button
           type="button"
           disabled={busy}
-          title="Kích hoạt lại"
+          title={uiText('Kích hoạt lại', 'Reactivate', '再有効化')}
           onClick={(e) => handleUnlock(biz, e)}
           onMouseEnter={() => setHoveredApproveButtonIndex(index)}
           onMouseLeave={() => setHoveredApproveButtonIndex(null)}
@@ -291,7 +292,7 @@ export default function AdminBusinessesPage() {
           }}
         >
           <Unlock className="h-3 w-3" />
-          {!compact && 'Kích hoạt'}
+          {!compact && uiText('Kích hoạt', 'Activate', '有効化')}
         </button>
       );
     }
@@ -360,7 +361,7 @@ export default function AdminBusinessesPage() {
               style={{ backgroundColor: hoveredRefreshButton ? '#e5e7eb' : '#f3f4f6', color: '#374151' }}
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span className="sm:hidden">Làm mới</span>
+              <span className="sm:hidden">{uiText('Làm mới', 'Refresh', '更新')}</span>
               <span className="hidden sm:inline">{t.refreshButton || 'Làm mới'}</span>
             </button>
 

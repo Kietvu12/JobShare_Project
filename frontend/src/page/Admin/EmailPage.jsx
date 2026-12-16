@@ -5,6 +5,7 @@ import { Mail, CheckCircle, AlertCircle, Inbox, Send, RefreshCw, PenLine, X, Log
 import apiService from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const formatDate = (d) => {
   if (!d) return '';
@@ -23,7 +24,7 @@ const normalizeOutlookErrorMessage = (message, fallbackMessage) => {
     (lower.includes('cannot access the application') && lower.includes('external user'));
 
   if (isTenantAccountMismatch) {
-    return 'Tài khoản Microsoft hiện tại không thuộc tenant VietArtistry. Vui lòng đăng nhập bằng tài khoản thuộc tenant này hoặc nhờ quản trị viên thêm tài khoản của bạn dưới dạng External User trước khi kết nối lại Outlook.';
+    return uiText('Tài khoản Microsoft hiện tại không thuộc tenant VietArtistry. Vui lòng đăng nhập bằng tài khoản thuộc tenant này hoặc nhờ quản trị viên thêm tài khoản của bạn dưới dạng External User trước khi kết nối lại Outlook.', 'The current Microsoft account does not belong to the VietArtistry tenant. Please sign in with an account from this tenant, or ask an administrator to add your account as an External User before reconnecting Outlook.', '現在のMicrosoftアカウントはVietArtistryテナントに属していません。このテナントのアカウントでログインするか、管理者にExternal Userとしてアカウントを追加してもらってからOutlookを再接続してください。');
   }
 
   return raw || fallbackMessage;
@@ -193,13 +194,13 @@ const EmailPage = () => {
 
   /** Màu chữ có thể chọn (hex) */
   const COMPOSE_COLORS = [
-    { name: 'Đen', hex: '#000000' },
-    { name: 'Đỏ', hex: '#dc2626' },
-    { name: 'Xanh dương', hex: '#2563eb' },
-    { name: 'Xanh lá', hex: '#16a34a' },
+    { name: uiText('Đen', 'Black', '黒'), hex: '#000000' },
+    { name: uiText('Đỏ', 'Red', '赤'), hex: '#dc2626' },
+    { name: uiText('Xanh dương', 'Blue', '青'), hex: '#2563eb' },
+    { name: uiText('Xanh lá', 'Green', '緑'), hex: '#16a34a' },
     { name: 'Cam', hex: '#ea580c' },
-    { name: 'Tím', hex: '#7c3aed' },
-    { name: 'Xám', hex: '#6b7280' }
+    { name: uiText('Tím', 'Purple', '紫'), hex: '#7c3aed' },
+    { name: uiText('Xám', 'Gray', 'グレー'), hex: '#6b7280' }
   ];
 
   /** Cập nhật trạng thái toolbar theo selection trong editor */
@@ -377,7 +378,7 @@ const EmailPage = () => {
       setTimeout(() => { loadEmails(currentFolder); }, 400);
     } catch (e) {
       console.error(e);
-      const msg = e.message || 'Đồng bộ thất bại';
+      const msg = e.message || uiText('Đồng bộ thất bại', 'Sync failed', '同期に失敗しました');
       const needReconnect = /token|401|403|Kết nối lại|quyền/i.test(msg);
       setOutlookStatus({ type: 'error', message: msg, needReconnect });
     } finally {
@@ -386,7 +387,7 @@ const EmailPage = () => {
   };
 
   const handleDisconnectOutlook = async () => {
-    if (!window.confirm('Bạn có chắc muốn đăng xuất Outlook? Danh sách thư đã đồng bộ sẽ bị xóa.')) return;
+    if (!window.confirm(uiText('Bạn có chắc muốn đăng xuất Outlook? Danh sách thư đã đồng bộ sẽ bị xóa.', 'Are you sure you want to sign out of Outlook? The synced mail list will be deleted.', 'Outlookからサインアウトしますか？同期済みのメール一覧は削除されます。'))) return;
     try {
       await apiService.disconnectOutlook();
       await loadConnection();
@@ -398,7 +399,7 @@ const EmailPage = () => {
       setOutlookStatus(null);
     } catch (e) {
       console.error(e);
-      setOutlookStatus({ type: 'error', message: e.message || 'Đăng xuất thất bại' });
+      setOutlookStatus({ type: 'error', message: e.message || uiText('Đăng xuất thất bại', 'Sign-out failed', 'サインアウトに失敗しました') });
     }
   };
 
@@ -649,11 +650,11 @@ const EmailPage = () => {
     const added = [];
     for (const file of files) {
       if (file.size > MAX_FILE_SIZE) {
-        setComposeError(`File "${file.name}" vượt quá ${MAX_FILE_SIZE / 1024 / 1024}MB.`);
+        setComposeError(uiText(`File "${file.name}" vượt quá ${MAX_FILE_SIZE / 1024 / 1024}MB.`, `File "${file.name}" exceeds ${MAX_FILE_SIZE / 1024 / 1024}MB.`, `ファイル「${file.name}」は${MAX_FILE_SIZE / 1024 / 1024}MBを超えています。`));
         continue;
       }
       if (total + file.size > MAX_TOTAL_ATTACHMENTS) {
-        setComposeError('Tổng dung lượng đính kèm vượt quá 15MB.');
+        setComposeError(uiText('Tổng dung lượng đính kèm vượt quá 15MB.', 'Total attachment size exceeds 15MB.', '添付ファイルの合計サイズが15MBを超えています。'));
         break;
       }
       added.push(file);
@@ -694,7 +695,7 @@ const EmailPage = () => {
   const handleSendEmail = async () => {
     const toList = parseRecipientsInput(composeTo);
     if (toList.length === 0) {
-      setComposeError('Vui lòng nhập ít nhất một địa chỉ người nhận (Đến).');
+      setComposeError(uiText('Vui lòng nhập ít nhất một địa chỉ người nhận (Đến).', 'Please enter at least one recipient address (To).', '宛先（To）を1件以上入力してください。'));
       return;
     }
     setComposeError(null);
@@ -739,8 +740,8 @@ const EmailPage = () => {
       setComposeNeedReconnect(!!isAccessDenied);
       setComposeError(
         isAccessDenied
-          ? 'Tài khoản chưa có quyền gửi thư. Vui lòng bấm "Kết nối lại Outlook" bên dưới để đăng nhập lại Microsoft và cấp quyền gửi thư.'
-          : msg || 'Gửi thư thất bại.'
+          ? uiText('Tài khoản chưa có quyền gửi thư. Vui lòng bấm "Kết nối lại Outlook" bên dưới để đăng nhập lại Microsoft và cấp quyền gửi thư.', 'This account does not have permission to send mail. Please click "Reconnect Outlook" below to sign in to Microsoft again and grant send permission.', 'このアカウントにはメール送信権限がありません。下の「Outlookを再接続」をクリックしてMicrosoftに再ログインし、送信権限を付与してください。')
+          : msg || uiText('Gửi thư thất bại.', 'Failed to send the email.', 'メールの送信に失敗しました。')
       );
     } finally {
       setSending(false);
@@ -751,7 +752,7 @@ const EmailPage = () => {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4">
         <div className="w-10 h-10 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-500 text-sm">Đang tải...</p>
+        <p className="text-gray-500 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</p>
       </div>
     );
   }
@@ -853,7 +854,7 @@ const EmailPage = () => {
     const date = new Date(d);
     const today = new Date();
     const isToday = date.toDateString() === today.toDateString();
-    if (isToday) return `Hôm nay, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    if (isToday) return uiText(`Hôm nay, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, `Today, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, `今日 ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
     return date.toLocaleDateString() + ', ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
@@ -877,7 +878,7 @@ const EmailPage = () => {
               style={{ backgroundColor: '#dc2626' }}
             >
               <Mail className="w-4 h-4" />
-              Soạn thư
+              {uiText('Soạn thư', 'Compose', '新規作成')}
             </button>
           </div>
           <nav className="flex flex-col gap-0.5 px-2 mt-4">
@@ -889,7 +890,7 @@ const EmailPage = () => {
               }`}
             >
               <Inbox className="w-4 h-4 flex-shrink-0" />
-              <span className="flex-1 min-w-0 truncate">Hộp thư đến</span>
+              <span className="flex-1 min-w-0 truncate">{uiText('Hộp thư đến', 'Inbox', '受信トレイ')}</span>
               {unreadCount > 0 && (
                 <span className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-semibold flex items-center justify-center">
                   {unreadCount}
@@ -904,7 +905,7 @@ const EmailPage = () => {
               }`}
             >
               <Send className="w-4 h-4 flex-shrink-0" />
-              <span className="flex-1 min-w-0 truncate">Đã gửi</span>
+              <span className="flex-1 min-w-0 truncate">{uiText('Đã gửi', 'Sent', '送信済み')}</span>
             </button>
           </nav>
           <div className="mt-4 px-3">
@@ -959,7 +960,7 @@ const EmailPage = () => {
               >
                 {connection?.lastSyncAt && (
                   <p className="px-3 py-1.5 text-xs text-gray-500 border-b border-gray-100">
-                    Lần cuối: {formatDate(connection.lastSyncAt)}
+                    {uiText('Lần cuối:', 'Last:', '最終:')} {formatDate(connection.lastSyncAt)}
                   </p>
                 )}
                 <button
@@ -967,14 +968,14 @@ const EmailPage = () => {
                   onClick={() => { setSettingsMenuOpen(false); const u = apiService.getOutlookConnectUrl(); if (u) window.location.href = u; }}
                   className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                 >
-                  <Mail className="w-4 h-4" /> Kết nối lại
+                  <Mail className="w-4 h-4" /> {uiText('Kết nối lại', 'Reconnect', '再接続')}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setSettingsMenuOpen(false); handleDisconnectOutlook(); }}
                   className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                 >
-                  <LogOut className="w-4 h-4" /> Đăng xuất
+                  <LogOut className="w-4 h-4" /> {uiText('Đăng xuất', 'Sign out', 'ログアウト')}
                 </button>
               </div>,
               document.body
@@ -987,16 +988,16 @@ const EmailPage = () => {
         <div className="w-[360px] flex-shrink-0 border-r border-gray-200 flex flex-col bg-white">
           <div className="flex-shrink-0 px-4 py-3 border-b border-gray-200">
             <h2 className="text-base font-semibold text-gray-900">
-              {currentFolder === 'inbox' ? 'Hộp thư đến' : 'Đã gửi'}
+              {currentFolder === 'inbox' ? uiText('Hộp thư đến', 'Inbox', '受信トレイ') : uiText('Đã gửi', 'Sent', '送信済み')}
             </h2>
             <div className="flex items-center gap-2 mt-2">
-              <input type="checkbox" className="rounded border-gray-300" aria-label="Chọn tất cả" />
+              <input type="checkbox" className="rounded border-gray-300" aria-label={uiText('Chọn tất cả', 'Select all', 'すべて選択')} />
               <button
                 type="button"
                 onClick={handleSync}
                 disabled={syncing}
                 className="p-1.5 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-50"
-                title="Đồng bộ"
+                title={uiText('Đồng bộ', 'Sync', '同期')}
               >
                 <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
               </button>
@@ -1016,7 +1017,7 @@ const EmailPage = () => {
             {loadingEmails ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                <p className="text-gray-500 text-sm">Đang tải...</p>
+                <p className="text-gray-500 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</p>
               </div>
             ) : filteredEmails.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center px-6 py-12 gap-4 min-h-[200px]">
@@ -1024,9 +1025,9 @@ const EmailPage = () => {
                   <Inbox className="w-7 h-7 text-gray-400" />
                 </div>
                 <p className="text-gray-700 text-sm font-medium">
-                  {currentFolder === 'inbox' ? 'Hộp thư đến chưa được đồng bộ' : 'Chưa có thư đã gửi'}
+                  {currentFolder === 'inbox' ? uiText('Hộp thư đến chưa được đồng bộ', 'Inbox has not been synced', '受信トレイは同期されていません') : uiText('Chưa có thư đã gửi', 'No sent mail yet', '送信済みメールはありません')}
                 </p>
-                <p className="text-gray-500 text-xs mt-1">Bấm nút đồng bộ để tải thư từ Outlook.</p>
+                <p className="text-gray-500 text-xs mt-1">{uiText('Bấm nút đồng bộ để tải thư từ Outlook.', 'Click the sync button to load mail from Outlook.', '同期ボタンを押してOutlookからメールを読み込みます。')}</p>
                 <button
                   type="button"
                   onClick={handleSync}
@@ -1035,17 +1036,17 @@ const EmailPage = () => {
                   style={{ backgroundColor: '#dc2626' }}
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-                  {syncing ? 'Đang đồng bộ...' : 'Đồng bộ ngay'}
+                  {syncing ? uiText('Đang đồng bộ...', 'Syncing...', '同期中...') : uiText('Đồng bộ ngay', 'Sync now', '今すぐ同期')}
                 </button>
               </div>
             ) : (
               <div className="divide-y divide-gray-100">
                 {[
-                  { key: 'today', label: 'Hôm nay', list: grouped.today },
-                  { key: 'yesterday', label: 'Hôm qua', list: grouped.yesterday },
-                  { key: 'thisWeek', label: 'Tuần này', list: grouped.thisWeek },
-                  { key: 'lastWeek', label: 'Tuần trước', list: grouped.lastWeek },
-                  { key: 'older', label: 'Cũ hơn', list: grouped.older }
+                  { key: 'today', label: uiText('Hôm nay', 'Today', '今日'), list: grouped.today },
+                  { key: 'yesterday', label: uiText('Hôm qua', 'Yesterday', '昨日'), list: grouped.yesterday },
+                  { key: 'thisWeek', label: uiText('Tuần này', 'This week', '今週'), list: grouped.thisWeek },
+                  { key: 'lastWeek', label: uiText('Tuần trước', 'Last week', '先週'), list: grouped.lastWeek },
+                  { key: 'older', label: uiText('Cũ hơn', 'Older', 'それ以前'), list: grouped.older }
                 ].map(
                   (section) =>
                     section.list.length > 0 && (
@@ -1071,7 +1072,7 @@ const EmailPage = () => {
                                 <span className="text-xs text-gray-400 flex-shrink-0">{formatListTime(email.receivedDateTime)}</span>
                               </div>
                               <p className={`text-sm truncate mt-0.5 ${email.isRead ? 'text-gray-600' : 'text-gray-800 font-medium'}`}>
-                                {email.subject || '(Không tiêu đề)'}
+                                {email.subject || uiText('(Không tiêu đề)', '(No subject)', '（件名なし）')}
                               </p>
                             </div>
                             {email.hasAttachments && <Paperclip className="w-3.5 h-3.5 text-gray-400 flex-shrink-0 mt-1" />}
@@ -1092,14 +1093,14 @@ const EmailPage = () => {
               <div className="w-16 h-16 rounded-xl bg-gray-200 flex items-center justify-center">
                 <Mail className="w-8 h-8 text-gray-400" />
               </div>
-              <p className="text-sm">Chọn một thư để xem</p>
+              <p className="text-sm">{uiText('Chọn một thư để xem', 'Select an email to view', '表示するメールを選択してください')}</p>
             </div>
           ) : (
             <>
               <header className="flex-shrink-0 border-b border-gray-200 bg-white px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-lg font-semibold text-gray-900 flex-1 min-w-0 truncate">
-                    {selectedEmail.subject || '(Không tiêu đề)'}
+                    {selectedEmail.subject || uiText('(Không tiêu đề)', '(No subject)', '（件名なし）')}
                   </h2>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
@@ -1107,7 +1108,7 @@ const EmailPage = () => {
                       onClick={() => prevNext.prev && handleSelectEmail(prevNext.prev)}
                       disabled={!prevNext.prev}
                       className="p-2 rounded hover:bg-gray-100 text-gray-600 disabled:opacity-30"
-                      aria-label="Thư trước"
+                      aria-label={uiText('Thư trước', 'Previous email', '前のメール')}
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
@@ -1116,7 +1117,7 @@ const EmailPage = () => {
                       onClick={() => prevNext.next && handleSelectEmail(prevNext.next)}
                       disabled={!prevNext.next}
                       className="p-2 rounded hover:bg-gray-100 text-gray-600 disabled:opacity-30"
-                      aria-label="Thư sau"
+                      aria-label={uiText('Thư sau', 'Next email', '次のメール')}
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>
@@ -1142,7 +1143,7 @@ const EmailPage = () => {
                 {loadingDetail ? (
                   <div className="flex items-center gap-2 text-gray-500 text-sm">
                     <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-                    Đang tải nội dung...
+                    {uiText('Đang tải nội dung...', 'Loading content...', '内容を読み込み中...')}
                   </div>
                 ) : selectedEmail.body ? (
                   <div
@@ -1151,7 +1152,7 @@ const EmailPage = () => {
                   />
                 ) : (
                   <p className="text-gray-500 text-sm bg-white rounded-lg border border-gray-200 p-5">
-                    {selectedEmail.bodyPreview || 'Không có nội dung.'}
+                    {selectedEmail.bodyPreview || uiText('Không có nội dung.', 'No content.', '内容がありません。')}
                   </p>
                 )}
                 {selectedEmail.attachments && selectedEmail.attachments.length > 0 && (
@@ -1174,7 +1175,7 @@ const EmailPage = () => {
                     onClick={openReply}
                     className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
                   >
-                    Trả lời
+                    {uiText('Trả lời', 'Reply', '返信')}
                   </button>
                   <span className="text-gray-300">|</span>
                   <button
@@ -1182,7 +1183,7 @@ const EmailPage = () => {
                     onClick={openForward}
                     className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
                   >
-                    Chuyển tiếp
+                    {uiText('Chuyển tiếp', 'Forward', '転送')}
                   </button>
                 </div>
               </div>
@@ -1202,7 +1203,7 @@ const EmailPage = () => {
               className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-100 hover:bg-red-200 text-red-800 transition-colors"
             >
               <Mail className="w-3.5 h-3.5" />
-              Kết nối lại
+              {uiText('Kết nối lại', 'Reconnect', '再接続')}
             </button>
           )}
         </div>
@@ -1226,13 +1227,13 @@ const EmailPage = () => {
                   className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  Đổi loại
+                  {uiText('Đổi loại', 'Change type', '種類を変更')}
                 </button>
               ) : (
                 <span />
               )}
               <h3 className="text-lg font-semibold text-gray-900">
-                {composeStep === 'cards' ? 'Soạn thư' : composeTab === 'free' ? 'Gửi tự do' : composeTab === 'ctv' ? 'Cộng tác viên' : 'Doanh nghiệp'}
+                {composeStep === 'cards' ? uiText('Soạn thư', 'Compose', 'メール作成') : composeTab === 'free' ? uiText('Gửi tự do', 'Free send', '自由送信') : composeTab === 'ctv' ? uiText('Cộng tác viên', 'Collaborator', '協力者') : uiText('Doanh nghiệp', 'Business', '企業')}
               </h3>
               <button
                 type="button"
@@ -1247,7 +1248,7 @@ const EmailPage = () => {
             {composeStep === 'cards' ? (
               /* Bước 1: 3 note nhỏ xinh để chọn loại */
               <div className="p-6">
-                <p className="text-sm text-gray-500 text-center mb-6">Chọn loại thư bạn muốn gửi</p>
+                <p className="text-sm text-gray-500 text-center mb-6">{uiText('Chọn loại thư bạn muốn gửi', 'Choose the type of email you want to send', '送信するメールの種類を選択してください')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <button
                     type="button"
@@ -1257,8 +1258,8 @@ const EmailPage = () => {
                     <span className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center mb-3 group-hover:bg-amber-200 transition-colors">
                       <PenLine className="w-6 h-6 text-amber-700" />
                     </span>
-                    <span className="font-semibold text-gray-900">Gửi tự do</span>
-                    <span className="text-xs text-gray-500 mt-1 text-center">Nhập địa chỉ tùy ý, soạn và gửi</span>
+                    <span className="font-semibold text-gray-900">{uiText('Gửi tự do', 'Free send', '自由送信')}</span>
+                    <span className="text-xs text-gray-500 mt-1 text-center">{uiText('Nhập địa chỉ tùy ý, soạn và gửi', 'Enter any address, compose and send', '任意のアドレスを入力して作成・送信')}</span>
                   </button>
                   <button
                     type="button"
@@ -1268,8 +1269,8 @@ const EmailPage = () => {
                     <span className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-3 group-hover:bg-blue-200 transition-colors">
                       <Users className="w-6 h-6 text-blue-700" />
                     </span>
-                    <span className="font-semibold text-gray-900">Cộng tác viên</span>
-                    <span className="text-xs text-gray-500 mt-1 text-center">Chọn CTV, gửi mail hàng loạt</span>
+                    <span className="font-semibold text-gray-900">{uiText('Cộng tác viên', 'Collaborators', '協力者')}</span>
+                    <span className="text-xs text-gray-500 mt-1 text-center">{uiText('Chọn CTV, gửi mail hàng loạt', 'Select collaborators, send bulk mail', '協力者を選択して一斉送信')}</span>
                   </button>
                   <button
                     type="button"
@@ -1279,8 +1280,8 @@ const EmailPage = () => {
                     <span className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center mb-3 group-hover:bg-emerald-200 transition-colors">
                       <Building2 className="w-6 h-6 text-emerald-700" />
                     </span>
-                    <span className="font-semibold text-gray-900">Doanh nghiệp</span>
-                    <span className="text-xs text-gray-500 mt-1 text-center">Chọn doanh nghiệp, gửi mail</span>
+                    <span className="font-semibold text-gray-900">{uiText('Doanh nghiệp', 'Businesses', '企業')}</span>
+                    <span className="text-xs text-gray-500 mt-1 text-center">{uiText('Chọn doanh nghiệp, gửi mail', 'Select businesses, send mail', '企業を選択してメール送信')}</span>
                   </button>
                 </div>
               </div>
@@ -1291,16 +1292,16 @@ const EmailPage = () => {
                 <aside className="w-72 flex-shrink-0 border-r border-gray-200 flex flex-col bg-gray-50/50">
                   <div className="px-3 py-2.5 border-b border-gray-200 bg-white">
                     <h4 className="text-sm font-semibold text-gray-800">
-                      {composeTab === 'free' ? 'Các địa chỉ đã gửi' : composeTab === 'ctv' ? 'Danh sách email CTV' : 'Danh sách email doanh nghiệp'}
+                      {composeTab === 'free' ? uiText('Các địa chỉ đã gửi', 'Sent addresses', '送信済みアドレス') : composeTab === 'ctv' ? uiText('Danh sách email CTV', 'CTV email list', 'CTVメール一覧') : uiText('Danh sách email doanh nghiệp', 'Business email list', '企業メール一覧')}
                     </h4>
                   </div>
                   <div className="flex-1 overflow-y-auto p-2">
                     {composeTab === 'free' && (
                       <>
                         {loadingComposeSent ? (
-                          <div className="py-6 text-center text-gray-500 text-sm">Đang tải...</div>
+                          <div className="py-6 text-center text-gray-500 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</div>
                         ) : getUniqueSentAddresses(composeSentEmails).length === 0 ? (
-                          <div className="py-6 text-center text-gray-500 text-xs">Chưa có địa chỉ nào đã gửi</div>
+                          <div className="py-6 text-center text-gray-500 text-xs">{uiText('Chưa có địa chỉ nào đã gửi', 'No sent addresses yet', '送信済みのアドレスはまだありません')}</div>
                         ) : (
                           <ul className="space-y-1">
                             {getUniqueSentAddresses(composeSentEmails).map((addr) => (
@@ -1311,7 +1312,7 @@ const EmailPage = () => {
                                 onClick={() => addEmailToComposeTo(addr)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addEmailToComposeTo(addr); } }}
                                 className="text-left p-2 rounded-lg hover:bg-white border border-transparent hover:border-gray-200 transition-colors cursor-pointer text-sm text-gray-700 truncate"
-                                title="Bấm để thêm vào Đến"
+                                title={uiText('Bấm để thêm vào Đến', 'Click to add to To', 'クリックして宛先に追加')}
                               >
                                 {addr}
                               </li>
@@ -1323,9 +1324,9 @@ const EmailPage = () => {
                     {composeTab === 'ctv' && (
                       <>
                         {loadingCollaborators ? (
-                          <div className="py-6 text-center text-gray-500 text-sm">Đang tải...</div>
+                          <div className="py-6 text-center text-gray-500 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</div>
                         ) : collaboratorsList.length === 0 ? (
-                          <div className="py-6 text-center text-gray-500 text-xs">Không có CTV nào có email</div>
+                          <div className="py-6 text-center text-gray-500 text-xs">{uiText('Không có CTV nào có email', 'No collaborators with an email', 'メールアドレスを持つ協力者がいません')}</div>
                         ) : (
                           <ul className="space-y-1">
                             {collaboratorsList.map((c) => (
@@ -1336,7 +1337,7 @@ const EmailPage = () => {
                                 onClick={() => addEmailToComposeTo(c.name ? `${c.name} <${c.email}>` : c.email)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addEmailToComposeTo(c.name ? `${c.name} <${c.email}>` : c.email); } }}
                                 className="text-left p-2 rounded-lg hover:bg-white border border-transparent hover:border-gray-200 transition-colors cursor-pointer"
-                                title="Bấm để thêm vào Đến"
+                                title={uiText('Bấm để thêm vào Đến', 'Click to add to To', 'クリックして宛先に追加')}
                               >
                                 <p className="text-sm font-medium text-gray-900 truncate">{c.name || '—'}</p>
                                 <p className="text-xs text-gray-500 truncate">{c.email}</p>
@@ -1349,9 +1350,9 @@ const EmailPage = () => {
                     {composeTab === 'company' && (
                       <>
                         {loadingCompanies ? (
-                          <div className="py-6 text-center text-gray-500 text-sm">Đang tải...</div>
+                          <div className="py-6 text-center text-gray-500 text-sm">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</div>
                         ) : companiesList.length === 0 ? (
-                          <div className="py-6 text-center text-gray-500 text-xs">Không có doanh nghiệp nào có email</div>
+                          <div className="py-6 text-center text-gray-500 text-xs">{uiText('Không có doanh nghiệp nào có email', 'No businesses with an email', 'メールアドレスを持つ企業がありません')}</div>
                         ) : (
                           <ul className="space-y-1">
                             {companiesList.map((c) => (
@@ -1362,7 +1363,7 @@ const EmailPage = () => {
                                 onClick={() => addEmailToComposeTo(c.name ? `${c.name} <${c.email}>` : c.email)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addEmailToComposeTo(c.name ? `${c.name} <${c.email}>` : c.email); } }}
                                 className="text-left p-2 rounded-lg hover:bg-white border border-transparent hover:border-gray-200 transition-colors cursor-pointer"
-                                title="Bấm để thêm vào Đến"
+                                title={uiText('Bấm để thêm vào Đến', 'Click to add to To', 'クリックして宛先に追加')}
                               >
                                 <p className="text-sm font-medium text-gray-900 truncate">{c.name || '—'}</p>
                                 <p className="text-xs text-gray-500 truncate">{c.email || '—'}</p>
@@ -1393,7 +1394,7 @@ const EmailPage = () => {
                         className="mt-2 inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
                       >
                         <Mail className="w-4 h-4" />
-                        Kết nối lại Outlook
+                        {uiText('Kết nối lại Outlook', 'Reconnect Outlook', 'Outlookを再接続')}
                       </button>
                     )}
                   </div>
@@ -1401,13 +1402,13 @@ const EmailPage = () => {
               )}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Đến <span className="text-red-500">*</span>
+                  {uiText('Đến', 'To', '宛先')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={composeTo}
                   onChange={(e) => setComposeTo(e.target.value)}
-                  placeholder="email@example.com hoặc nhiều địa chỉ cách nhau bởi dấu phẩy"
+                  placeholder={uiText('email@example.com hoặc nhiều địa chỉ cách nhau bởi dấu phẩy', 'email@example.com or multiple addresses separated by commas', 'email@example.com または複数のアドレスをカンマ区切りで入力')}
                   className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-gray-400"
                 />
               </div>
@@ -1417,27 +1418,27 @@ const EmailPage = () => {
                   type="text"
                   value={composeCc}
                   onChange={(e) => setComposeCc(e.target.value)}
-                  placeholder="email@example.com (tùy chọn, cách nhau bởi dấu phẩy)"
+                  placeholder={uiText('email@example.com (tùy chọn, cách nhau bởi dấu phẩy)', 'email@example.com (optional, separated by commas)', 'email@example.com（任意、カンマ区切り）')}
                   className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-gray-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Tiêu đề</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{uiText('Tiêu đề', 'Subject', '件名')}</label>
                 <input
                   type="text"
                   value={composeSubject}
                   onChange={(e) => setComposeSubject(e.target.value)}
-                  placeholder="Tiêu đề thư"
+                  placeholder={uiText('Tiêu đề thư', 'Email subject', 'メールの件名')}
                   className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-gray-400"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Nội dung</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{uiText('Nội dung', 'Content', '本文')}</label>
                 {/* Toolbar định dạng: option đang áp dụng tại con trỏ sẽ có nền đậm */}
                 <div className="flex flex-wrap items-center gap-1 p-1.5 border border-gray-300 border-b-0 rounded-t-lg bg-gray-50">
                   <button
                     type="button"
-                    title="In đậm"
+                    title={uiText('In đậm', 'Bold', '太字')}
                     onMouseDown={(e) => { e.preventDefault(); composeEditorRef.current?.focus(); document.execCommand('bold'); setTimeout(updateComposeToolbarActive, 0); }}
                     className={`p-2 rounded hover:bg-gray-200 text-gray-700 ${composeToolbarActive.bold ? 'bg-blue-200 text-blue-800 font-semibold' : ''}`}
                   >
@@ -1445,7 +1446,7 @@ const EmailPage = () => {
                   </button>
                   <button
                     type="button"
-                    title="In nghiêng"
+                    title={uiText('In nghiêng', 'Italic', '斜体')}
                     onMouseDown={(e) => { e.preventDefault(); composeEditorRef.current?.focus(); document.execCommand('italic'); setTimeout(updateComposeToolbarActive, 0); }}
                     className={`p-2 rounded hover:bg-gray-200 text-gray-700 ${composeToolbarActive.italic ? 'bg-blue-200 text-blue-800 font-semibold' : ''}`}
                   >
@@ -1453,7 +1454,7 @@ const EmailPage = () => {
                   </button>
                   <button
                     type="button"
-                    title="Gạch chân"
+                    title={uiText('Gạch chân', 'Underline', '下線')}
                     onMouseDown={(e) => { e.preventDefault(); composeEditorRef.current?.focus(); document.execCommand('underline'); setTimeout(updateComposeToolbarActive, 0); }}
                     className={`p-2 rounded hover:bg-gray-200 text-gray-700 ${composeToolbarActive.underline ? 'bg-blue-200 text-blue-800 font-semibold' : ''}`}
                   >
@@ -1462,7 +1463,7 @@ const EmailPage = () => {
                   <span className="w-px h-5 bg-gray-300 mx-0.5" />
                   <button
                     type="button"
-                    title="Bôi vàng"
+                    title={uiText('Bôi vàng', 'Highlight', 'ハイライト')}
                     onMouseDown={(e) => { e.preventDefault(); composeEditorRef.current?.focus(); document.execCommand('backColor', false, '#fef08a'); setTimeout(updateComposeToolbarActive, 0); }}
                     className="p-2 rounded hover:bg-gray-200 text-gray-700"
                   >
@@ -1470,7 +1471,7 @@ const EmailPage = () => {
                   </button>
                   <span className="w-px h-5 bg-gray-300 mx-0.5" />
                   <span className="text-xs text-gray-500 mr-0.5 flex items-center gap-0.5">
-                    <Palette className="w-3.5 h-3.5" /> Màu:
+                    <Palette className="w-3.5 h-3.5" /> {uiText('Màu:', 'Color:', '色:')}
                   </span>
                   {COMPOSE_COLORS.map((c) => (
                     <button
@@ -1482,7 +1483,7 @@ const EmailPage = () => {
                       style={{ backgroundColor: c.hex }}
                     />
                   ))}
-                  <label className="relative w-7 h-7 rounded border-2 border-gray-300 overflow-hidden cursor-pointer hover:border-gray-400 shrink-0 flex items-center justify-center bg-white" title="Màu khác">
+                  <label className="relative w-7 h-7 rounded border-2 border-gray-300 overflow-hidden cursor-pointer hover:border-gray-400 shrink-0 flex items-center justify-center bg-white" title={uiText('Màu khác', 'Other color', 'その他の色')}>
                     <input
                       type="color"
                       className="w-full h-full opacity-0 cursor-pointer min-w-[28px] min-h-[28px]"
@@ -1491,7 +1492,7 @@ const EmailPage = () => {
                   </label>
                   <span className="w-px h-5 bg-gray-300 mx-0.5" />
                   <select
-                    title="Cỡ chữ"
+                    title={uiText('Cỡ chữ', 'Font size', '文字サイズ')}
                     className={`text-sm border rounded px-2 py-1.5 ${composeToolbarActive.fontSize ? 'bg-blue-100 border-blue-300 text-blue-800 font-medium' : 'border-gray-300 bg-white text-gray-700'}`}
                     value={composeToolbarActive.fontSize}
                     onChange={(e) => {
@@ -1499,19 +1500,19 @@ const EmailPage = () => {
                       if (v) { composeEditorRef.current?.focus(); document.execCommand('fontSize', false, v); setTimeout(updateComposeToolbarActive, 0); }
                     }}
                   >
-                    <option value="">Cỡ chữ</option>
-                    <option value="1">Nhỏ</option>
-                    <option value="2">Vừa</option>
-                    <option value="3">Bình thường</option>
-                    <option value="4">Lớn</option>
-                    <option value="5">Rất lớn</option>
+                    <option value="">{uiText('Cỡ chữ', 'Font size', '文字サイズ')}</option>
+                    <option value="1">{uiText('Nhỏ', 'Small', '小')}</option>
+                    <option value="2">{uiText('Vừa', 'Medium', '中')}</option>
+                    <option value="3">{uiText('Bình thường', 'Normal', '標準')}</option>
+                    <option value="4">{uiText('Lớn', 'Large', '大')}</option>
+                    <option value="5">{uiText('Rất lớn', 'Extra large', '特大')}</option>
                   </select>
                 </div>
                 <div
                   ref={composeEditorRef}
                   contentEditable
                   className="min-h-[200px] px-3.5 py-2.5 border border-gray-300 rounded-b-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 prose prose-sm max-w-none"
-                  data-placeholder="Nội dung thư..."
+                  data-placeholder={uiText('Nội dung thư...', 'Message content...', 'メール本文...')}
                   onInput={syncComposeBodyFromEditor}
                   onBlur={syncComposeBodyFromEditor}
                   onKeyUp={updateComposeToolbarActive}
@@ -1520,7 +1521,7 @@ const EmailPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Đính kèm</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{uiText('Đính kèm', 'Attachments', '添付ファイル')}</label>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={composeFileInputRef}
@@ -1535,9 +1536,9 @@ const EmailPage = () => {
                     className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 hover:bg-gray-200 transition-colors"
                   >
                     <Paperclip className="w-4 h-4" />
-                    Chọn file
+                    {uiText('Chọn file', 'Choose files', 'ファイルを選択')}
                   </button>
-                  <span className="text-xs text-gray-500">Tối đa 4MB/file, 15MB tổng</span>
+                  <span className="text-xs text-gray-500">{uiText('Tối đa 4MB/file, 15MB tổng', 'Max 4MB per file, 15MB total', '1ファイル最大4MB、合計15MB')}</span>
                 </div>
                 {composeAttachments.length > 0 && (
                   <ul className="mt-2 space-y-1">
@@ -1555,7 +1556,7 @@ const EmailPage = () => {
                           type="button"
                           onClick={() => removeComposeAttachment(index)}
                           className="p-1 rounded hover:bg-red-100 text-red-600 flex-shrink-0"
-                          title="Xóa đính kèm"
+                          title={uiText('Xóa đính kèm', 'Remove attachment', '添付を削除')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1573,7 +1574,7 @@ const EmailPage = () => {
                 disabled={sending}
                 className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50 transition-colors"
               >
-                Hủy
+                {uiText('Hủy', 'Cancel', 'キャンセル')}
               </button>
               <button
                 type="button"
@@ -1584,12 +1585,12 @@ const EmailPage = () => {
                 {sending ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    Đang gửi...
+                    {uiText('Đang gửi...', 'Sending...', '送信中...')}
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    Gửi
+                    {uiText('Gửi', 'Send', '送信')}
                   </>
                 )}
               </button>

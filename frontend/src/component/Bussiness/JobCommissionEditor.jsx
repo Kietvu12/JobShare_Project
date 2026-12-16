@@ -10,11 +10,12 @@ import {
   formatFixedAmountWithCurrency,
   getJobCurrencyShortLabel,
 } from '../../utils/jobSalaryCurrency';
+import { uiText } from '../../utils/uiText.js';
 
 const FEE_MODE_SELECT_OPTIONS = [
-  { value: SIMPLE_FEE_MODES.PERCENT_ANNUAL, label: '% thu nhập năm' },
-  { value: SIMPLE_FEE_MODES.FIXED, label: 'Số tiền cố định' },
-  { value: SIMPLE_FEE_MODES.MONTHLY_SALARY, label: 'Tháng lương' },
+  { value: SIMPLE_FEE_MODES.PERCENT_ANNUAL, get label() { return uiText('% thu nhập năm', '% of annual income', '年収の%'); } },
+  { value: SIMPLE_FEE_MODES.FIXED, get label() { return uiText('Số tiền cố định', 'Fixed amount', '固定金額'); } },
+  { value: SIMPLE_FEE_MODES.MONTHLY_SALARY, get label() { return uiText('Tháng lương', 'Months of salary', '月給の月数'); } },
 ];
 
 const inputClass =
@@ -84,22 +85,22 @@ export default function JobCommissionEditor({
   const valuePlaceholder = feeMode === SIMPLE_FEE_MODES.PERCENT_ANNUAL
     ? 'VD: 30'
     : feeMode === SIMPLE_FEE_MODES.MONTHLY_SALARY
-      ? 'VD: 1 hoặc 1.5'
+      ? uiText('VD: 1 hoặc 1.5', 'E.g. 1 or 1.5', '例: 1 または 1.5')
       : 'VD: 500000';
 
   const valueHint = feeMode === SIMPLE_FEE_MODES.PERCENT_ANNUAL && amount
-    ? `${amount}% thu nhập năm`
+    ? uiText(`${amount}% thu nhập năm`, `${amount}% of annual income`, `年収の${amount}%`)
     : feeMode === SIMPLE_FEE_MODES.FIXED && amount
       ? formatFixedAmountWithCurrency(amount, salaryCurrency)
       : feeMode === SIMPLE_FEE_MODES.MONTHLY_SALARY && amount
-        ? `≈ ${amount} tháng lương`
+        ? uiText(`≈ ${amount} tháng lương`, `≈ ${amount} months' salary`, `≈ 月給${amount}か月分`)
         : null;
 
   return (
     <div className={`w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 ${compact ? 'p-2.5 sm:p-3 space-y-2' : 'p-3 sm:p-4 space-y-3'}`}>
       <div className="min-w-0">
         <div className={compact ? 'text-[11px] font-bold text-slate-800 sm:text-xs' : 'biz-ui-section text-slate-800'}>
-          Phí giới thiệu nhân sự
+          {uiText('Phí giới thiệu nhân sự', 'Staffing referral fee', '人材紹介手数料')}
         </div>
         <p className={compact ? 'mt-0.5 text-[10px] leading-snug text-slate-500 sm:text-[11px]' : 'biz-ui-caption mt-0.5 leading-snug text-slate-500'}>
           {DIRECT_REFERRAL_LABEL}
@@ -109,7 +110,7 @@ export default function JobCommissionEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 w-full min-w-0">
         <div className="min-w-0">
           <label className={compact ? 'mb-1 block text-[10px] font-semibold text-slate-700 sm:text-[11px]' : 'biz-ui-body mb-1.5 block font-semibold text-slate-700'}>
-            Giá trị phí <span className="text-red-500">*</span>
+            {uiText('Giá trị phí', 'Fee value', '手数料の値')} <span className="text-red-500">*</span>
           </label>
           <input
             type={feeMode === SIMPLE_FEE_MODES.MONTHLY_SALARY ? 'text' : 'number'}
@@ -129,7 +130,7 @@ export default function JobCommissionEditor({
           />
           {feeMode === SIMPLE_FEE_MODES.FIXED ? (
             <p className={compact ? 'mt-1 text-[9px] text-slate-400 sm:text-[10px]' : 'biz-ui-caption mt-1 text-slate-400'}>
-              Đơn vị: {getJobCurrencyShortLabel(salaryCurrency)} (theo JD)
+              {uiText('Đơn vị:', 'Unit:', '単位:')} {getJobCurrencyShortLabel(salaryCurrency)} (theo JD)
             </p>
           ) : null}
           {valueHint ? (
@@ -139,7 +140,7 @@ export default function JobCommissionEditor({
 
         <div className="min-w-0">
           <label className={compact ? 'mb-1 block text-[10px] font-semibold text-slate-700 sm:text-[11px]' : 'biz-ui-body mb-1.5 block font-semibold text-slate-700'}>
-            Kiểu phí <span className="text-red-500">*</span>
+            {uiText('Kiểu phí', 'Fee type', '手数料タイプ')} <span className="text-red-500">*</span>
           </label>
           <select
             value={feeMode}
@@ -155,7 +156,7 @@ export default function JobCommissionEditor({
 
       {!jobValues.some(isPersistableJobValue) && (
         <p className={compact ? 'text-[9px] text-amber-600 sm:text-[10px]' : 'biz-ui-caption text-amber-600'}>
-          Nhập mức phí để tiếp tục.
+          {uiText('Nhập mức phí để tiếp tục.', 'Enter the fee amount to continue.', '続行するには手数料を入力してください。')}
         </p>
       )}
     </div>
@@ -163,17 +164,17 @@ export default function JobCommissionEditor({
 }
 
 export function validateCommissionForMarketplace(jobCommissionType, jobValues) {
-  if (!jobCommissionType) return 'Chọn cách tính phí giới thiệu nhân sự';
+  if (!jobCommissionType) return uiText('Chọn cách tính phí giới thiệu nhân sự', 'Select how the referral fee is calculated', '人材紹介手数料の計算方法を選択してください');
   const persistable = (jobValues || []).filter(isPersistableJobValue);
-  if (!persistable.length) return 'Nhập mức phí giới thiệu nhân sự';
+  if (!persistable.length) return uiText('Nhập mức phí giới thiệu nhân sự', 'Enter the referral fee amount', '人材紹介手数料の金額を入力してください');
   for (const jv of persistable) {
     if (jv.value != null && String(jv.value).trim() !== '') {
       const isMonthly = Number(jv.typeId) === 7 && Number(jv.valueId) === 34;
       if (isMonthly) continue;
       const n = parseFloat(String(jv.value).replace(',', '.'));
-      if (Number.isFinite(n) && n < 0) return 'Mức phí phải ≥ 0';
+      if (Number.isFinite(n) && n < 0) return uiText('Mức phí phải ≥ 0', 'Fee must be ≥ 0', '手数料は0以上である必要があります');
       if (jobCommissionType === 'percent' && Number.isFinite(n) && n > 100) {
-        return 'Phần trăm không được vượt quá 100%';
+        return uiText('Phần trăm không được vượt quá 100%', 'Percentage cannot exceed 100%', 'パーセンテージは100%を超えられません');
       }
     }
   }

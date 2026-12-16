@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, useLocation } from 'react-router-dom';
 import { Eye, X } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { uiText } from '../../../utils/uiText';
 import { useCandidateAuth } from '../../../context/CandidateAuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import AddCandidateForm from '../../../component/Shared/AddCandidateForm';
@@ -291,8 +292,8 @@ export default function CandidateProfilePage() {
         if (!htmlRes.ok) {
           notify.error(
             htmlRes.status === 401 || htmlRes.status === 403
-              ? 'Phiên đăng nhập hết hạn hoặc không có quyền xem trước.'
-              : `Xem trước thất bại (HTTP ${htmlRes.status}).`
+              ? uiText('Phiên đăng nhập hết hạn hoặc không có quyền xem trước.', 'Session expired or no permission to preview.', 'セッションが切れたか、プレビューする権限がありません。')
+              : uiText(`Xem trước thất bại (HTTP ${htmlRes.status}).`, `Preview failed (HTTP ${htmlRes.status}).`, `プレビューに失敗しました (HTTP ${htmlRes.status})。`)
           );
           closeTemplatePreviewModal();
           return;
@@ -300,11 +301,11 @@ export default function CandidateProfilePage() {
         setTemplatePreviewHtml(htmlRes.html || '');
         notify.warning(
           pdfRes.message ||
-            'Không tạo được PDF (cần Chrome/Chromium trên server). Đang hiển thị bản HTML.'
+            uiText('Không tạo được PDF (cần Chrome/Chromium trên server). Đang hiển thị bản HTML.', 'Unable to generate the PDF (Chrome/Chromium is required on the server). Showing the HTML version.', 'PDFを生成できません（サーバーにChrome/Chromiumが必要です）。HTML版を表示しています。')
         );
       } catch (e) {
         console.error(e);
-        notify.error('Có lỗi khi tạo bản xem trước CV.');
+        notify.error(uiText('Có lỗi khi tạo bản xem trước CV.', 'An error occurred while generating the CV preview.', 'CVプレビューの生成中にエラーが発生しました。'));
         closeTemplatePreviewModal();
       } finally {
         setTemplatePreviewLoading(false);

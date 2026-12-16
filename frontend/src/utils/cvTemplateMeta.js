@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /** @typedef {'common' | 'cv_it' | 'cv_technical'} CvTemplateId */
 
 export const CV_TEMPLATE_IDS = ['common', 'cv_it', 'cv_technical'];
@@ -36,7 +37,7 @@ export function isCvTemplateId(value) {
   return CV_TEMPLATE_IDS.includes(value);
 }
 
-export function getCvTemplateLabel(templateId, language = 'vi') {
+export function getCvTemplateLabel(templateId, language = getCurrentUiLocale()) {
   const opt = CV_TEMPLATE_OPTIONS.find((o) => o.id === templateId);
   if (!opt) return templateId || '';
   if (language === 'en') return opt.labelEn;
@@ -44,7 +45,7 @@ export function getCvTemplateLabel(templateId, language = 'vi') {
   return opt.labelVi;
 }
 
-export function getCvTabLabel(templateId, part, language = 'vi') {
+export function getCvTabLabel(templateId, part, language = getCurrentUiLocale()) {
   const base = getCvTemplateLabel(templateId, language);
   const suffix =
     part === 'shokumu'
@@ -120,7 +121,7 @@ export const SHOKUMU_EMPTY_WARNING_EN =
 export const SHOKUMU_EMPTY_WARNING_JA =
   '内容が一時的に空です。「プロフィールアップロード」タブで職務経歴書を追加し、AI解析で完成させてください。';
 
-export function getShokumuEmptyWarning(language = 'vi') {
+export function getShokumuEmptyWarning(language = getCurrentUiLocale()) {
   if (language === 'en') return SHOKUMU_EMPTY_WARNING_EN;
   if (language === 'ja') return SHOKUMU_EMPTY_WARNING_JA;
   return SHOKUMU_EMPTY_WARNING_VI;

@@ -69,6 +69,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 // Dữ liệu quốc gia và tỉnh/thành phố
 const countryProvincesData = {
@@ -94,7 +95,6 @@ const countryProvincesData = {
   'Other': [] // Cho phép nhập tùy chỉnh
 };
 
-const JD_TRANSLATE_API_URL = 'https://ws-jobshare.com/api_ai/v2/parser/jd/translate';
 const TAB_LANG_META = {
   vi: { suffix: '', code: 'vi' },
   en: { suffix: 'En', code: 'en' },
@@ -617,19 +617,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     return `${baseField}${suffix}`;
   }, []);
 
-  const translateJdViaApi = useCallback(async (payload) => {
-    const response = await fetch(JD_TRANSLATE_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-    }
-    return data;
-  }, []);
+  const translateJdViaApi = useCallback(async (payload) => apiService.translateJd(payload), []);
 
   const buildJdTranslationPayload = useCallback(() => {
     const fd = formDataRef.current || {};
@@ -747,7 +735,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       jp: translated?.jp || translated?.ja || {},
     };
     if (!Object.keys(src.vi).length && !Object.keys(src.en).length && !Object.keys(src.jp).length) {
-      throw new Error('Phản hồi dịch không hợp lệ');
+      throw new Error(uiText('Phản hồi dịch không hợp lệ', 'Invalid translation response', '翻訳レスポンスが無効です'));
     }
 
     const text = (obj, keys) => String(pick(obj, keys) || '').trim();
@@ -1077,7 +1065,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       applyTranslatedJd(translated, languageTab);
     } catch (error) {
       console.error('Translate JD inputs error:', error);
-      alert(error?.message || 'Không dịch được dữ liệu.');
+      alert(error?.message || uiText('Không dịch được dữ liệu.', 'Could not translate the data.', 'データを翻訳できませんでした。'));
     } finally {
       setTranslatingInputs(false);
     }
@@ -1659,7 +1647,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       console.error('Error loading job data:', error);
       setExistingJdOriginalFilename(null);
       setJdFileJp(null);
-      alert('Lỗi khi tải thông tin công việc');
+      alert(uiText('Lỗi khi tải thông tin công việc', 'Failed to load job information', '求人情報の読み込みに失敗しました'));
     } finally {
       setLoading(false);
     }
@@ -1747,11 +1735,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         setShowAddTypeModal(false);
         await loadTypes();
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi tạo Type');
+        alert(response.message || uiText('Có lỗi xảy ra khi tạo Type', 'An error occurred while creating the Type', 'Typeの作成中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error creating type:', error);
-      alert(error.message || 'Có lỗi xảy ra khi tạo Type');
+      alert(error.message || uiText('Có lỗi xảy ra khi tạo Type', 'An error occurred while creating the Type', 'Typeの作成中にエラーが発生しました'));
     }
   };
 
@@ -1778,11 +1766,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         setShowEditTypeModal(false);
         await loadTypes();
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi cập nhật Type');
+        alert(response.message || uiText('Có lỗi xảy ra khi cập nhật Type', 'An error occurred while updating the Type', 'Typeの更新中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error updating type:', error);
-      alert(error.message || 'Có lỗi xảy ra khi cập nhật Type');
+      alert(error.message || uiText('Có lỗi xảy ra khi cập nhật Type', 'An error occurred while updating the Type', 'Typeの更新中にエラーが発生しました'));
     }
   };
 
@@ -1804,11 +1792,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         });
         await loadTypes();
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi xóa Type');
+        alert(response.message || uiText('Có lỗi xảy ra khi xóa Type', 'An error occurred while deleting the Type', 'Typeの削除中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error deleting type:', error);
-      alert(error.message || 'Có lỗi xảy ra khi xóa Type');
+      alert(error.message || uiText('Có lỗi xảy ra khi xóa Type', 'An error occurred while deleting the Type', 'Typeの削除中にエラーが発生しました'));
     }
   };
 
@@ -1816,7 +1804,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     if (!typeId) return;
     const type = types.find((tp) => Number(tp.id) === Number(typeId));
     if (!type) {
-      alert('Không tìm thấy Type.');
+      alert(uiText('Không tìm thấy Type.', 'Type not found.', 'Typeが見つかりません。'));
       return;
     }
     setEditingType(type);
@@ -1829,12 +1817,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
 
   const openEditValueFromCommissionRow = (jv) => {
     if (!jv.typeId || !jv.valueId) {
-      alert('Vui lòng chọn Type và Value trước khi sửa.');
+      alert(uiText('Vui lòng chọn Type và Value trước khi sửa.', 'Please select a Type and Value before editing.', '編集する前にTypeとValueを選択してください。'));
       return;
     }
     const val = (valuesByType[jv.typeId] || []).find((v) => Number(v.id) === Number(jv.valueId));
     if (!val) {
-      alert('Không tìm thấy Value. Chọn lại Type để tải danh sách.');
+      alert(uiText('Không tìm thấy Value. Chọn lại Type để tải danh sách.', 'Value not found. Select the Type again to reload the list.', 'Valueが見つかりません。Typeを選択し直してリストを再読み込みしてください。'));
       return;
     }
     setEditingValue({ ...val, id: val.id, typeId: jv.typeId });
@@ -1858,15 +1846,15 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     // Validate comparison operator if enabled
     if (useComparisonOperator) {
       if (!comparisonOperator) {
-        alert('Vui lòng chọn toán tử so sánh');
+        alert(uiText('Vui lòng chọn toán tử so sánh', 'Please select a comparison operator', '比較演算子を選択してください'));
         return;
       }
       if (!comparisonValue || !comparisonValue.trim()) {
-        alert('Vui lòng nhập giá trị so sánh');
+        alert(uiText('Vui lòng nhập giá trị so sánh', 'Please enter the comparison value', '比較値を入力してください'));
         return;
       }
       if (comparisonOperator === 'between' && (!comparisonValueEnd || !comparisonValueEnd.trim())) {
-        alert('Vui lòng nhập giá trị kết thúc cho "between"');
+        alert(uiText('Vui lòng nhập giá trị kết thúc cho "between"', 'Please enter the end value for "between"', '「between」の終了値を入力してください'));
         return;
       }
     }
@@ -1895,11 +1883,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         setComparisonValueEnd('');
         setShowEditValueModal(false);
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi cập nhật Value');
+        alert(response.message || uiText('Có lỗi xảy ra khi cập nhật Value', 'An error occurred while updating the Value', 'Valueの更新中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error updating value:', error);
-      alert(error.message || 'Có lỗi xảy ra khi cập nhật Value');
+      alert(error.message || uiText('Có lỗi xảy ra khi cập nhật Value', 'An error occurred while updating the Value', 'Valueの更新中にエラーが発生しました'));
     }
   };
 
@@ -1923,11 +1911,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         });
         await loadValuesForType(tid, true);
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi xóa Value');
+        alert(response.message || uiText('Có lỗi xảy ra khi xóa Value', 'An error occurred while deleting the Value', 'Valueの削除中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error deleting value:', error);
-      alert(error.message || 'Có lỗi xảy ra khi xóa Value');
+      alert(error.message || uiText('Có lỗi xảy ra khi xóa Value', 'An error occurred while deleting the Value', 'Valueの削除中にエラーが発生しました'));
     }
   };
 
@@ -1991,11 +1979,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
             setComparisonValueEnd('');
             setShowAddValueModal(false);
           } else {
-            alert(response.message || 'Có lỗi xảy ra khi tạo Value');
+            alert(response.message || uiText('Có lỗi xảy ra khi tạo Value', 'An error occurred while creating the Value', 'Valueの作成中にエラーが発生しました'));
           }
         } catch (error) {
           console.error('Error creating value:', error);
-          alert(error.message || 'Có lỗi xảy ra khi tạo Value');
+          alert(error.message || uiText('Có lỗi xảy ra khi tạo Value', 'An error occurred while creating the Value', 'Valueの作成中にエラーが発生しました'));
         }
       } else {
         const valueNames = newValueNames
@@ -2025,10 +2013,10 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
             if (response.success) {
               createdValues.push(response.data.value);
             } else {
-              errors.push(`${valuename}: ${response.message || 'Lỗi không xác định'}`);
+              errors.push(`${valuename}: ${response.message || uiText('Lỗi không xác định', 'Unknown error', '不明なエラー')}`);
             }
           } catch (error) {
-            errors.push(`${valuename}: ${error.message || 'Lỗi không xác định'}`);
+            errors.push(`${valuename}: ${error.message || uiText('Lỗi không xác định', 'Unknown error', '不明なエラー')}`);
           }
         }
 
@@ -2044,7 +2032,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         }
         
         if (errors.length > 0) {
-          alert(`Có lỗi khi tạo một số Value:\n${errors.join('\n')}`);
+          alert(uiText(`Có lỗi khi tạo một số Value:\n${errors.join('\n')}`, `An error occurred while creating some Values:\n${errors.join('\n')}`, `一部のValueの作成中にエラーが発生しました:\n${errors.join('\n')}`));
         }
 
         if (createdValues.length > 0) {
@@ -2057,7 +2045,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       }
     } catch (error) {
       console.error('Error creating values:', error);
-      alert(error.message || 'Có lỗi xảy ra khi tạo Value');
+      alert(error.message || uiText('Có lỗi xảy ra khi tạo Value', 'An error occurred while creating the Value', 'Valueの作成中にエラーが発生しました'));
     }
   };
 
@@ -2222,7 +2210,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         ac.signal.aborted ||
         (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError');
       if (!aborted) {
-        setParseJdError(err?.message || 'Parse JD thất bại');
+        setParseJdError(err?.message || uiText('Parse JD thất bại', 'Failed to parse JD', 'JDの解析に失敗しました'));
       } else {
         setParseJdError('');
       }
@@ -2284,41 +2272,41 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     const newErrors = {};
 
     if (jobId && (!formData.jobCode || !String(formData.jobCode).trim())) {
-      newErrors.jobCode = t.jobCodeRequired || 'Mã việc làm là bắt buộc';
+      newErrors.jobCode = t.jobCodeRequired || uiText('Mã việc làm là bắt buộc', 'Job code is required', '求人コードは必須です');
     }
 
     if (!formData.title || !String(formData.title).trim()) {
-      newErrors.title = t.jobTitleRequired || 'Tiêu đề công việc là bắt buộc';
+      newErrors.title = t.jobTitleRequired || uiText('Tiêu đề công việc là bắt buộc', 'Job title is required', '求人タイトルは必須です');
     }
     if (!formData.titleEn || !String(formData.titleEn).trim()) {
-      newErrors.titleEn = t.jobTitleRequiredEn || 'Tiêu đề việc làm (EN) là bắt buộc';
+      newErrors.titleEn = t.jobTitleRequiredEn || uiText('Tiêu đề việc làm (EN) là bắt buộc', 'Job title (EN) is required', '求人タイトル（EN）は必須です');
     }
     if (!formData.titleJp || !String(formData.titleJp).trim()) {
-      newErrors.titleJp = t.jobTitleRequiredJp || 'Tiêu đề việc làm (JP) là bắt buộc';
+      newErrors.titleJp = t.jobTitleRequiredJp || uiText('Tiêu đề việc làm (JP) là bắt buộc', 'Job title (JP) is required', '求人タイトル（JP）は必須です');
     }
 
     if (!formData.slug || !String(formData.slug).trim()) {
-      newErrors.slug = t.slugRequired || 'Slug là bắt buộc';
+      newErrors.slug = t.slugRequired || uiText('Slug là bắt buộc', 'Slug is required', 'スラッグは必須です');
     }
 
     if (!formData.categoryId) {
-      newErrors.categoryId = t.jobCategoryRequired || 'Danh mục là bắt buộc';
+      newErrors.categoryId = t.jobCategoryRequired || uiText('Danh mục là bắt buộc', 'Category is required', 'カテゴリは必須です');
     }
 
     // Job Values: nếu typeId = 2 thì phải chọn valueId
     const invalidJobValues = jobValues.filter(jv => jv.typeId === 2 && !jv.valueId);
     if (invalidJobValues.length > 0) {
-      newErrors.jobValues = 'Vui lòng chọn Value cho các Type có ID = 2';
+      newErrors.jobValues = uiText('Vui lòng chọn Value cho các Type có ID = 2', 'Please select a Value for Types with ID = 2', 'ID = 2のTypeにはValueを選択してください');
     }
     for (const jv of jobValues) {
       if (jv.value && !(Number(jv.typeId) === 7 && Number(jv.valueId) === 34)) {
         const valueNum = parseFloat(jv.value);
         if (isNaN(valueNum) || valueNum < 0) {
-          newErrors.jobValues = 'Giá trị trong Job Values phải là số dương';
+          newErrors.jobValues = uiText('Giá trị trong Job Values phải là số dương', 'Values in Job Values must be positive numbers', 'Job Valuesの値は正の数である必要があります');
           break;
         }
         if (formData.jobCommissionType === 'percent' && valueNum > 100) {
-          newErrors.jobValues = 'Phần trăm không được vượt quá 100%';
+          newErrors.jobValues = uiText('Phần trăm không được vượt quá 100%', 'Percentage must not exceed 100%', 'パーセントは100%を超えられません');
           break;
         }
       }
@@ -2544,7 +2532,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     const payload = buildPreviewJdPayload();
     const pdfRes = await apiService.previewAdminJobJdPdf(payload);
     if (!pdfRes.ok || !pdfRes.blob) {
-      alert(pdfRes.message || 'Không tạo được JD PDF.');
+      alert(pdfRes.message || uiText('Không tạo được JD PDF.', 'Could not create the JD PDF.', 'JDのPDFを作成できませんでした。'));
       return false;
     }
 
@@ -2564,7 +2552,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       return ok;
     } catch (e) {
       console.error('Preview JD PDF error:', e);
-      alert(e?.message || 'Không tạo được JD PDF.');
+      alert(e?.message || uiText('Không tạo được JD PDF.', 'Could not create the JD PDF.', 'JDのPDFを作成できませんでした。'));
       setShowJdPreviewModal(false);
       return false;
     } finally {
@@ -2587,7 +2575,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         if (!ok || !blob) return;
       } catch (e) {
         console.error('Download JD PDF error:', e);
-        alert(e?.message || 'Không tạo được JD PDF.');
+        alert(e?.message || uiText('Không tạo được JD PDF.', 'Could not create the JD PDF.', 'JDのPDFを作成できませんでした。'));
         return;
       } finally {
         setJdPdfLoading(false);
@@ -2917,21 +2905,21 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
             .catch((err) => console.warn(`[VectorSync] Job ${savedJobId} sync failed:`, err));
         }
         if (hasJdOriginalUpload) setJdFileJp(null);
-        alert(jobId ? 'Job đã được cập nhật thành công!' : 'Job đã được lưu thành công!');
+        alert(jobId ? uiText('Job đã được cập nhật thành công!', 'Job updated successfully!', '求人を更新しました！') : uiText('Job đã được lưu thành công!', 'Job saved successfully!', '求人を保存しました！'));
         navigate(jobId ? jobDetailPath(jobId) : jobsListPath);
       } else {
-        alert(response.message || (jobId ? 'Có lỗi xảy ra khi cập nhật job' : 'Có lỗi xảy ra khi tạo job'));
+        alert(response.message || (jobId ? uiText('Có lỗi xảy ra khi cập nhật job', 'An error occurred while updating the job', '求人の更新中にエラーが発生しました') : uiText('Có lỗi xảy ra khi tạo job', 'An error occurred while creating the job', '求人の作成中にエラーが発生しました')));
       }
     } catch (error) {
       console.error(`Error ${jobId ? 'updating' : 'creating'} job:`, error);
-      alert(error.message || (jobId ? 'Có lỗi xảy ra khi cập nhật job' : 'Có lỗi xảy ra khi tạo job'));
+      alert(error.message || (jobId ? uiText('Có lỗi xảy ra khi cập nhật job', 'An error occurred while updating the job', '求人の更新中にエラーが発生しました') : uiText('Có lỗi xảy ra khi tạo job', 'An error occurred while creating the job', '求人の作成中にエラーが発生しました')));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm(t.jobCancelConfirm || 'Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(t.jobCancelConfirm || uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしてもよろしいですか？未保存のデータは失われます。'))) {
       navigate(jobId ? jobDetailPath(jobId) : jobsListPath);
     }
   };
@@ -2965,7 +2953,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               style={{ color: '#374151' }}
               onClick={() => parseJdAbortRef.current?.abort()}
             >
-              {t.parseJdCancel ?? 'Hủy'}
+              {t.parseJdCancel ?? uiText('Hủy', 'Cancel', 'キャンセル')}
             </button>
           </div>,
           document.body
@@ -2981,12 +2969,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-900">Thông báo</h3>
+              <h3 className="text-sm font-semibold text-gray-900">{uiText('Thông báo', 'Notice', 'お知らせ')}</h3>
               <button
                 type="button"
                 onClick={() => setValidationPopup('')}
                 className="rounded-lg p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100"
-                aria-label="Đóng"
+                aria-label={uiText('Đóng', 'Close', '閉じる')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3081,7 +3069,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
             >
               <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               {loading
-                ? (jobId ? 'Đang cập nhật...' : 'Đang lưu...')
+                ? (jobId ? uiText('Đang cập nhật...', 'Updating...', '更新中...') : uiText('Đang lưu...', 'Saving...', '保存中...'))
                 : (jobId
                   ? (isBusinessPortal ? 'Cập nhật JD' : (t.adminEditJobSaveButton || 'Cập nhật công việc'))
                   : (isBusinessPortal ? 'Lưu JD' : (t.adminAddJobSaveButton || 'Lưu công việc')))}
@@ -3089,10 +3077,10 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
           </div>
         </div>
         {isNarrow && (
-          <div className="flex gap-1 pt-1 border-t border-gray-100" role="tablist" aria-label="Chế độ xem">
+          <div className="flex gap-1 pt-1 border-t border-gray-100" role="tablist" aria-label={uiText('Chế độ xem', 'View mode', '表示モード')}>
             {[
-              { id: 'form', label: 'Nhập liệu' },
-              { id: 'preview', label: 'Xem trước JD' },
+              { id: 'form', label: uiText('Nhập liệu', 'Input', '入力') },
+              { id: 'preview', label: uiText('Xem trước JD', 'JD preview', 'JDプレビュー') },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -3357,7 +3345,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     ) : (
                       <>
                         <span className="truncate" title={existingJdOriginalFilename}>
-                          {(t.jobImportJdExistingFileLabel || 'File JD gốc đang lưu: {name}')
+                          {(t.jobImportJdExistingFileLabel || uiText('File JD gốc đang lưu: {name}', 'Original JD file on record: {name}', '保存済みの元JDファイル: {name}'))
                             .replace('{name}', existingJdOriginalFilename)}
                         </span>
                         <button
@@ -3367,11 +3355,11 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                             try {
                               await apiService.downloadJobFile(jobId, 'jdOriginalFile', 'admin');
                             } catch (e) {
-                              alert(e?.message || 'Lỗi khi tải file');
+                              alert(e?.message || uiText('Lỗi khi tải file', 'Error loading file', 'ファイルの読み込みエラー'));
                             }
                           }}
                         >
-                          {t.jobImportJdDownloadExisting || 'Tải xuống'}
+                          {t.jobImportJdDownloadExisting || uiText('Tải xuống', 'Download', 'ダウンロード')}
                         </button>
                       </>
                     )}
@@ -3381,7 +3369,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       type="button"
                       onClick={() => setJdFileJp(null)}
                       className="text-red-500 hover:text-red-700 shrink-0"
-                      title={t.jobImportJdClearSelected || 'Bỏ file vừa chọn'}
+                      title={t.jobImportJdClearSelected || uiText('Bỏ file vừa chọn', 'Remove the selected file', '選択したファイルを解除')}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -3476,7 +3464,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   <label className={fieldLabelClass} style={{ color: '#111827' }}>
                     {(t.jobCode || 'Mã công việc')}
                     {jobId ? <span style={{ color: '#ef4444' }}> *</span> : (
-                      <span className="text-[10px] font-normal text-gray-500 ml-1">({t.jobCodeAutoHint ?? 'tự tạo khi thêm mới'})</span>
+                      <span className="text-[10px] font-normal text-gray-500 ml-1">({t.jobCodeAutoHint ?? uiText('tự tạo khi thêm mới', 'auto-generated on creation', '新規追加時に自動生成')})</span>
                     )}
                   </label>
                   <input
@@ -3484,7 +3472,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     name="jobCode"
                     value={formData.jobCode}
                     onChange={handleInputChange}
-                    placeholder={jobId ? 'VD: JOB-001' : (t.jobCodeAutoPlaceholder ?? 'Mã được tạo tự động')}
+                    placeholder={jobId ? 'VD: JOB-001' : (t.jobCodeAutoPlaceholder ?? uiText('Mã được tạo tự động', 'Code is generated automatically', 'コードは自動生成されます'))}
                     required={!!jobId}
                     className={fieldInputClass}
                     style={{
@@ -3536,7 +3524,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {/* 4. Lĩnh vực (Chọn 1 option) - danh sách giống block Lĩnh vực kinh doanh */}
               <div>
                 <label className={fieldLabelClass} style={{ color: '#111827' }}>
-                  Lĩnh vực <span style={{ color: '#ef4444' }}>*</span>
+                  {uiText('Lĩnh vực', 'Field', '分野')} <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <select
                   name="businessSectorKey"
@@ -3579,7 +3567,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {/* 5. Loại công việc – chọn bằng popup, hỗ trợ chọn loại cha/con */}
               <div>
                 <label className={fieldLabelClass} style={{ color: '#111827' }}>
-                  {t.jobTypeLabel || 'Loại công việc'} <span style={{ color: '#ef4444' }}>*</span>
+                  {t.jobTypeLabel || uiText('Loại công việc', 'Job type', '職種')} <span style={{ color: '#ef4444' }}>*</span>
                   <span className="text-gray-500 font-normal ml-1">({t.pleaseSelect || 'Chọn 1 option'})</span>
                 </label>
                 <button
@@ -3663,8 +3651,8 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                                 };
                                 return map[formData.residenceStatuses[0]] || formData.residenceStatuses[0];
                               })())
-                            : `${formData.residenceStatuses.length} mục đã chọn`
-                          : (t.selectLabel || 'Chọn')}
+                            : uiText(`${formData.residenceStatuses.length} mục đã chọn`, `${formData.residenceStatuses.length} selected`, `${formData.residenceStatuses.length}件選択済み`)
+                          : (t.selectLabel || uiText('Chọn', 'Select', '選択'))}
                       </span>
                       <span className="ml-2 text-gray-400">▾</span>
                     </button>
@@ -3782,7 +3770,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {/* 7. Số lượng tuyển dụng — dropdown, lưu vào workingLocations[0].numberOfHires */}
               <div>
                 <label className={fieldLabelClass} style={{ color: '#111827' }}>
-                  {t.numberOfRecruitsLabel || 'Số lượng tuyển dụng'}
+                  {t.numberOfRecruitsLabel || uiText('Số lượng tuyển dụng', 'Number of hires', '採用人数')}
                 </label>
                 <select
                   value={formData.numberOfHires || getWorkingLocationsNumberOfHires(workingLocations)}
@@ -3801,7 +3789,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                 >
-                  <option value="">{t.addJobSelect || 'Chọn'}</option>
+                  <option value="">{t.addJobSelect || uiText('Chọn', 'Select', '選択')}</option>
                   {(() => {
                     const cur = getWorkingLocationsNumberOfHires(workingLocations);
                     const extra =
@@ -3824,7 +3812,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {/* 8. Điểm nổi bật (Chọn option như file JD template) */}
               <div>
                 <label className={fieldLabelClass} style={{ color: '#111827' }}>
-                  {t.jobHighlightsLabel || 'Điểm nổi bật của công việc'} <span className="text-gray-500 font-normal">({t.jobHighlightsHint || 'Chọn option...'})</span>
+                  {t.jobHighlightsLabel || uiText('Điểm nổi bật của công việc', 'Job highlights', '求人のハイライト')} <span className="text-gray-500 font-normal">({t.jobHighlightsHint || uiText('Chọn option...', 'Select options...', 'オプションを選択...')})</span>
                 </label>
                 <div className="flex flex-wrap gap-1">
                   {JOB_HIGHLIGHT_OPTIONS.map((opt) => {
@@ -3860,7 +3848,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 <label className={fieldLabelClass} style={{ color: '#111827' }}>
                   {t.slugLabel || 'Slug'} <span style={{ color: '#ef4444' }}>*</span>
                   <span className="text-[10px] ml-2" style={{ color: '#6b7280' }}>
-                    {t.slugAutoFromTitleHint || '(Tự động tạo từ tiêu đề)'}
+                    {t.slugAutoFromTitleHint || uiText('(Tự động tạo từ tiêu đề)', '(Auto-generated from title)', '（タイトルから自動生成）')}
                   </span>
                 </label>
                 <input
@@ -3893,7 +3881,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
           <div className={sectionCardClass} style={{ borderColor: '#e5e7eb' }}>
             <h2 className={sectionTitleClass} style={{ color: '#111827', borderColor: '#e5e7eb' }}>
               <Users className="w-4 h-4 text-blue-600" />
-              Chi tiết tuyển dụng
+              {uiText('Chi tiết tuyển dụng', 'Recruitment details', '採用詳細')}
             </h2>
             <div className="space-y-4">
           {/* 9. Mô tả công việc */}
@@ -3902,7 +3890,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {t.jobDescriptionLabel || 'Mô tả công việc'} <span className="text-gray-500 font-normal">(Điền text)</span>
             </label>
             {languageTab === 'vi' && (
-              <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder="Mô tả chi tiết về công việc..." rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
+              <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder={uiText('Mô tả chi tiết về công việc...', 'Detailed job description...', '仕事内容の詳細...')} rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
             )}
             {languageTab === 'en' && (
               <textarea name="descriptionEn" value={formData.descriptionEn} onChange={handleInputChange} placeholder="Job description in English" rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
@@ -3915,14 +3903,14 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
           {/* 11. Điều kiện bắt buộc + 12. Điều kiện ưu tiên — cùng state requirements */}
           <div>
             <label className="block text-xs font-semibold text-gray-900 mb-2">
-              {t.jobRequiredConditionsLabel || 'Điều kiện ứng tuyển bắt buộc'}
+              {t.jobRequiredConditionsLabel || uiText('Điều kiện ứng tuyển bắt buộc', 'Required application conditions', '必須応募条件')}
             </label>
             {/* Chọn nhanh điều kiện (bố cục dọc, đồng bộ nhãn với form JD) — chọn option là tự thêm vào danh sách */}
             <div className="mb-3 p-3 rounded-lg border border-gray-200 bg-gray-50/50 space-y-3">
-              <span className="text-[10px] font-medium text-gray-700 block mb-2">Điều kiện có sẵn (chọn để thêm):</span>
+              <span className="text-[10px] font-medium text-gray-700 block mb-2">{uiText('Điều kiện có sẵn (chọn để thêm):', 'Available conditions (select to add):', '利用可能な条件（選択して追加）:')}</span>
               <div className="space-y-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-gray-700">Trình độ tiếng Nhật</label>
+                  <label className="text-xs font-medium text-gray-700">{uiText('Trình độ tiếng Nhật', 'Japanese level', '日本語レベル')}</label>
                   <select
                     value={presetJapanese}
                     onChange={(e) => {
@@ -3936,14 +3924,14 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     }}
                     className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="">— Chọn —</option>
+                    <option value="">{uiText('— Chọn —', '— Select —', '— 選択 —')}</option>
                     {JAPANESE_LEVEL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{languageTab === 'vi' ? opt.vi : languageTab === 'en' ? opt.en : opt.jp}</option>
                     ))}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-gray-700">Số năm kinh nghiệm theo vị trí</label>
+                  <label className="text-xs font-medium text-gray-700">{uiText('Số năm kinh nghiệm theo vị trí', 'Years of experience by position', '職種別の経験年数')}</label>
                   <select
                     value={presetExperience}
                     onChange={(e) => {
@@ -3957,14 +3945,14 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     }}
                     className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="">— Chọn —</option>
+                    <option value="">{uiText('— Chọn —', '— Select —', '— 選択 —')}</option>
                     {EXPERIENCE_YEARS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{languageTab === 'vi' ? opt.vi : languageTab === 'en' ? opt.en : opt.jp}</option>
                     ))}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-gray-700">Bằng lái xe</label>
+                  <label className="text-xs font-medium text-gray-700">{uiText('Bằng lái xe', 'Driver\'s license', '運転免許')}</label>
                   <select
                     value={presetDriver}
                     onChange={(e) => {
@@ -3978,7 +3966,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     }}
                     className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="">— Chọn —</option>
+                    <option value="">{uiText('— Chọn —', '— Select —', '— 選択 —')}</option>
                     {DRIVER_LICENSE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>{languageTab === 'vi' ? opt.vi : languageTab === 'en' ? opt.en : opt.jp}</option>
                     ))}
@@ -3987,7 +3975,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               </div>
             </div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] text-gray-500">Loại: technique, experience, language, certification</span>
+              <span className="text-[10px] text-gray-500">{uiText('Loại: technique, experience, language, certification', 'Type: technique, experience, language, certification', '種別: technique, experience, language, certification')}</span>
               <button
                 type="button"
                 onClick={() => setRequirements([
@@ -4029,10 +4017,10 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               })}
             </div>
             <label className="block text-xs font-semibold text-gray-900 mb-2 mt-3">
-              {t.jobPreferredConditionsLabel || 'Điều kiện ưu tiên'}
+              {t.jobPreferredConditionsLabel || uiText('Điều kiện ưu tiên', 'Preferred conditions', '歓迎条件')}
             </label>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-gray-500">Loại: education / skill / other</span>
+              <span className="text-[10px] text-gray-500">{uiText('Loại: education / skill / other', 'Type: education / skill / other', '種別: education / skill / other')}</span>
               <button type="button" onClick={() => setRequirements([...requirements, { content: '', contentEn: '', contentJp: '', type: 'education', status: 'preferred' }])} className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1">
                 <Plus className="w-3 h-3" /> {t.jobRequirementAdd || 'Thêm điều kiện ưu tiên'}
               </button>
@@ -4162,7 +4150,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     <div className="flex gap-2">
                       {languageTab === 'vi' && (
                         <textarea
-                          placeholder={t.jobSalaryDetailPlaceholder || 'Chi tiết mức lương...'}
+                          placeholder={t.jobSalaryDetailPlaceholder || uiText('Chi tiết mức lương...', 'Salary details...', '給与の詳細...')}
                           value={srd.content}
                           onChange={(e) => {
                             const newDetails = [...salaryRangeDetails];
@@ -4226,7 +4214,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       name="bonus"
                       value={formData.bonus}
                       onChange={handleInputChange}
-                      placeholder="VD: 2 lần/năm, tối đa 198万円"
+                      placeholder={uiText('VD: 2 lần/năm, tối đa 198万円', 'E.g.: twice a year, up to 198万円', '例: 年2回、最大198万円')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     />
                   )}
@@ -4261,7 +4249,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       name="salaryReview"
                       value={formData.salaryReview}
                       onChange={handleInputChange}
-                      placeholder="VD: Hàng năm"
+                      placeholder={uiText('VD: Hàng năm', 'E.g.: Annually', '例: 年1回')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     />
                   )}
@@ -4787,7 +4775,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                             <div className="flex gap-1 flex-1">
                         <input
                                 type="text"
-                          placeholder={t.locationPlaceholder || 'Địa điểm'}
+                          placeholder={t.locationPlaceholder || uiText('Địa điểm', 'Location', '場所')}
                                 value={wl.location || ''}
                                 onChange={(e) => {
                                   setWorkingLocations((prev) =>
@@ -4802,7 +4790,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                               />
                         <input
                                 type="text"
-                          placeholder={t.countryPlaceholder || 'Quốc gia'}
+                          placeholder={t.countryPlaceholder || uiText('Quốc gia', 'Country', '国')}
                                 value={wl.country || ''}
                                 onChange={(e) => {
                                   setWorkingLocations((prev) =>
@@ -4838,7 +4826,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                               }
                             }}
                             className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors flex-shrink-0"
-                            title="Xóa"
+                            title={uiText('Xóa', 'Delete', '削除')}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -4942,7 +4930,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                 >
-                  <option value="">{t.selectLabel || 'Chọn'}</option>
+                  <option value="">{t.selectLabel || uiText('Chọn', 'Select', '選択')}</option>
                   {[1, 2, 3, 4].map((v) => (
                     <option key={v} value={String(v)}>
                       {getRecruitmentLocationLabel(v, recruitmentLocationLangFromFormTab(languageTab))}
@@ -5003,7 +4991,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       name="socialInsurance"
                       value={formData.socialInsurance}
                       onChange={handleInputChange}
-                      placeholder="VD: Có"
+                      placeholder={uiText('VD: Có', 'E.g.: Yes', '例: あり')}
                       rows={3}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-y min-h-[60px]"
                     />
@@ -5039,7 +5027,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       name="transportation"
                       value={formData.transportation}
                       onChange={handleInputChange}
-                      placeholder="VD: Có, tối đa 15,000円/tháng"
+                      placeholder={uiText('VD: Có, tối đa 15,000円/tháng', 'E.g.: Yes, up to 15,000円/month', '例: あり、月額最大15,000円')}
                       rows={3}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-y min-h-[60px]"
                     />
@@ -5137,7 +5125,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       type="button"
                       onClick={() => setJobBenefitRows(jobBenefitRows.filter((_, i) => i !== index))}
                       className="p-1.5 text-red-500 hover:text-red-700 shrink-0"
-                      aria-label="Xóa dòng phúc lợi"
+                      aria-label={uiText('Xóa dòng phúc lợi', 'Delete benefit row', '福利厚生の行を削除')}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -5231,7 +5219,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     <div className="flex gap-2">
                       {languageTab === 'vi' && (
                         <textarea
-                          placeholder={t.jobWorkingHourDetailsPlaceholder || 'Chi tiết giờ làm việc...'}
+                          placeholder={t.jobWorkingHourDetailsPlaceholder || uiText('Chi tiết giờ làm việc...', 'Working hours details...', '勤務時間の詳細...')}
                           value={whd.content}
                           onChange={(e) => {
                             const newDetails = [...workingHourDetails];
@@ -5296,7 +5284,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       name="breakTime"
                       value={formData.breakTime}
                       onChange={handleInputChange}
-                      placeholder="VD: 60 phút"
+                      placeholder={uiText('VD: 60 phút', 'E.g.: 60 minutes', '例: 60分')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     />
                   )}
@@ -5386,7 +5374,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="">{t.selectLabel || 'Chọn'}</option>
+                    <option value="">{t.selectLabel || uiText('Chọn', 'Select', '選択')}</option>
                     <option value="none">
                       {language === 'ja' ? '残業なし' : language === 'en' ? 'No overtime' : 'Không làm thêm giờ'}
                     </option>
@@ -5425,7 +5413,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     <div className="flex gap-2">
                       {languageTab === 'vi' && (
                         <textarea
-                          placeholder={t.jobOvertimeAllowanceDetailPlaceholder || 'Chi tiết về làm thêm...'}
+                          placeholder={t.jobOvertimeAllowanceDetailPlaceholder || uiText('Chi tiết về làm thêm...', 'Overtime details...', '残業の詳細...')}
                           value={oad.content}
                           onChange={(e) => {
                             const newDetails = [...overtimeAllowanceDetails];
@@ -5482,7 +5470,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 {/* Holidays */}
                 <div>
                   <label className="block text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                    {t.jobHolidaysLabel || 'Ngày nghỉ'}
+                    {t.jobHolidaysLabel || uiText('Ngày nghỉ', 'Holidays', '休日')}
                   </label>
                   <select
                     value={getHolidaysPresetSelectValue(languageTab, formData)}
@@ -5520,7 +5508,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="">{t.selectLabel || 'Chọn'}</option>
+                    <option value="">{t.selectLabel || uiText('Chọn', 'Select', '選択')}</option>
                     <option value="weekend">{language === 'ja' ? '土日休み' : language === 'en' ? 'Sat/Sun off' : 'Nghỉ T7, CN'}</option>
                     <option value="twoDays">{language === 'ja' ? '完全週休2日' : language === 'en' ? 'Two full days off per week' : 'Nghỉ hoàn toàn 2 ngày mỗi tuần'}</option>
                     <option value="oneToTwoShift">{language === 'ja' ? 'シフトにより週休1〜2日' : language === 'en' ? '1–2 days off per week (shift-based)' : 'Nghỉ 1–2 ngày mỗi tuần (theo lịch ca)'}</option>
@@ -5531,14 +5519,14 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   </select>
                   {/* Chi tiết về ngày nghỉ */}
                   <label className="block text-[11px] font-semibold mt-2" style={{ color: '#111827' }}>
-                    {t.jobHolidaysDetailLabel || 'Chi tiết về ngày nghỉ'}
+                    {t.jobHolidaysDetailLabel || uiText('Chi tiết về ngày nghỉ', 'Holiday details', '休日の詳細')}
                   </label>
                   {languageTab === 'vi' && (
                     <textarea
                       name="holidayDetails"
                       value={formData.holidayDetails || ''}
                       onChange={handleInputChange}
-                      placeholder={t.jobHolidaysDetailPlaceholder || 'Chi tiết về ngày nghỉ (ví dụ: Nghỉ lễ theo lịch Nhật/Việt, số ngày phép năm, v.v.)'}
+                      placeholder={t.jobHolidaysDetailPlaceholder || uiText('Chi tiết về ngày nghỉ (ví dụ: Nghỉ lễ theo lịch Nhật/Việt, số ngày phép năm, v.v.)', 'Holiday details (e.g. public holidays per Japan/Vietnam calendar, annual leave days, etc.)', '休日の詳細（例：日本/ベトナムの祝日カレンダー、年次有給休暇日数など）')}
                       rows="2"
                       className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"
                     />
@@ -5614,7 +5602,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 name="probationPeriod"
                 value={formData.probationPeriod}
                 onChange={handleInputChange}
-                placeholder={t.jobProbationPlaceholder || 'VD: 2 tháng, 3 tháng, không thử việc'}
+                placeholder={t.jobProbationPlaceholder || uiText('VD: 2 tháng, 3 tháng, không thử việc', 'E.g. 2 months, 3 months, no probation', '例：2か月、3か月、試用期間なし')}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             )}
@@ -5649,7 +5637,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 name="probationDetail"
                 value={formData.probationDetail}
                 onChange={handleInputChange}
-                placeholder={t.jobProbationDetailPlaceholder || 'VD: Lương trong thời gian thử việc, BHXH trong thời gian thử việc...'}
+                placeholder={t.jobProbationDetailPlaceholder || uiText('VD: Lương trong thời gian thử việc, BHXH trong thời gian thử việc...', 'E.g. salary during probation, social insurance during probation...', '例：試用期間中の給与、試用期間中の社会保険...')}
                 rows="2"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"
               />
@@ -5964,7 +5952,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   <textarea
                     value={recruitingCompany.companyIntroduction}
                     onChange={(e) => setRecruitingCompany({ ...recruitingCompany, companyIntroduction: e.target.value })}
-                    placeholder="Giới thiệu về công ty..."
+                    placeholder={uiText('Giới thiệu về công ty...', 'About the company...', '会社紹介...')}
                     rows="3"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"
                   />
@@ -6277,13 +6265,13 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   ))}
                 </select>
                 <p className="text-[10px] text-gray-500 mt-1">
-                  Áp dụng cho mức lương và phí cố định (Job Values).
+                  {uiText('Áp dụng cho mức lương và phí cố định (Job Values).', 'Applies to salary and fixed fee (Job Values).', '給与および固定手数料（Job Values）に適用されます。')}
                 </p>
               </div>
               {/* Commission Type */}
               <div className="mb-4 pb-3 border-b border-gray-200">
                 <label className="block text-xs font-semibold text-gray-900 mb-2">
-                  Loại hoa hồng <span className="text-red-500">*</span>
+                  {uiText('Loại hoa hồng', 'Commission type', '報酬タイプ')} <span className="text-red-500">*</span>
                 </label>
                 <select
                   name="jobCommissionType"
@@ -6291,13 +6279,13 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                 >
-                  <option value="fixed">Số tiền cố định</option>
-                  <option value="percent">Phần trăm</option>
+                  <option value="fixed">{uiText('Số tiền cố định', 'Fixed amount', '固定金額')}</option>
+                  <option value="percent">{uiText('Phần trăm', 'Percentage', 'パーセント')}</option>
                 </select>
                 <p className="text-[10px] text-gray-500 mt-1">
                   {formData.jobCommissionType === 'fixed'
-                    ? `Giá trị trong Job Values sẽ được hiểu là số tiền cố định (${getJobCurrencyShortLabel(formData.salaryCurrency)}). Ví dụ: 50000000 = 50 triệu ${getJobCurrencyShortLabel(formData.salaryCurrency)}`
-                    : 'Giá trị trong Job Values sẽ được hiểu là phần trăm (%). Ví dụ: 30 = 30%'}
+                    ? uiText(`Giá trị trong Job Values sẽ được hiểu là số tiền cố định (${getJobCurrencyShortLabel(formData.salaryCurrency)}). Ví dụ: 50000000 = 50 triệu ${getJobCurrencyShortLabel(formData.salaryCurrency)}`, `Values in Job Values are treated as a fixed amount (${getJobCurrencyShortLabel(formData.salaryCurrency)}). Example: 50000000 = 50 million ${getJobCurrencyShortLabel(formData.salaryCurrency)}`, `Job Valuesの値は固定金額（${getJobCurrencyShortLabel(formData.salaryCurrency)}）として扱われます。例: 50000000 = 5,000万${getJobCurrencyShortLabel(formData.salaryCurrency)}`)
+                    : uiText('Giá trị trong Job Values sẽ được hiểu là phần trăm (%). Ví dụ: 30 = 30%', 'Values in Job Values are treated as a percentage (%). Example: 30 = 30%', 'Job Valuesの値はパーセント（%）として扱われます。例: 30 = 30%')}
                 </p>
               </div>
               {jobValues.map((jv, index) => (
@@ -6442,7 +6430,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                         required={jv.typeId === 2}
                         className={`w-full px-2 py-1.5 border rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-gray-100 disabled:cursor-not-allowed ${jv.typeId === 2 && !jv.valueId ? 'border-red-500' : 'border-gray-300'}`}
                       >
-                        <option value="">Chọn Value{jv.typeId === 2 ? ' *' : ''}</option>
+                        <option value="">{uiText('Chọn Value', 'Select Value', 'Valueを選択')}{jv.typeId === 2 ? ' *' : ''}</option>
                         {(valuesByType[jv.typeId] || []).map((value, valIdx) => (
                           <option key={`val-${jv.typeId}-${value.id}-${valIdx}`} value={value.id}>
                             {pickByLanguage(value, 'valuename')}
@@ -6453,13 +6441,13 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                         ))}
                       </select>
                       {jv.typeId === 2 && !jv.valueId && (
-                        <p className="text-[10px] text-red-500 mt-1">Vui lòng chọn Value (bắt buộc cho Type này)</p>
+                        <p className="text-[10px] text-red-500 mt-1">{uiText('Vui lòng chọn Value (bắt buộc cho Type này)', 'Please select a Value (required for this Type)', 'Valueを選択してください（このTypeでは必須）')}</p>
                       )}
                     </div>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-900 mb-1">
-                      Giá trị cụ thể (value)
+                      {uiText('Giá trị cụ thể (value)', 'Specific value (value)', '具体的な値（value）')}
                       {!(Number(jv.typeId) === 7 && Number(jv.valueId) === 34) && formData.jobCommissionType === 'fixed' && (
                         <span className="text-gray-500 text-[10px] ml-1">({getJobCurrencyShortLabel(formData.salaryCurrency)})</span>
                       )}
@@ -6475,10 +6463,10 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                             newJobValues[index] = { ...newJobValues[index], value: e.target.value, typeId: newJobValues[index].typeId, valueId: newJobValues[index].valueId, isRequired: newJobValues[index].isRequired ?? false };
                             setJobValues(newJobValues);
                           }}
-                          placeholder="VD: 01 tháng lương nhân viên"
+                          placeholder={uiText('VD: 01 tháng lương nhân viên', 'E.g.: 1 month of employee salary', '例: 社員の月給1か月分')}
                           className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                         />
-                        <p className="text-[10px] text-gray-500 mt-1">Giá trị text hiển thị cho Admin</p>
+                        <p className="text-[10px] text-gray-500 mt-1">{uiText('Giá trị text hiển thị cho Admin', 'Text value displayed to Admin', '管理者に表示するテキスト値')}</p>
                       </div>
                     ) : (
                       <div>
@@ -6492,7 +6480,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                             onChange={(e) => {
                               const inputValue = e.target.value;
                               if (formData.jobCommissionType === 'percent' && inputValue && parseFloat(inputValue) > 100) {
-                                alert('Phần trăm không được vượt quá 100%');
+                                alert(uiText('Phần trăm không được vượt quá 100%', 'The percentage must not exceed 100%', 'パーセンテージは100%を超えてはいけません'));
                                 return;
                               }
                               const newJobValues = [...jobValues];
@@ -6516,7 +6504,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                           )}
                         </div>
                         {formData.jobCommissionType === 'percent' && jv.value && parseFloat(jv.value) > 100 && (
-                          <p className="text-[10px] text-red-500 mt-1">Phần trăm không được vượt quá 100%</p>
+                          <p className="text-[10px] text-red-500 mt-1">{uiText('Phần trăm không được vượt quá 100%', 'Percentage must not exceed 100%', 'パーセントは100%を超えられません')}</p>
                         )}
                         {jv.value && formData.jobCommissionType === 'fixed' && (
                           <p className="text-[10px] text-gray-500 mt-1">
@@ -6540,12 +6528,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       }}
                       className="w-3.5 h-3.5 text-blue-600 border-gray-300 rounded focus:ring-blue-600"
                     />
-                    <label className="text-xs font-semibold text-gray-900">Bắt buộc</label>
+                    <label className="text-xs font-semibold text-gray-900">{uiText('Bắt buộc', 'Required', '必須')}</label>
                   </div>
                   {Number(jv.typeId) === 7 && Number(jv.valueId) === 34 && (
                     <div>
                       <label className="block text-xs font-semibold text-gray-900 mb-1">
-                        Giá trị hiển thị cho CTV{' '}
+                        {uiText('Giá trị hiển thị cho CTV', 'Value displayed to collaborators', '協力者に表示する値')}{' '}
                         <span className="text-gray-500 text-[10px] ml-1">
                           ({getJobCurrencyShortLabel(formData.salaryCurrency)})
                         </span>
@@ -6558,10 +6546,10 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                           newJobValues[index] = { ...newJobValues[index], viewOnCollaborator: e.target.value };
                           setJobValues(newJobValues);
                         }}
-                        placeholder="VD: 300000 hoặc 300000 - 400000"
+                        placeholder={uiText('VD: 300000 hoặc 300000 - 400000', 'E.g.: 300000 or 300000 - 400000', '例: 300000 または 300000 - 400000')}
                         className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                       />
-                      <p className="text-[10px] text-gray-500 mt-1">Số tiền sẽ được nhân với % level CTV. Hỗ trợ dạng min - max.</p>
+                      <p className="text-[10px] text-gray-500 mt-1">{uiText('Số tiền sẽ được nhân với % level CTV. Hỗ trợ dạng min - max.', 'The amount will be multiplied by the collaborator level %. Supports min - max format.', '金額は協力者レベルの%と掛け合わされます。min - max形式に対応しています。')}</p>
                     </div>
                   )}
                 </div>
@@ -6572,7 +6560,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 className="w-full px-3 py-2 border-2 border-dashed border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:border-blue-600 hover:text-blue-600 transition-colors flex items-center justify-center gap-2"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Thêm Job Value
+                {uiText('Thêm Job Value', 'Add Job Value', 'Job Valueを追加')}
               </button>
               {errors.jobValues && <p className="text-[10px] text-red-500 mt-2">{errors.jobValues}</p>}
             </div>
@@ -6593,7 +6581,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   className="w-3.5 h-3.5 text-blue-600 border-gray-300 rounded focus:ring-blue-600"
                 />
                 <label className="text-xs font-semibold text-gray-900">
-                  Ghim lên đầu
+                  {uiText('Ghim lên đầu', 'Pin to top', '先頭に固定')}
                 </label>
               </div>
               <div className="flex items-center gap-2">
@@ -6605,7 +6593,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   className="w-3.5 h-3.5 text-blue-600 border-gray-300 rounded focus:ring-blue-600"
                 />
                 <label className="text-xs font-semibold text-gray-900">
-                  Việc làm hot
+                  {uiText('Việc làm hot', 'Hot job', '注目求人')}
                 </label>
               </div>
             </div>
@@ -6668,7 +6656,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 }}
               >
                 <Eye className="w-3.5 h-3.5" />
-                {jdPdfLoading ? 'Đang tạo...' : 'Xem PDF'}
+                {jdPdfLoading ? uiText('Đang tạo...', 'Creating...', '作成中...') : 'Xem PDF'}
               </button>
               <button
                 type="button"
@@ -6682,7 +6670,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 }}
               >
                 <Download className="w-3.5 h-3.5" />
-                Tải JD
+                {uiText('Tải JD', 'Download JD', 'JDをダウンロード')}
               </button>
               <div className="flex-1" />
             </div>
@@ -6832,9 +6820,9 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 >
                   <option value="">{t.cvFieldNoCompare}</option>
                   <option value="jlptLevel">jlptLevel (JLPT Level)</option>
-                  <option value="experienceYears">experienceYears (Số năm kinh nghiệm)</option>
-                  <option value="specialization">specialization (Chuyên ngành)</option>
-                  <option value="qualification">qualification (Bằng cấp)</option>
+                  <option value="experienceYears">{uiText('experienceYears (Số năm kinh nghiệm)', 'experienceYears (Years of experience)', 'experienceYears（経験年数）')}</option>
+                  <option value="specialization">{uiText('specialization (Chuyên ngành)', 'specialization (Specialty)', 'specialization（専門分野）')}</option>
+                  <option value="qualification">{uiText('qualification (Bằng cấp)', 'qualification (Qualification)', 'qualification（資格）')}</option>
                 </select>
                 <p className="text-[10px] text-gray-500 mt-1">{t.cvFieldHint}</p>
               </div>
@@ -6938,12 +6926,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     >
                       <option value="">{t.selectOperator}</option>
-                      <option value=">=">Lớn hơn hoặc bằng (&gt;=)</option>
-                      <option value="<=">Nhỏ hơn hoặc bằng (&lt;=)</option>
-                      <option value=">">Lớn hơn (&gt;)</option>
-                      <option value="<">Nhỏ hơn (&lt;)</option>
-                      <option value="=">Bằng (=)</option>
-                      <option value="between">Trong khoảng (between)</option>
+                      <option value=">=">{uiText('Lớn hơn hoặc bằng (>=)', 'Greater than or equal (>=)', '以上 (>=)')}</option>
+                      <option value="<=">{uiText('Nhỏ hơn hoặc bằng (<=)', 'Less than or equal (<=)', '以下 (<=)')}</option>
+                      <option value=">">{uiText('Lớn hơn (>)', 'Greater than (>)', 'より大きい (>)')}</option>
+                      <option value="<">{uiText('Nhỏ hơn (<)', 'Less than (<)', 'より小さい (<)')}</option>
+                      <option value="=">{uiText('Bằng (=)', 'Equal (=)', '等しい (=)')}</option>
+                      <option value="between">{uiText('Trong khoảng (between)', 'Between (between)', '範囲内（between）')}</option>
                     </select>
                     <p className="text-[10px] text-gray-500 mt-1">
                       <strong>{t.comparisonNote}</strong>
@@ -6960,7 +6948,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                         type="text"
                         value={comparisonValue}
                         onChange={(e) => setComparisonValue(e.target.value)}
-                        placeholder="VD: 3 (cho N3 hoặc 3 năm)"
+                        placeholder={uiText('VD: 3 (cho N3 hoặc 3 năm)', 'E.g.: 3 (for N3 or 3 years)', '例: 3（N3または3年）')}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                       />
                     </div>
@@ -6973,7 +6961,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                           type="text"
                           value={comparisonValueEnd}
                           onChange={(e) => setComparisonValueEnd(e.target.value)}
-                          placeholder="VD: 5 (cho N5 hoặc 5 năm)"
+                          placeholder={uiText('VD: 5 (cho N5 hoặc 5 năm)', 'E.g.: 5 (for N5 or 5 years)', '例: 5（N5または5年）')}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                         />
                       </div>
@@ -6997,7 +6985,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                     type="text"
                     value={newValueNames}
                     onChange={(e) => setNewValueNames(e.target.value)}
-                    placeholder="VD: Từ N3 trở lên, Trên 3 năm kinh nghiệm..."
+                    placeholder={uiText('VD: Từ N3 trở lên, Trên 3 năm kinh nghiệm...', 'E.g.: N3 or above, over 3 years of experience...', '例: N3以上、3年以上の経験...')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     autoFocus
                   />
@@ -7061,12 +7049,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                 )}
                 {!useComparisonOperator && (
                   <p className="text-[10px] text-gray-500 mt-1">
-                    Nhập nhiều Value, mỗi Value trên một dòng. Hệ thống sẽ tạo tất cả các Value cùng lúc.
+                    {uiText('Nhập nhiều Value, mỗi Value trên một dòng. Hệ thống sẽ tạo tất cả các Value cùng lúc.', 'Enter multiple Values, one per line. The system will create all Values at once.', '複数のValueを1行に1つずつ入力してください。すべてのValueを一括で作成します。')}
                   </p>
                 )}
                 {useComparisonOperator && (
                   <p className="text-[10px] text-gray-500 mt-1">
-                    Ví dụ: "Từ N3 trở lên", "Trên 3 năm kinh nghiệm", "Từ 2 đến 5 năm"
+                    {uiText('Ví dụ: "Từ N3 trở lên", "Trên 3 năm kinh nghiệm", "Từ 2 đến 5 năm"', 'Example: "N3 or above", "Over 3 years of experience", "2 to 5 years"', '例：「N3以上」「3年以上の経験」「2〜5年」')}
                   </p>
                 )}
               </div>
@@ -7176,12 +7164,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                     >
                       <option value="">{t.selectOperator}</option>
-                      <option value=">=">Lớn hơn hoặc bằng (&gt;=)</option>
-                      <option value="<=">Nhỏ hơn hoặc bằng (&lt;=)</option>
-                      <option value=">">Lớn hơn (&gt;)</option>
-                      <option value="<">Nhỏ hơn (&lt;)</option>
-                      <option value="=">Bằng (=)</option>
-                      <option value="between">Trong khoảng (between)</option>
+                      <option value=">=">{uiText('Lớn hơn hoặc bằng (>=)', 'Greater than or equal (>=)', '以上 (>=)')}</option>
+                      <option value="<=">{uiText('Nhỏ hơn hoặc bằng (<=)', 'Less than or equal (<=)', '以下 (<=)')}</option>
+                      <option value=">">{uiText('Lớn hơn (>)', 'Greater than (>)', 'より大きい (>)')}</option>
+                      <option value="<">{uiText('Nhỏ hơn (<)', 'Less than (<)', 'より小さい (<)')}</option>
+                      <option value="=">{uiText('Bằng (=)', 'Equal (=)', '等しい (=)')}</option>
+                      <option value="between">{uiText('Trong khoảng (between)', 'Between (between)', '範囲内（between）')}</option>
                     </select>
                     <p className="text-[10px] text-gray-500 mt-1">
                       <strong>{t.comparisonNote}</strong>
@@ -7198,7 +7186,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                         type="text"
                         value={comparisonValue}
                         onChange={(e) => setComparisonValue(e.target.value)}
-                        placeholder="VD: 3 (cho N3 hoặc 3 năm)"
+                        placeholder={uiText('VD: 3 (cho N3 hoặc 3 năm)', 'E.g.: 3 (for N3 or 3 years)', '例: 3（N3または3年）')}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                       />
                     </div>
@@ -7211,7 +7199,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                           type="text"
                           value={comparisonValueEnd}
                           onChange={(e) => setComparisonValueEnd(e.target.value)}
-                          placeholder="VD: 5 (cho N5 hoặc 5 năm)"
+                          placeholder={uiText('VD: 5 (cho N5 hoặc 5 năm)', 'E.g.: 5 (for N5 or 5 years)', '例: 5（N5または5年）')}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                         />
                       </div>
@@ -7228,12 +7216,12 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   type="text"
                   value={newValueNames}
                   onChange={(e) => setNewValueNames(e.target.value)}
-                  placeholder="VD: Từ N3 trở lên, Trên 3 năm kinh nghiệm..."
+                  placeholder={uiText('VD: Từ N3 trở lên, Trên 3 năm kinh nghiệm...', 'E.g.: N3 or above, over 3 years of experience...', '例: N3以上、3年以上の経験...')}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
                   autoFocus
                 />
                 <p className="text-[10px] text-gray-500 mt-1">
-                  Ví dụ: "Từ N3 trở lên", "Trên 3 năm kinh nghiệm", "Từ 2 đến 5 năm"
+                  {uiText('Ví dụ: "Từ N3 trở lên", "Trên 3 năm kinh nghiệm", "Từ 2 đến 5 năm"', 'Example: "N3 or above", "Over 3 years of experience", "2 to 5 years"', '例：「N3以上」「3年以上の経験」「2〜5年」')}
                 </p>
               </div>
               <div>
@@ -7311,16 +7299,16 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                   disabled={jdPreviewLoading || !jdPdfPreviewUrl}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-45 disabled:pointer-events-none"
                   style={{ color: '#2563eb', border: '1px solid #bfdbfe', backgroundColor: '#eff6ff' }}
-                  title="Tải file JD PDF"
+                  title={uiText('Tải file JD PDF', 'Download JD PDF file', 'JD PDFファイルをダウンロード')}
                 >
                   <Download className="w-4 h-4" />
-                  Tải PDF
+                  {uiText('Tải PDF', 'Download PDF', 'PDFをダウンロード')}
                 </button>
                 <button
                   type="button"
                   onClick={closeJdPreviewModal}
                   className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900"
-                  aria-label="Đóng"
+                  aria-label={uiText('Đóng', 'Close', '閉じる')}
                 >
                   <X className="w-5 h-5" />
                 </button>

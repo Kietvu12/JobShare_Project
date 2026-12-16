@@ -4,6 +4,7 @@ import { getDateLocale } from './jobs.js';
 import { getLocalizedJobTitle } from './jdBuilder.js';
 import { getBusinessStatusLabel } from '../../utils/businessApplicationStatusFlow.js';
 import { formatJobCommissionSummary } from '../../utils/jobCommissionUi.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 function resolveLang(language) {
   if (language === 'en' || language === 'ja') return language;
@@ -758,11 +759,11 @@ export const candidateSharingI18n = {
   },
 };
 
-export function getCandidateSharingCopy(language = 'vi') {
+export function getCandidateSharingCopy(language = getCurrentUiLocale()) {
   return candidateSharingI18n[resolveLang(language)] || candidateSharingI18n.vi;
 }
 
-export function getMarketplaceListingStatusLabel(status, language = 'vi') {
+export function getMarketplaceListingStatusLabel(status, language = getCurrentUiLocale()) {
   const labels = getCandidateSharingCopy(language).listingStatus;
   const n = Number(status);
   return labels[n] ?? getCandidateSharingCopy(language).common.emDash;
@@ -773,7 +774,7 @@ export function getMarketplaceListingStatusStyle(statusCode) {
   return listingStatusStyle[n] || listingStatusStyle.default;
 }
 
-export function getMarketplaceSettlementStatusLabel(status, language = 'vi') {
+export function getMarketplaceSettlementStatusLabel(status, language = getCurrentUiLocale()) {
   const s = getCandidateSharingCopy(language).settlementStatus;
   if (status === 'paid') return s.paid;
   if (status === 'pending') return s.pending;
@@ -781,7 +782,7 @@ export function getMarketplaceSettlementStatusLabel(status, language = 'vi') {
   return getCandidateSharingCopy(language).common.emDash;
 }
 
-export function getMarketplaceListingHeaderBadge(status, language = 'vi') {
+export function getMarketplaceListingHeaderBadge(status, language = getCurrentUiLocale()) {
   const d = getCandidateSharingCopy(language).detail;
   const code = Number(status);
   if (code === 3) return d.headerPublished;
@@ -794,7 +795,7 @@ export function getMarketplaceListingHeaderBadge(status, language = 'vi') {
   return getCandidateSharingCopy(language).common.emDash;
 }
 
-export function formatMarketplaceDate(value, language = 'vi') {
+export function formatMarketplaceDate(value, language = getCurrentUiLocale()) {
   if (!value) return getCandidateSharingCopy(language).common.emDash;
   try {
     return new Date(value).toLocaleDateString(getDateLocale(language));
@@ -953,7 +954,7 @@ const jobDetailSectionLabels = {
   },
 };
 
-export function getCandidateSharingJobDetailLabels(language = 'vi') {
+export function getCandidateSharingJobDetailLabels(language = getCurrentUiLocale()) {
   return jobDetailSectionLabels[resolveLang(language)];
 }
 
@@ -972,7 +973,7 @@ function formatListingReferralFeeFallback(listing, language) {
 }
 
 /** Phí giới thiệu hiển thị trên bảng/chi tiết Sàn CTV — theo ngôn ngữ UI, không dùng feeLabel API (VI). */
-export function getMarketplaceListingReferralFeeLabel(listing, language = 'vi') {
+export function getMarketplaceListingReferralFeeLabel(listing, language = getCurrentUiLocale()) {
   const emDash = getCandidateSharingCopy(language).common.emDash;
   if (!listing) return emDash;
   const contact = formatJobCommissionSummary(null, language);
@@ -981,14 +982,14 @@ export function getMarketplaceListingReferralFeeLabel(listing, language = 'vi') 
   return formatListingReferralFeeFallback(listing, language);
 }
 
-export function formatMarketplaceJobPickerLabel(job, language = 'vi') {
+export function formatMarketplaceJobPickerLabel(job, language = getCurrentUiLocale()) {
   if (!job) return '';
   const title = getLocalizedJobTitle(job, language) || `Job #${job.id}`;
   const code = job.jobCode || job.job_code || '';
   return code ? `${title} (${code})` : title;
 }
 
-export function getApplicationStatusLabelForMarketplace(statusCode, language = 'vi') {
+export function getApplicationStatusLabelForMarketplace(statusCode, language = getCurrentUiLocale()) {
   const code = Number(statusCode);
   if (!Number.isFinite(code) || code < 1) return getCandidateSharingCopy(language).common.emDash;
   return getBusinessStatusLabel(code, 'ctv_marketplace', language);
@@ -1003,7 +1004,7 @@ export function getNominationStatusBadgeStyle(statusCode) {
   return { bg: '#f1f5f9', color: '#64748b' };
 }
 
-export function formatPlatformStat(value, suffix = '', language = 'vi') {
+export function formatPlatformStat(value, suffix = '', language = getCurrentUiLocale()) {
   const locale = getDateLocale(language);
   if (value == null || Number.isNaN(Number(value))) return getCandidateSharingCopy(language).common.emDash;
   return `${Number(value).toLocaleString(locale)}${suffix}`;

@@ -327,7 +327,8 @@ export default function JobDetails({
   };
 
   const onCopyUrl = async () => {
-    const url = `${window.location.origin}${jobsBasePath.replace(/\/+$/, '')}/${jobId}`;
+    const base = `${window.location.origin}${jobsBasePath.replace(/\/+$/, '')}/${jobId}`;
+    const url = isCandidatePersona ? `${base}/view` : base;
     try {
       await navigator.clipboard.writeText(url);
       showToast(t.copied);

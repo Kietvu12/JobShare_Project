@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { ensurePdfJsWorker, pdfjsLib } from '../../utils/pdfJsWorker.js';
+import { uiText } from '../../utils/uiText.js';
 
 const MAX_PIXEL_RATIO = 3;
 const MIN_ZOOM = 0.4;
@@ -95,7 +96,7 @@ export default function PdfBlobViewer({ url, className = '', style }) {
         if (!cancelled) {
           pdfDocRef.current = null;
           loadedUrlRef.current = null;
-          setError(e?.message || 'Không thể tải PDF');
+          setError(e?.message || uiText('Không thể tải PDF', 'Could not load the PDF', 'PDFを読み込めません'));
           setInitialLoading(false);
         }
       }
@@ -162,7 +163,7 @@ export default function PdfBlobViewer({ url, className = '', style }) {
         container.replaceChildren(fragment);
       } catch (e) {
         if (!cancelled && renderGenRef.current === gen) {
-          setError(e?.message || 'Không thể hiển thị PDF');
+          setError(e?.message || uiText('Không thể hiển thị PDF', 'Could not display the PDF', 'PDFを表示できません'));
         }
       }
     })();
@@ -200,8 +201,8 @@ export default function PdfBlobViewer({ url, className = '', style }) {
           onClick={() => changeZoom(-ZOOM_STEP)}
           disabled={zoom <= MIN_ZOOM || initialLoading}
           className="rounded p-1.5 text-gray-600 hover:bg-gray-200 disabled:opacity-40"
-          title="Thu nhỏ (Ctrl + cuộn)"
-          aria-label="Thu nhỏ"
+          title={uiText('Thu nhỏ (Ctrl + cuộn)', 'Zoom out (Ctrl + scroll)', '縮小（Ctrl + スクロール）')}
+          aria-label={uiText('Thu nhỏ', 'Zoom out', '縮小')}
         >
           <ZoomOut className="h-4 w-4" />
         </button>
@@ -213,8 +214,8 @@ export default function PdfBlobViewer({ url, className = '', style }) {
           onClick={() => changeZoom(ZOOM_STEP)}
           disabled={zoom >= MAX_ZOOM || initialLoading}
           className="rounded p-1.5 text-gray-600 hover:bg-gray-200 disabled:opacity-40"
-          title="Phóng to (Ctrl + cuộn)"
-          aria-label="Phóng to"
+          title={uiText('Phóng to (Ctrl + cuộn)', 'Zoom in (Ctrl + scroll)', '拡大（Ctrl + スクロール）')}
+          aria-label={uiText('Phóng to', 'Zoom in', '拡大')}
         >
           <ZoomIn className="h-4 w-4" />
         </button>
@@ -223,10 +224,10 @@ export default function PdfBlobViewer({ url, className = '', style }) {
           onClick={resetZoom}
           disabled={initialLoading || zoom === 1}
           className="ml-1 rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-200 disabled:opacity-40 inline-flex items-center gap-1"
-          title="Vừa khung"
+          title={uiText('Vừa khung', 'Fit to frame', '枠に合わせる')}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Vừa khung
+          {uiText('Vừa khung', 'Fit to frame', '枠に合わせる')}
         </button>
       </div>
 

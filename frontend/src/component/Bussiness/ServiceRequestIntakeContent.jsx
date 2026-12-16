@@ -10,6 +10,7 @@ import {
   SR_PAGE_TITLE,
   SR_SECTION,
 } from '../../utils/serviceRequestUi';
+import { uiText } from '../../utils/uiText.js';
 
 export default function ServiceRequestIntakeContent({
   icon: Icon,
@@ -23,9 +24,9 @@ export default function ServiceRequestIntakeContent({
   error,
   submitting,
   onSubmit,
-  submitLabel = 'Gửi yêu cầu →',
-  submittingLabel = 'Đang gửi…',
-  docSectionTitle = 'Tài liệu giới thiệu chi tiết',
+  submitLabel = uiText('Gửi yêu cầu →', 'Send request →', 'リクエストを送信 →'),
+  submittingLabel = uiText('Đang gửi…', 'Sending…', '送信中…'),
+  docSectionTitle = uiText('Tài liệu giới thiệu chi tiết', 'Detailed introduction document', '詳細紹介資料'),
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 sm:gap-5">

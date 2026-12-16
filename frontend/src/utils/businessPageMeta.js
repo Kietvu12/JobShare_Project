@@ -13,6 +13,7 @@ import {
   PieChart,
   Building2,
 } from 'lucide-react';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 const PAGE_META = [
   { path: '/business/applications', end: false, icon: GitBranch, title: { vi: 'Quản lý ứng viên', en: 'Candidate selection', ja: '選考管理' } },
@@ -57,7 +58,7 @@ export function isBusinessViewportLockedPage(pathname) {
   );
 }
 
-export function getBusinessPageMeta(pathname, language = 'vi') {
+export function getBusinessPageMeta(pathname, language = getCurrentUiLocale()) {
   const lang = ['vi', 'en', 'ja'].includes(language) ? language : 'vi';
   const match = PAGE_META.find((item) => (
     item.end ? pathname === item.path : pathname === item.path || pathname.startsWith(`${item.path}/`)

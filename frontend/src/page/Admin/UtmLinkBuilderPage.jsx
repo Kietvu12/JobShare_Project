@@ -4,13 +4,14 @@ import {
   UTM_PLATFORMS,
   buildUtmUrlForPlatform,
 } from '../../utils/utmTracking';
+import { uiText } from '../../utils/uiText.js';
 
 const BASE_PATH_OPTIONS = [
-  { value: '/register', label: 'Đăng ký CTV (/register)' },
-  { value: '/', label: 'Trang chủ (/)' },
-  { value: '/login', label: 'Đăng nhập (/login)' },
-  { value: '/landing/collaborator', label: 'Landing CTV (/landing/collaborator)' },
-  { value: '/landing/candidate', label: 'Landing ứng viên (/landing/candidate)' },
+  { value: '/register', get label() { return uiText('Đăng ký CTV (/register)', 'CTV registration (/register)', 'CTV登録 (/register)'); } },
+  { value: '/', get label() { return uiText('Trang chủ (/)', 'Home page (/)', 'ホーム (/)'); } },
+  { value: '/login', get label() { return uiText('Đăng nhập (/login)', 'Sign in (/login)', 'ログイン (/login)'); } },
+  { value: '/landing/collaborator', get label() { return uiText('Landing CTV (/landing/collaborator)', 'CTV landing (/landing/collaborator)', 'CTVランディング (/landing/collaborator)'); } },
+  { value: '/landing/candidate', get label() { return uiText('Landing ứng viên (/landing/candidate)', 'Candidate landing (/landing/candidate)', '候補者ランディング (/landing/candidate)'); } },
 ];
 
 export default function UtmLinkBuilderPage() {
@@ -46,19 +47,22 @@ export default function UtmLinkBuilderPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
           <Link2 className="h-7 w-7 text-red-600" />
-          Tạo link UTM theo nền tảng
+          {uiText('Tạo link UTM theo nền tảng', 'Create UTM links by platform', 'プラットフォーム別にUTMリンクを作成')}
         </h1>
         <p className="mt-2 text-sm text-gray-600 max-w-3xl">
-          <strong>Tự động:</strong> User bấm link JobShare từ Facebook, TikTok, LinkedIn… (không cần ?utm_) —
-          hệ thống đọc <code className="text-xs bg-gray-100 px-1 rounded">Referer</code>, lưu session và gắn UTM lên mọi route trong phiên đó.
-          Trang này chỉ dùng khi bạn muốn <strong>ép campaign/content</strong> cụ thể (utm_campaign, utm_content) cho link marketing.
+          <strong>{uiText('Tự động:', 'Automatic:', '自動:')}</strong>{' '}
+          {uiText('User bấm link JobShare từ Facebook, TikTok, LinkedIn… (không cần ?utm_) — hệ thống đọc', 'When users click a JobShare link from Facebook, TikTok, LinkedIn… (no ?utm_ needed), the system reads the', 'ユーザーがFacebook、TikTok、LinkedInなどからJobShareのリンクをクリックすると（?utm_は不要）、システムが')}{' '}
+          <code className="text-xs bg-gray-100 px-1 rounded">Referer</code>
+          {uiText(', lưu session và gắn UTM lên mọi route trong phiên đó. Trang này chỉ dùng khi bạn muốn', ', stores it in the session and attaches UTM to every route in that session. Use this page only when you want to', 'を読み取り、セッションに保存して、そのセッション中のすべてのルートにUTMを付与します。このページは、マーケティングリンクに')}{' '}
+          <strong>{uiText('ép campaign/content', 'force campaign/content', 'campaign/contentを強制')}</strong>{' '}
+          {uiText('cụ thể (utm_campaign, utm_content) cho link marketing.', '(utm_campaign, utm_content) for a marketing link.', '（utm_campaign、utm_content）したい場合にのみ使用してください。')}
         </p>
       </div>
 
       <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">URL đích</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">{uiText('URL đích', 'Destination URL', '遷移先URL')}</label>
             <select
               value={basePath}
               onChange={(e) => setBasePath(e.target.value)}
@@ -70,12 +74,12 @@ export default function UtmLinkBuilderPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Hoặc URL / path tùy chỉnh</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">{uiText('Hoặc URL / path tùy chỉnh', 'Or custom URL / path', 'またはカスタムURL／パス')}</label>
             <input
               type="text"
               value={customBase}
               onChange={(e) => setCustomBase(e.target.value)}
-              placeholder="https://jobshare.com/register hoặc /register"
+              placeholder={uiText('https://jobshare.com/register hoặc /register', 'https://jobshare.com/register or /register', 'https://jobshare.com/register または /register')}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
@@ -89,7 +93,7 @@ export default function UtmLinkBuilderPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">utm_content (tuỳ chọn)</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">{uiText('utm_content (tuỳ chọn)', 'utm_content (optional)', 'utm_content（任意）')}</label>
             <input
               type="text"
               value={content}
@@ -99,7 +103,7 @@ export default function UtmLinkBuilderPage() {
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-gray-600 mb-1">utm_term (tuỳ chọn)</label>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">{uiText('utm_term (tuỳ chọn)', 'utm_term (optional)', 'utm_term（任意）')}</label>
             <input
               type="text"
               value={term}
@@ -110,13 +114,13 @@ export default function UtmLinkBuilderPage() {
           </div>
         </div>
         <p className="text-xs text-gray-500">
-          URL gốc đang dùng: <span className="font-mono text-gray-800">{effectiveBase}</span>
+          {uiText('URL gốc đang dùng:', 'Base URL in use:', '使用中のベースURL:')} <span className="font-mono text-gray-800">{effectiveBase}</span>
         </p>
       </div>
 
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-gray-100 bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-800">
-          Link theo nền tảng ({generatedLinks.length})
+          {uiText('Link theo nền tảng', 'Links by platform', 'プラットフォーム別リンク')} ({generatedLinks.length})
         </div>
         <div className="divide-y divide-gray-100">
           {generatedLinks.map(({ platform, url }) => (
@@ -134,7 +138,7 @@ export default function UtmLinkBuilderPage() {
                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
               >
                 {copiedKey === platform.key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedKey === platform.key ? 'Đã copy' : 'Copy link'}
+                {copiedKey === platform.key ? uiText('Đã copy', 'Copied', 'コピーしました') : 'Copy link'}
               </button>
             </div>
           ))}

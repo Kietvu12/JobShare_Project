@@ -4,6 +4,7 @@ import { Briefcase, Folder, CheckSquare, Square, ChevronRight, User, BriefcaseBu
 import { useNominationFlow } from '../../hooks/useNominationFlow';
 import JobCategoryPickerModal from '../../component/Shared/JobCategoryPickerModal.jsx';
 import { useNotification } from '../../context/NotificationContext';
+import { uiText } from '../../utils/uiText.js';
 
 const RESIDENCE_STATUS_OPTIONS = [
   { value: 'engineer', vi: 'Visa kỹ sư / tri thức nhân văn / nghiệp vụ quốc tế', en: 'Engineer/Specialist in Humanities/International Services', ja: '技術・人文知識・国際業務' },
@@ -80,6 +81,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
   const location = useLocation();
   const notify = useNotification();
   const flow = useNominationFlow({ variant });
+  const tx = flow.pickByLanguage;
   const cvSelectAttemptRef = useRef(null);
   const [selectedFolderPath, setSelectedFolderPath] = useState('');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -103,7 +105,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
     flow.handleSelectCV(selectedCvId).then((ok) => {
       if (ok) return;
       const msg = flow.t?.duplicateCVWarning
-        || 'Hồ sơ này không thể tiến cử (có thể do trùng lặp hoặc không hợp lệ).';
+        || tx('Hồ sơ này không thể tiến cử (có thể do trùng lặp hoặc không hợp lệ).', 'This profile cannot be nominated (it may be a duplicate or invalid).', 'このプロフィールは推薦できません（重複または無効の可能性があります）。');
       setCvSelectFailed(true);
       notify.error(msg);
       navigate(nominatePath, {
@@ -116,10 +118,13 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
     });
   }, [location.state?.selectedCvId, flow.handleSelectCV, flow.t, navigate, nominatePath, notify]);
 
+  const applicantCvLoadAttemptedRef = useRef(false);
   useEffect(() => {
     if (!flow.isApplicantCandidate || flow.selectedCV || flow.loadingCVs) return;
+    if (applicantCvLoadAttemptedRef.current) return;
+    applicantCvLoadAttemptedRef.current = true;
     flow.loadCVStorages?.();
-  }, [flow.isApplicantCandidate, flow.selectedCV, flow.loadingCVs]);
+  }, [flow.isApplicantCandidate, flow.selectedCV, flow.loadingCVs, flow.loadCVStorages]);
 
   useEffect(() => {
     const first = flow.selectedCV?.cvOriginalPath || flow.selectedCV?.curriculumVitae || '';
@@ -213,10 +218,14 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
   }, [requiredFields, missingResidenceStatus]);
 
   const buildConfirmMessage = () => {
-    const candidateName = requiredFields.candidateName || 'ứng viên';
+    const candidateName = requiredFields.candidateName || tx('ứng viên', 'the candidate', '候補者');
     const jobTitle = flow.job ? flow.pickByLanguage(flow.job.title, flow.job.titleEn || flow.job.title_en, flow.job.titleJp || flow.job.title_jp) : 'job';
     const cvLabel = selectedFolderPath ? selectedFolderPath.split(/[\\/]/).pop() : 'CV';
-    return `Xác nhận tiến cử ứng viên ${candidateName} vào job ${jobTitle} với CV ${cvLabel} ?`;
+    return tx(
+      `Xác nhận tiến cử ứng viên ${candidateName} {uiText('vào job $', 'to job', '求人')}{jobTitle} {uiText('với CV $', 'with CV', 'CV')}{cvLabel} ?`,
+      `Confirm nominating ${candidateName} for the job ${jobTitle} with CV ${cvLabel}?`,
+      `${candidateName} を求人「${jobTitle}」にCV ${cvLabel} で推薦しますか？`,
+    );
   };
 
   const isCvEditDirty = useMemo(() => {
@@ -252,7 +261,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
       if (!flow.isApplicantCandidate && (flow.editingCV || isCvEditDirty)) {
         const saved = await flow.handleSaveCVEdit();
         if (saved === false) {
-          alert('Không thể cập nhật hồ sơ trước khi tiến cử');
+          alert(tx('Không thể cập nhật hồ sơ trước khi tiến cử', 'Unable to update the profile before nominating', '推薦前にプロフィールを更新できませんでした'));
           return;
         }
         const refreshed = await flow.refreshSelectedCV?.();
@@ -265,10 +274,10 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
       });
       if (res?.success) {
         setShowConfirmModal(false);
-        alert('Thành công');
+        alert(tx('Thành công', 'Success', '成功しました'));
         navigate(flow.backUrl);
       } else {
-        alert(res?.message || 'Không thể gửi');
+        alert(res?.message || tx('Không thể gửi', 'Unable to submit', '送信できませんでした'));
       }
     } finally {
       setConfirmingSubmit(false);
@@ -293,10 +302,10 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
   const handleSavePreferredInfo = async () => {
     const saved = await flow.handleSaveCVEdit();
     if (saved === false) {
-      notify.error('Không thể lưu thông tin hồ sơ');
+      notify.error(tx('Không thể lưu thông tin hồ sơ', 'Unable to save the profile information', 'プロフィール情報を保存できませんでした'));
       return;
     }
-    notify.success('Đã lưu thông tin');
+    notify.success(tx('Đã lưu thông tin', 'Information saved', '情報を保存しました'));
   };
 
   const cvFolderOptions = useMemo(() => {
@@ -349,10 +358,10 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
   }, [jobRequiresVisa, residenceStatusTags, flow.language]);
 
   if (cvSelectFailed || (!flow.selectedCV && location.state?.selectedCvId)) {
-    return <div className="p-6 text-sm text-gray-500">Đang quay lại chọn ứng viên...</div>;
+    return <div className="p-6 text-sm text-gray-500">{tx('Đang quay lại chọn ứng viên...', 'Going back to candidate selection...', '候補者選択に戻っています...')}</div>;
   }
 
-  if (!flow.selectedCV) return <div className="p-6 text-sm text-gray-500">Đang tải...</div>;
+  if (!flow.selectedCV) return <div className="p-6 text-sm text-gray-500">{tx('Đang tải...', 'Loading...', '読み込み中...')}</div>;
 
   const asText = (value) => {
     if (value == null || value === '') return '—';
@@ -407,7 +416,23 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
   const experienceText = asText(flow.selectedCV?.workHistory || flow.selectedCV?.experience || flow.selectedCV?.careerHistory);
   const certificatesText = asText(flow.selectedCV?.certificates || flow.selectedCV?.certificate || flow.selectedCV?.licenses);
   const skillsText = asText(flow.selectedCV?.skills || flow.selectedCV?.skill || flow.selectedCV?.strengths);
-  const jobDescription = asText(flow.job?.description || flow.job?.jobDescription || flow.job?.content);
+  const jobDescription = asText(
+    flow.resolveJobLocalizedDescription?.(flow.job, flow.language) ||
+      flow.pickByLanguage(
+        flow.job?.description,
+        flow.job?.descriptionEn || flow.job?.description_en,
+        flow.job?.descriptionJp || flow.job?.description_jp
+      ) ||
+      flow.job?.jobDescription ||
+      flow.job?.content
+  );
+  const hiringCompanyName =
+    flow.resolveJobHiringCompanyName?.(flow.job, flow.language) ||
+    flow.pickByLanguage(
+      flow.job?.recruitingCompany?.companyName || flow.job?.business?.companyName,
+      flow.job?.recruitingCompany?.companyNameEn || flow.job?.recruitingCompany?.company_name_en || flow.job?.business?.companyNameEn,
+      flow.job?.recruitingCompany?.companyNameJp || flow.job?.recruitingCompany?.company_name_jp || flow.job?.business?.companyNameJp
+    );
   const jobRequirements = asText(flow.job?.requirements || flow.job?.mustHave || flow.job?.requiredSkills || flow.job?.mandatoryRequirements);
   const jobSalaryDetail = salaryFieldToText(flow.job?.salaryDetail || flow.job?.salaryContent || flow.job?.salaryContentVi || flow.job?.salaryContentEn || flow.job?.salaryContentJp);
   const jobSalary = salaryFieldToText(flow.job?.estimatedSalary || flow.job?.salary || flow.job?.salaryRange || flow.job?.salaryInfo || flow.job?.salaryData);
@@ -415,7 +440,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
 
   const confirmFieldClass = (hasValue) => `rounded-xl border p-3 text-[10px] ${hasValue ? 'border-gray-200 bg-white' : 'border-red-300 bg-red-50'}`;
   const confirmFieldLabelClass = (hasValue) => `font-semibold mb-1 ${hasValue ? 'text-gray-500' : 'text-red-700'}`;
-  const renderModalEditableField = ({ id, label, value, missing = false, missingText = 'Thiếu dữ liệu, vui lòng bổ sung.', warning = false, warningText = '', type = 'text', options = [], onOpenPicker = null }) => {
+  const renderModalEditableField = ({ id, label, value, missing = false, missingText = tx('Thiếu dữ liệu, vui lòng bổ sung.', 'Missing data, please complete it.', 'データが不足しています。入力してください。'), warning = false, warningText = '', type = 'text', options = [], onOpenPicker = null }) => {
     const showValue = value ?? '';
     const inputClass = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-[10px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100';
     return (
@@ -436,7 +461,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
           <button type="button" onClick={onOpenPicker} className="w-full flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-[10px] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">
             <span className="flex items-center gap-2 min-w-0">
               <ListTree className="w-3.5 h-3.5 shrink-0 text-blue-600" />
-              <span className="truncate text-gray-800">{showValue || 'Chọn ngành nghề'}</span>
+              <span className="truncate text-gray-800">{showValue || tx('Chọn ngành nghề', 'Select an industry', '業種を選択')}</span>
             </span>
             <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
           </button>
@@ -459,7 +484,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
       <div className="rounded-xl p-4 border bg-white border-gray-200">
         <div className="flex items-center gap-2 mb-3">
           <Folder className="w-4 h-4 text-amber-500" />
-          <h2 className="text-sm font-bold text-gray-900">Danh sách CV</h2>
+          <h2 className="text-sm font-bold text-gray-900">{tx('Danh sách CV', 'CV list', 'CV一覧')}</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {cvFolderOptions.map((opt) => {
@@ -498,18 +523,18 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <User className="w-6 h-6 text-blue-600" />
-              <h2 className="text-base font-bold text-gray-900">Thông tin ứng viên</h2>
+              <h2 className="text-base font-bold text-gray-900">{tx('Thông tin ứng viên', 'Candidate information', '候補者情報')}</h2>
             </div>
             {!flow.isApplicantCandidate && !flow.editingCV ? (
               <button onClick={handleQuickEdit} className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-blue-600 text-white flex items-center gap-1.5">
-                <Edit className="w-3.5 h-3.5" />Sửa nhanh
+                <Edit className="w-3.5 h-3.5" />{tx('Sửa nhanh', 'Quick edit', 'クイック編集')}
               </button>
             ) : null}
           </div>
 
           <div className="space-y-4 text-[10px]">
             <div>
-              <p className="font-semibold text-gray-500 mb-1">Họ tên</p>
+              <p className="font-semibold text-gray-500 mb-1">{tx('Họ tên', 'Full name', '氏名')}</p>
               <p className="text-gray-900">{flow.cvEditData.name || flow.selectedCV.name || '—'}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -518,31 +543,31 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                 <p className="flex items-center gap-1 text-gray-900"><Mail className="w-3.5 h-3.5 text-gray-400" />{flow.cvEditData.email || flow.selectedCV.email || '—'}</p>
               </div>
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Số điện thoại</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Số điện thoại', 'Phone number', '電話番号')}</p>
                 <p className="flex items-center gap-1 text-gray-900"><Phone className="w-3.5 h-3.5 text-gray-400" />{flow.cvEditData.phone || flow.selectedCV.phone || '—'}</p>
               </div>
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Ngày sinh</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Ngày sinh', 'Date of birth', '生年月日')}</p>
                 <p className="flex items-center gap-1 text-gray-900"><Calendar className="w-3.5 h-3.5 text-gray-400" />{flow.formatDate(flow.cvEditData.birthDate || flow.selectedCV.birthDate)}</p>
               </div>
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Địa chỉ</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Địa chỉ', 'Address', '住所')}</p>
                 <p className="flex items-center gap-1 text-gray-900"><MapPin className="w-3.5 h-3.5 text-gray-400" />{flow.cvEditData.addressCurrent || flow.selectedCV.addressCurrent || flow.selectedCV.address || '—'}</p>
               </div>
             </div>
 
             <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-semibold text-blue-700 flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" />Thông tin mong muốn của ứng viên</p>
+                <p className="font-semibold text-blue-700 flex items-center gap-1"><ClipboardList className="w-3.5 h-3.5" />{tx('Thông tin mong muốn của ứng viên', 'Desired conditions of the candidate', '候補者の希望条件')}</p>
                 {!flow.isApplicantCandidate && !flow.editingCV && (
-                  <button onClick={() => flow.setEditingCV(true)} className="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-white text-blue-700 border border-blue-200">Sửa</button>
+                  <button onClick={() => flow.setEditingCV(true)} className="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-white text-blue-700 border border-blue-200">{tx('Sửa', 'Edit', '編集')}</button>
                 )}
               </div>
 
               {flow.editingCV ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thu nhập năm hiện tại</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thu nhập năm hiện tại', 'Current annual income', '現在の年収')}</p>
                     <input
                       className="w-full rounded-lg border border-gray-200 px-3 py-2 text-[10px] bg-white"
                       value={flow.cvEditData.currentIncome || ''}
@@ -550,7 +575,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                     />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thu nhập năm mong muốn</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thu nhập năm mong muốn', 'Desired annual income', '希望年収')}</p>
                     <input
                       className="w-full rounded-lg border border-gray-200 px-3 py-2 text-[10px] bg-white"
                       value={flow.cvEditData.desiredIncome || ''}
@@ -558,7 +583,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                     />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Địa điểm làm việc mong muốn</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Địa điểm làm việc mong muốn', 'Desired work location', '希望勤務地')}</p>
                     <input
                       className="w-full rounded-lg border border-gray-200 px-3 py-2 text-[10px] bg-white"
                       value={flow.cvEditData.desiredWorkLocation || ''}
@@ -566,7 +591,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                     />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thời gian gia nhập công ty</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thời gian gia nhập công ty', 'Available start date', '入社可能時期')}</p>
                     <input
                       className="w-full rounded-lg border border-gray-200 px-3 py-2 text-[10px] bg-white"
                       value={flow.cvEditData.nyushaTime || ''}
@@ -577,19 +602,19 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thu nhập năm hiện tại</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thu nhập năm hiện tại', 'Current annual income', '現在の年収')}</p>
                     <p className="text-gray-900">{flow.cvEditData.currentIncome || flow.selectedCV.currentIncome || flow.selectedCV.currentSalary || '—'}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thu nhập năm mong muốn</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thu nhập năm mong muốn', 'Desired annual income', '希望年収')}</p>
                     <p className="text-gray-900">{flow.cvEditData.desiredIncome || flow.selectedCV.desiredIncome || flow.selectedCV.desiredSalary || '—'}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Địa điểm làm việc mong muốn</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Địa điểm làm việc mong muốn', 'Desired work location', '希望勤務地')}</p>
                     <p className="text-gray-900">{flow.cvEditData.desiredWorkLocation || flow.selectedCV.desiredWorkLocation || flow.selectedCV.desiredLocation || '—'}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-500 mb-1">Thời gian gia nhập công ty</p>
+                    <p className="font-semibold text-gray-500 mb-1">{tx('Thời gian gia nhập công ty', 'Available start date', '入社可能時期')}</p>
                     <p className="text-gray-900">{flow.cvEditData.nyushaTime || flow.selectedCV.nyushaTime || '—'}</p>
                   </div>
                 </div>
@@ -597,24 +622,24 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
             </div>
 
             <div>
-              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><BadgeCheck className="w-3.5 h-3.5" />Chứng chỉ</p>
+              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><BadgeCheck className="w-3.5 h-3.5" />{tx('Chứng chỉ', 'Certificates', '資格')}</p>
               <p className="text-gray-900 whitespace-pre-wrap">{certificatesText}</p>
             </div>
 
             <div>
-              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><GraduationCap className="w-3.5 h-3.5" />Kĩ năng</p>
+              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><GraduationCap className="w-3.5 h-3.5" />{tx('Kĩ năng', 'Skills', 'スキル')}</p>
               <p className="text-gray-900 whitespace-pre-wrap">{skillsText}</p>
             </div>
 
             <div>
-              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><BriefcaseBusiness className="w-3.5 h-3.5" />Lịch sử công việc</p>
+              <p className="font-semibold text-gray-500 mb-1 flex items-center gap-1"><BriefcaseBusiness className="w-3.5 h-3.5" />{tx('Lịch sử công việc', 'Work history', '職務経歴')}</p>
               <p className="text-gray-900 whitespace-pre-wrap">{experienceText}</p>
             </div>
 
             {!flow.isApplicantCandidate && flow.editingCV && (
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" onClick={() => flow.setEditingCV(false)} className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-gray-100 text-gray-700 flex items-center gap-1"><X className="w-3.5 h-3.5" />Hủy</button>
-                <button type="button" onClick={handleSavePreferredInfo} disabled={flow.savingCV} className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-green-500 text-white flex items-center gap-1 disabled:opacity-50"><Save className="w-3.5 h-3.5" />{flow.savingCV ? 'Đang lưu...' : 'Lưu'}</button>
+                <button type="button" onClick={() => flow.setEditingCV(false)} className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-gray-100 text-gray-700 flex items-center gap-1"><X className="w-3.5 h-3.5" />{tx('Hủy', 'Cancel', 'キャンセル')}</button>
+                <button type="button" onClick={handleSavePreferredInfo} disabled={flow.savingCV} className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-green-500 text-white flex items-center gap-1 disabled:opacity-50"><Save className="w-3.5 h-3.5" />{flow.savingCV ? tx('Đang lưu...', 'Saving...', '保存中...') : tx('Lưu', 'Save', '保存')}</button>
               </div>
             )}
           </div>
@@ -623,7 +648,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
         <div className="rounded-xl p-5 border bg-white border-gray-200">
           <div className="flex items-center gap-3 mb-4">
             <Briefcase className="w-6 h-6 text-blue-600" />
-            <h2 className="text-base font-bold text-gray-900">Thông tin công việc</h2>
+            <h2 className="text-base font-bold text-gray-900">{tx('Thông tin công việc', 'Job information', '求人情報')}</h2>
           </div>
 
           {displayResidenceStatusTags.length > 0 && (
@@ -638,26 +663,26 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
 
           <div className="space-y-4 text-[10px]">
             <div>
-              <p className="font-semibold text-gray-500 mb-1">Tiêu đề</p>
+              <p className="font-semibold text-gray-500 mb-1">{tx('Tiêu đề', 'Title', 'タイトル')}</p>
               <p className="text-gray-900 font-medium">{flow.job ? flow.pickByLanguage(flow.job.title, flow.job.titleEn || flow.job.title_en, flow.job.titleJp || flow.job.title_jp) : '—'}</p>
             </div>
             <div>
-              <p className="font-semibold text-gray-500 mb-1">Mô tả</p>
+              <p className="font-semibold text-gray-500 mb-1">{tx('Mô tả', 'Description', '説明')}</p>
               <p className="text-gray-900 whitespace-pre-wrap">{jobDescription}</p>
             </div>
             <div>
-              <p className="font-semibold text-gray-500 mb-1">Yêu cầu bắt buộc</p>
+              <p className="font-semibold text-gray-500 mb-1">{tx('Yêu cầu bắt buộc', 'Required conditions', '必須条件')}</p>
               <p className="text-gray-900 whitespace-pre-wrap">{jobRequirements}</p>
             </div>
             {job?.workLocation && (
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Địa điểm làm việc</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Địa điểm làm việc', 'Work location', '勤務地')}</p>
                 <p className="text-gray-900 whitespace-pre-wrap">{job.workLocation}</p>
               </div>
             )}
             {(jobSalaryDetail !== '—' || jobSalary !== '—') && (
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Chi tiết mức lương</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Chi tiết mức lương', 'Salary details', '給与詳細')}</p>
                 <p className="text-gray-900 whitespace-pre-wrap">
                   {jobSalaryDetail !== '—' ? jobSalaryDetail : jobSalary}
                 </p>
@@ -665,20 +690,14 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
             )}
             {jobSalary !== '—' && jobSalaryDetail === '—' && (
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Mức lương</p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Mức lương', 'Salary', '給与')}</p>
                 <p className="text-gray-900 whitespace-pre-wrap">{jobSalary}</p>
               </div>
             )}
-            {(job?.recruitingCompany?.companyName || job?.recruitingCompany?.companyNameEn || job?.recruitingCompany?.companyNameJp || job?.recruitingCompany?.company_name_en || job?.recruitingCompany?.company_name_jp) && (
+            {hiringCompanyName && (
               <div>
-                <p className="font-semibold text-gray-500 mb-1">Công ty tuyển dụng</p>
-                <p className="text-gray-900">
-                  {flow.pickByLanguage(
-                    job.recruitingCompany?.companyName || job.recruitingCompany?.name,
-                    job.recruitingCompany?.companyNameEn || job.recruitingCompany?.company_name_en,
-                    job.recruitingCompany?.companyNameJp || job.recruitingCompany?.company_name_jp
-                  )}
-                </p>
+                <p className="font-semibold text-gray-500 mb-1">{tx('Công ty tuyển dụng', 'Hiring company', '採用企業')}</p>
+                <p className="text-gray-900">{hiringCompanyName}</p>
               </div>
             )}
           </div>
@@ -686,9 +705,9 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
       </div>
 
       <div className="rounded-2xl p-4 border flex items-center justify-end gap-3 bg-white border-gray-200">
-        <button onClick={() => navigate(-1)} className="px-4 py-1.5 border rounded-lg text-xs font-medium text-gray-700">Quay lại</button>
+        <button onClick={() => navigate(-1)} className="px-4 py-1.5 border rounded-lg text-xs font-medium text-gray-700">{tx('Quay lại', 'Back', '戻る')}</button>
         <button onClick={() => setShowConfirmModal(true)} disabled={flow.submitting || flow.editingCV} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-yellow-400 text-blue-800 flex items-center gap-1.5 disabled:opacity-50">
-          Xác nhận <ChevronRight className="w-3 h-3" />
+          {tx('Xác nhận', 'Confirm', '確認')} <ChevronRight className="w-3 h-3" />
         </button>
       </div>
 
@@ -699,7 +718,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
               type="button"
               onClick={() => setShowConfirmModal(false)}
               className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
-              aria-label="Đóng popup"
+              aria-label={tx('Đóng popup', 'Close popup', 'ポップアップを閉じる')}
               disabled={confirmingSubmit || flow.submitting}
             >
               <X className="h-4 w-4" />
@@ -710,60 +729,60 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-gray-900">Xác nhận tiến cử</p>
-                <p className="text-xs text-gray-500">Kiểm tra và bổ sung đủ thông tin trước khi tiến cử</p>
+                <p className="text-sm font-bold text-gray-900">{tx('Xác nhận tiến cử', 'Confirm nomination', '推薦の確認')}</p>
+                <p className="text-xs text-gray-500">{tx('Kiểm tra và bổ sung đủ thông tin trước khi tiến cử', 'Review and complete all information before nominating', '推薦前に情報を確認し、不足分を補ってください')}</p>
               </div>
             </div>
 
             <div className="px-5 py-5 space-y-4 text-sm text-gray-800 overflow-y-auto flex-1">
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 shrink-0">
-                <p className="text-xs font-semibold text-gray-500 mb-2">Tóm tắt xác nhận</p>
+                <p className="text-xs font-semibold text-gray-500 mb-2">{tx('Tóm tắt xác nhận', 'Confirmation summary', '確認内容の概要')}</p>
                 <p className="text-sm text-gray-900 leading-6">{buildConfirmMessage()}</p>
                 {jobRequiresVisa && (
                   <p className="mt-2 text-xs text-gray-600">
-                    Yêu cầu visa: {requiredVisaLabels}
+                    {tx('Yêu cầu visa', 'Required visa', '必要な在留資格')}: {requiredVisaLabels}
                   </p>
                 )}
                 {!jobRequiresVisa && (
-                  <p className="mt-2 text-xs text-gray-600">Job không yêu cầu visa cụ thể.</p>
+                  <p className="mt-2 text-xs text-gray-600">{tx('Job không yêu cầu visa cụ thể.', 'This job does not require a specific visa.', 'この求人では特定の在留資格は求められていません。')}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-2">
                 {renderModalEditableField({
                   id: 'name',
-                  label: 'Họ tên ứng viên',
+                  label: tx('Họ tên ứng viên', 'Candidate full name', '候補者氏名'),
                   value: flow.cvEditData.name || flow.selectedCV?.name || flow.selectedCV?.fullName || '',
                   missing: !requiredFields.candidateName,
                 })}
                 {renderModalEditableField({
                   id: 'jobCategoryName',
-                  label: 'Ngành nghề',
+                  label: tx('Ngành nghề', 'Industry', '業種'),
                   value: flow.cvEditData.jobCategoryName || flow.selectedCV?.jobCategoryName || flow.selectedCV?.jobCategory?.name || flow.selectedCV?.job_category_name || flow.selectedCV?.categoryName || '',
                   missing: !requiredFields.jobCategory,
                   onOpenPicker: () => setJobCategoryModalOpen(true),
                 })}
                 {renderModalEditableField({
                   id: 'desiredWorkLocation',
-                  label: 'Địa điểm làm việc mong muốn',
+                  label: tx('Địa điểm làm việc mong muốn', 'Desired work location', '希望勤務地'),
                   value: flow.cvEditData.desiredWorkLocation || flow.selectedCV?.desiredWorkLocation || flow.selectedCV?.desiredLocation || flow.selectedCV?.desiredPosition || '',
                   missing: !requiredFields.desiredPosition,
                 })}
                 {renderModalEditableField({
                   id: 'currentIncome',
-                  label: 'Thu nhập năm hiện tại',
+                  label: tx('Thu nhập năm hiện tại', 'Current annual income', '現在の年収'),
                   value: flow.cvEditData.currentIncome || flow.selectedCV?.currentIncome || flow.selectedCV?.currentSalary || '',
                   missing: !requiredFields.currentSalary,
                 })}
                 {renderModalEditableField({
                   id: 'desiredIncome',
-                  label: 'Thu nhập năm mong muốn',
+                  label: tx('Thu nhập năm mong muốn', 'Desired annual income', '希望年収'),
                   value: flow.cvEditData.desiredIncome || flow.selectedCV?.desiredIncome || flow.selectedCV?.desiredSalary || '',
                   missing: !requiredFields.desiredSalary,
                 })}
                 {renderModalEditableField({
                   id: 'jpLevel',
-                  label: 'Trình độ tiếng Nhật',
+                  label: tx('Trình độ tiếng Nhật', 'Japanese level', '日本語レベル'),
                   value: getFieldValue(flow.cvEditData.jpLevel, flow.selectedCV?.jpLevel, flow.selectedCV?.japaneseLevel, flow.selectedCV?.n5Level, flow.selectedCV?.languageLevelJp, flow.selectedCV?.jlptLevel),
                   missing: !requiredFields.japaneseLevel,
                   type: 'select',
@@ -771,18 +790,22 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                 })}
                 {renderModalEditableField({
                   id: 'experienceYears',
-                  label: 'Số năm kinh nghiệm',
+                  label: tx('Số năm kinh nghiệm', 'Years of experience', '経験年数'),
                   value: getFieldValue(flow.cvEditData.experienceYears, flow.selectedCV?.experienceYears, flow.selectedCV?.yearsOfExperience, flow.selectedCV?.experienceYear, flow.selectedCV?.workExperienceYears),
                   missing: !requiredFields.experienceYears,
                 })}
                 {jobRequiresVisa && renderModalEditableField({
                   id: 'jpResidenceStatus',
-                  label: 'Tư cách lưu trú',
+                  label: tx('Tư cách lưu trú', 'Residence status', '在留資格'),
                   value: currentResidenceStatusValue,
                   missing: missingResidenceStatus,
-                  missingText: 'Thiếu tư cách lưu trú, vui lòng bổ sung.',
+                  missingText: tx('Thiếu tư cách lưu trú, vui lòng bổ sung.', 'Residence status is missing, please complete it.', '在留資格が未入力です。入力してください。'),
                   warning: residenceStatusMismatch,
-                  warningText: `Visa hiện tại không khớp yêu cầu job (${requiredVisaLabels}). Bạn vẫn có thể tiến cử.`,
+                  warningText: tx(
+                    uiText(`Visa hiện tại không khớp yêu cầu job (${requiredVisaLabels}). Bạn vẫn có thể tiến cử.`, `The current visa does not match the job requirements (${requiredVisaLabels}). You can still nominate.`, `現在のビザは求人の要件（${requiredVisaLabels}）と一致しません。それでも推薦できます。`),
+                    `The current visa does not match the job requirement (${requiredVisaLabels}). You can still nominate.`,
+                    `現在の在留資格が求人の条件（${requiredVisaLabels}）と一致しません。推薦は可能です。`,
+                  ),
                   type: 'select',
                   options: candidateVisaSelectOptions,
                 })}
@@ -797,7 +820,7 @@ const NominationConfirmPage = ({ variant = 'agent' }) => {
                 className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white disabled:opacity-50"
                 disabled={confirmingSubmit || flow.submitting || missingRequiredFields.length > 0}
               >
-                {confirmingSubmit || flow.submitting ? 'Đang tạo đơn...' : 'Xác nhận tiến cử'}
+                {confirmingSubmit || flow.submitting ? tx('Đang tạo đơn...', 'Creating nomination...', '推薦を作成中...') : tx('Xác nhận tiến cử', 'Confirm nomination', '推薦を確認')}
               </button>
             </div>
           </div>

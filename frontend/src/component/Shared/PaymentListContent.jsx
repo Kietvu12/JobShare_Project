@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   if (lang === 'en') return enText || viText || '';
@@ -150,20 +151,25 @@ const PaymentListContent = ({ variant }) => {
           const statusKey = mapStatus(payment.status);
           const j = job(payment);
           const r = rc(payment);
+          const biz = j?.business;
           const jobTitle = pickByLanguage(j?.title, j?.titleEn || j?.title_en, j?.titleJp || j?.title_jp, language);
           const companyName = pickByLanguage(
-            r?.companyName || r?.name,
-            r?.companyNameEn || r?.company_name_en,
-            r?.companyNameJp || r?.company_name_jp,
+            r?.companyName || r?.name || biz?.companyName,
+            r?.companyNameEn || r?.company_name_en || biz?.companyNameEn || biz?.company_name_en,
+            r?.companyNameJp || r?.company_name_jp || biz?.companyNameJp || biz?.company_name_jp,
             language
           );
+          const dueDate = payment.dueDate
+            || payment.jobApplication?.expectedPaymentDate
+            || payment.jobApplication?.expected_payment_date
+            || null;
           const base = {
             id: payment.id,
             requestId: payment.id.toString(),
             candidateName: payment.jobApplication?.cv?.name || payment.jobApplication?.cv?.fullName || payment.jobApplication?.name || '—',
             candidateId: payment.jobApplication?.cv?.code || payment.jobApplication?.cvCode || '—',
             jobTitle: jobTitle || '—',
-            jobId: payment.jobApplication?.jobId,
+            jobId: payment.jobApplication?.jobId || j?.id,
             companyName: companyName || '—',
             applicationId: payment.jobApplicationId,
             amount: parseFloat(payment.amount) || 0,
@@ -171,6 +177,8 @@ const PaymentListContent = ({ variant }) => {
             requestDate: payment.createdAt || payment.created_at,
             approvedDate: payment.approvedAt || payment.approved_at || '—',
             paidDate: payment.status === 3 ? (payment.updatedAt || payment.updated_at || '—') : '—',
+            dueDate,
+            isMarketplace: !!(payment.isMarketplace || j?.businessId || j?.business_id || biz),
             paymentMethod: payment.paymentMethod || payment.payment_method || '—',
             cvId: payment.jobApplication?.cvId || payment.jobApplication?.cv?.id,
             jobSlug: payment.jobApplication?.job?.slug,
@@ -427,7 +435,7 @@ const PaymentListContent = ({ variant }) => {
                       <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="px-2 py-1 border rounded" style={{ borderColor: '#d1d5db', outline: 'none' }} />
                     </label>
                     <button type="button" onClick={() => { setDateFrom(''); setDateTo(''); }} className="self-end mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: '#f3f4f6', color: '#4b5563' }}>
-                      {t.clearFilter || 'Xóa lọc'}
+                      {t.clearFilter || uiText('Xóa lọc', 'Clear filter', 'フィルターをクリア')}
                     </button>
                   </div>
                 </div>
@@ -612,13 +620,22 @@ const PaymentListContent = ({ variant }) => {
                     <span className="text-[9px] font-semibold" style={{ color: '#6b7280' }}>{t.colAmount || t.amountLabel}</span>
                     <span className="text-xs font-bold" style={{ color: '#16a34a' }}>{payment.amount.toLocaleString(dateLocale)}đ</span>
                   </div>
+                  {payment.isMarketplace ? (
+                    <p className="text-[9px] font-medium" style={{ color: '#7c3aed' }}>
+                      {uiText('Sàn CTV — phần bạn nhận', 'Marketplace — your share', '紹介マーケット — 受取額')}
+                    </p>
+                  ) : null}
                   <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[9px] sm:hidden" style={{ color: '#6b7280' }}>
                     <span>{t.colRequestDate || t.requestDate}:</span>
                     <span className="text-right">{payment.requestDate ? new Date(payment.requestDate).toLocaleDateString(dateLocale) : '—'}</span>
+                    <span>{uiText('Đến hạn', 'Due', '支払予定')}:</span>
+                    <span className="text-right">{payment.dueDate ? new Date(payment.dueDate).toLocaleDateString(dateLocale) : '—'}</span>
                   </div>
                   <div className="hidden grid-cols-2 gap-x-2 gap-y-0.5 text-[9px] sm:grid" style={{ color: '#6b7280' }}>
                     <span>{t.colRequestDate || t.requestDate}:</span>
                     <span className="text-right">{payment.requestDate ? new Date(payment.requestDate).toLocaleDateString(dateLocale) : '—'}</span>
+                    <span>{uiText('Đến hạn', 'Due', '支払予定')}:</span>
+                    <span className="text-right">{payment.dueDate ? new Date(payment.dueDate).toLocaleDateString(dateLocale) : '—'}</span>
                     <span>{t.colApprovedDate || t.approvedDate}:</span>
                     <span className="text-right">{payment.approvedDate !== '—' ? new Date(payment.approvedDate).toLocaleDateString(dateLocale) : '—'}</span>
                     <span>{t.colPaidDate || t.paidDate}:</span>

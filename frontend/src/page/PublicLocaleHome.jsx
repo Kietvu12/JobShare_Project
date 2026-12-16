@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { uiText } from '../utils/uiText.js';
 
 /** Tạm thời sau khi gỡ shell React landing — chỉ giữ template nguồn. */
 export default function PublicLocaleHome() {
@@ -23,10 +24,10 @@ export default function PublicLocaleHome() {
           }
         : {
             title: 'Workstation JobShare',
-            body: 'Trang marketing public đang được tái triển khai từ template thiết kế.',
-            login: 'Đăng nhập',
-            register: 'Đăng ký',
-            business: 'Doanh nghiệp',
+            body: uiText('Trang marketing public đang được tái triển khai từ template thiết kế.', 'The public marketing page is being re-implemented from the design template.', '公開マーケティングページはデザインテンプレートから再実装中です。'),
+            login: uiText('Đăng nhập', 'Sign in', 'ログイン'),
+            register: uiText('Đăng ký', 'Register', '登録'),
+            business: uiText('Doanh nghiệp', 'Business', '企業'),
           };
 
   return (

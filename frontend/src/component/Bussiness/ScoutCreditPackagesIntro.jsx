@@ -12,6 +12,7 @@ import { creditPricingIntroStyles } from '../../utils/creditPricingStyles';
 import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography.js';
 import { formatScoutLocaleNumber } from '../../i18n/businessAppI18n';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 function getPriceLocale(language) {
   if (language === 'ja') return 'ja-JP';
@@ -65,7 +66,7 @@ export default function ScoutCreditPackagesIntro({
     try {
       const res = await apiService.createBusinessCreditRequest({
         amount: pkg.credits,
-        note: `Gói ${pkg.name} — ${pkg.credits} credit (${pkg.priceYen} yên)`,
+        note: uiText(`Gói ${pkg.name} — ${pkg.credits} credit (${pkg.priceYen} yên)`, `${pkg.name} package — ${pkg.credits} credits (¥${pkg.priceYen})`, `${pkg.name}パッケージ — ${pkg.credits}クレジット（${pkg.priceYen}円）`),
       });
       if (res?.success) {
         const code = res.data?.request?.requestCode || res.data?.requestCode || '';

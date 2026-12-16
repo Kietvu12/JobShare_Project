@@ -526,6 +526,15 @@ export const paymentRequestController = {
         });
       }
 
+      if (paymentRequest.jobApplicationId) {
+        try {
+          const { markMarketplaceSettlementPaidForApplication } = await import('../../services/marketplaceCtvPayoutService.js');
+          await markMarketplaceSettlementPaidForApplication(paymentRequest.jobApplicationId);
+        } catch (mktErr) {
+          console.error('[Payment Request] mark marketplace settlement paid:', mktErr?.message || mktErr);
+        }
+      }
+
       // Log action
       await ActionLog.create({
         adminId: req.admin.id,

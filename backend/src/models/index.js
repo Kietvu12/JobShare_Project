@@ -1540,6 +1540,22 @@ export const BusinessCtvMarketplaceInterest = sequelize.define(
   }
 );
 
+/** CTV được phép xem listing có restrict (nếu listing không có row → public). */
+export const BusinessCtvMarketplaceListingAllowlist = sequelize.define(
+  'BusinessCtvMarketplaceListingAllowlist',
+  {
+    id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
+    listingId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: 'listing_id' },
+    collaboratorId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, field: 'collaborator_id' },
+  },
+  {
+    tableName: 'business_ctv_marketplace_listing_allowlist',
+    timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: false,
+  }
+);
+
 export const BusinessCtvMarketplaceSettlement = sequelize.define(
   'BusinessCtvMarketplaceSettlement',
   {
@@ -4822,6 +4838,10 @@ Job.hasMany(BusinessCtvMarketplaceListing, { as: 'ctvMarketplaceListings', forei
 BusinessCtvMarketplaceInterest.belongsTo(BusinessCtvMarketplaceListing, { as: 'listing', foreignKey: 'listingId' });
 BusinessCtvMarketplaceInterest.belongsTo(Collaborator, { as: 'collaborator', foreignKey: 'collaboratorId' });
 BusinessCtvMarketplaceListing.hasMany(BusinessCtvMarketplaceInterest, { as: 'interests', foreignKey: 'listingId' });
+BusinessCtvMarketplaceListingAllowlist.belongsTo(BusinessCtvMarketplaceListing, { as: 'listing', foreignKey: 'listingId' });
+BusinessCtvMarketplaceListingAllowlist.belongsTo(Collaborator, { as: 'collaborator', foreignKey: 'collaboratorId' });
+BusinessCtvMarketplaceListing.hasMany(BusinessCtvMarketplaceListingAllowlist, { as: 'allowlist', foreignKey: 'listingId' });
+Collaborator.hasMany(BusinessCtvMarketplaceListingAllowlist, { as: 'marketplaceListingAllowlist', foreignKey: 'collaboratorId' });
 BusinessCtvMarketplaceSettlement.belongsTo(BusinessCtvMarketplaceListing, { as: 'listing', foreignKey: 'listingId' });
 BusinessCtvMarketplaceSettlement.belongsTo(JobApplication, { as: 'jobApplication', foreignKey: 'jobApplicationId' });
 BusinessCtvMarketplaceSettlement.belongsTo(Business, { as: 'business', foreignKey: 'businessId' });
@@ -5288,6 +5308,7 @@ export default {
   BusinessLandingPageActivity,
   BusinessCtvMarketplaceListing,
   BusinessCtvMarketplaceInterest,
+  BusinessCtvMarketplaceListingAllowlist,
   BusinessCtvMarketplaceSettlement,
   Company,
   CompanyBusinessField,

@@ -7,6 +7,7 @@ import apiService from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useNotification } from '../../context/NotificationContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 function normHeader(s) {
   return String(s ?? '')
@@ -212,10 +213,10 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
         setBulkPreview(res.data);
         notify.success(t.addCandidateBulkPreviewOk || 'Đã tải bản xem trước');
       } else {
-        notify.error(res?.message || 'Xem trước thất bại');
+        notify.error(res?.message || uiText('Xem trước thất bại', 'Preview failed', 'プレビューに失敗しました'));
       }
     } catch (error) {
-      notify.error(error.message || 'Xem trước thất bại');
+      notify.error(error.message || uiText('Xem trước thất bại', 'Preview failed', 'プレビューに失敗しました'));
     } finally {
       setBulkPreviewLoading(false);
     }
@@ -227,7 +228,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
       return;
     }
     setBulkImportLoading(true);
-    setBulkImportProgress({ percent: 0, stage: 'Chuẩn bị...', etaText: '' });
+    setBulkImportProgress({ percent: 0, stage: uiText('Chuẩn bị...', 'Preparing...', '準備中...'), etaText: '' });
     if (bulkImportWaitTimerRef.current) {
       clearInterval(bulkImportWaitTimerRef.current);
       bulkImportWaitTimerRef.current = null;
@@ -253,10 +254,10 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
 
     try {
       // 1) Generate edited Excel file (based on editable preview table)
-      setProgress(3, 'Chuẩn bị Excel...', '');
+      setProgress(3, uiText('Chuẩn bị Excel...', 'Preparing Excel...', 'Excelを準備中...'), '');
 
       const excelArrayBuffer = await bulkExcelFile.arrayBuffer();
-      setProgress(20, 'Đang ghi Excel...', '');
+      setProgress(20, uiText('Đang ghi Excel...', 'Writing Excel...', 'Excelを書き込み中...'), '');
       const wb = XLSX.read(excelArrayBuffer, { type: 'array' });
 
       const sheetOrder = bulkPreview?.sheetOrder?.length ? bulkPreview.sheetOrder : Object.keys(bulkPreview.bySheet || {});
@@ -318,7 +319,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
 
       let formZipFile = null;
       if (rowKeysWithReplacements.length > 0) {
-        setProgress(55, 'Đang build ZIP CV...', '');
+        setProgress(55, uiText('Đang build ZIP CV...', 'Building CV ZIP...', 'CVのZIPを作成中...'), '');
         let zip = new JSZip();
         if (bulkZipFile) {
           const origZipBuffer = await bulkZipFile.arrayBuffer();
@@ -337,7 +338,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const editedZipName = (bulkZipFile?.name || 'cv-replacements.zip').replace(/\.zip$/i, '-edited.zip');
         formZipFile = new File([zipBlob], editedZipName, { type: 'application/zip' });
-        setProgress(80, 'Đang sẵn sàng gửi dữ liệu...', '');
+        setProgress(80, uiText('Đang sẵn sàng gửi dữ liệu...', 'Ready to send data...', 'データ送信の準備中...'), '');
       }
 
       const fd = new FormData();
@@ -350,7 +351,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
 
       const cid = String(collaboratorId || '').trim();
       if (cid) fd.append('collaboratorId', cid);
-      setProgress(88, 'Đang import...', '');
+      setProgress(88, uiText('Đang import...', 'Importing...', 'インポート中...'), '');
 
       // While waiting for backend response, display heuristic progress + ETA.
       const waitStart = Date.now();
@@ -363,8 +364,8 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
         const percent = 88 + (99 - 88) * eased;
         const remaining = Math.max(0, expectedMs - t);
         const sec = Math.ceil(remaining / 1000);
-        const etaText = remaining <= 0 ? 'Ước tính: < 1 phút' : `ETA ~ ${sec}s`;
-        setProgress(percent, 'Đang import...', etaText);
+        const etaText = remaining <= 0 ? uiText('Ước tính: < 1 phút', 'Estimated: < 1 minute', '見積もり: 1分未満') : `ETA ~ ${sec}s`;
+        setProgress(percent, uiText('Đang import...', 'Importing...', 'インポート中...'), etaText);
       }, 500);
 
       const res = await apiService.bulkImportAdminCVs(fd);
@@ -373,7 +374,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
         bulkImportWaitTimerRef.current = null;
       }
 
-      setProgress(100, 'Hoàn tất', '');
+      setProgress(100, uiText('Hoàn tất', 'Completed', '完了'), '');
 
       if (res?.success && res.data) {
         const groupBySheet = (arr) => {
@@ -394,14 +395,14 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
         notify.success(res.message || 'Import xong');
         onSuccess?.();
       } else {
-        notify.error(res?.message || 'Import thất bại');
+        notify.error(res?.message || uiText('Import thất bại', 'Import failed', 'インポートに失敗しました'));
       }
     } catch (error) {
       if (bulkImportWaitTimerRef.current) {
         clearInterval(bulkImportWaitTimerRef.current);
         bulkImportWaitTimerRef.current = null;
       }
-      notify.error(error.message || 'Import thất bại');
+      notify.error(error.message || uiText('Import thất bại', 'Import failed', 'インポートに失敗しました'));
     } finally {
       setBulkImportLoading(false);
       if (bulkImportStartAtRef.current) {
@@ -627,7 +628,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
                   }));
                 }}
               >
-                {t.clear || 'Bỏ thay thế'}
+                {t.clear || uiText('Bỏ thay thế', 'Remove replacement', '置き換えを解除')}
               </button>
             ) : null}
           </div>
@@ -774,7 +775,7 @@ const BulkImportCandidatesModal = ({ isOpen, onClose, onSuccess }) => {
               >
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="text-[9px] font-semibold" style={{ color: '#0f172a' }}>
-                    {bulkImportProgress.stage || 'Đang import...'}
+                    {bulkImportProgress.stage || uiText('Đang import...', 'Importing...', 'インポート中...')}
                   </div>
                   <div className="text-[9px] font-semibold" style={{ color: '#2563eb' }}>
                     {bulkImportProgress.percent}%

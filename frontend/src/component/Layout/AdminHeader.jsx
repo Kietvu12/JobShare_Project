@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useNotification } from '../../context/NotificationContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 function logAdminNotif(level, scope, detail) {
   const payload = { scope, ...detail };
@@ -194,6 +195,7 @@ const AdminHeader = () => {
   useEffect(() => {
     let timer;
     const tick = () => {
+      if (document.visibilityState === 'hidden') return;
       refreshAdminNotifCount();
       refreshSupportChatUnreadCount();
     };
@@ -201,19 +203,24 @@ const AdminHeader = () => {
     loadAdminNotifications();
     timer = setInterval(tick, 45000);
     const onFocus = () => tick();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
     const onSupportChatRead = () => refreshSupportChatUnreadCount();
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('admin-support-chat-read', onSupportChatRead);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('admin-support-chat-read', onSupportChatRead);
     };
   }, []);
 
   useEffect(() => {
     let mounted = true;
-    const controller = new AbortController();
+    let controller = new AbortController();
     adminNotifStreamAbortRef.current = controller;
 
     const patchLocalOnIncoming = (payload) => {
@@ -229,79 +236,120 @@ const AdminHeader = () => {
       setAdminNotifUnread((c) => (typeof c === 'number' ? c + 1 : 1));
     };
 
-    const start = async () => {
-      let response = null;
-      try {
-        response = await apiService.streamAdminNotifications({ signal: controller.signal });
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-        logAdminNotif('error', 'streamConnect', {
-          message: error?.message,
-          status: error?.status,
-        });
+    const waitIfHidden = () => new Promise((resolve) => {
+      if (document.visibilityState !== 'hidden') {
+        resolve();
         return;
       }
-
-      if (!response || !response.ok || !response.body) {
-        logAdminNotif('error', 'streamConnect', {
-          message: 'Phản hồi stream không hợp lệ',
-          ok: response?.ok,
-          status: response?.status,
-          statusText: response?.statusText,
-          hasBody: Boolean(response?.body),
-        });
-        return;
-      }
-
-      if (!mounted) return;
-
-      logAdminNotif('info', 'streamConnect', { status: response.status });
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      const processEventBlock = (block) => {
-        const lines = block.split('\n').map((l) => l.trimEnd());
-        let eventName = null;
-        let dataStr = null;
-        for (const line of lines) {
-          if (line.startsWith('event:')) eventName = line.slice('event:'.length).trim();
-          if (line.startsWith('data:')) dataStr = line.slice('data:'.length).trim();
+      const onVis = () => {
+        if (document.visibilityState === 'visible') {
+          document.removeEventListener('visibilitychange', onVis);
+          resolve();
         }
-        if (eventName === 'notification' && dataStr) {
-          try {
-            const payload = JSON.parse(dataStr);
-            logAdminNotif('info', 'streamEvent', { eventName, payload });
-            patchLocalOnIncoming(payload);
-          } catch (error) {
-            logAdminNotif('error', 'streamEvent', {
-              message: 'Không parse được payload SSE',
-              dataStr,
-              parseError: error?.message,
+      };
+      document.addEventListener('visibilitychange', onVis);
+    });
+
+    const start = async () => {
+      while (mounted) {
+        await waitIfHidden();
+        if (!mounted) return;
+        controller = new AbortController();
+        adminNotifStreamAbortRef.current = controller;
+        let response = null;
+        try {
+          response = await apiService.streamAdminNotifications({ signal: controller.signal });
+        } catch (error) {
+          if (!mounted || error?.name === 'AbortError') {
+            if (!mounted) return;
+            if (document.visibilityState === 'hidden') {
+              await waitIfHidden();
+              continue;
+            }
+            await new Promise((r) => setTimeout(r, 1500));
+            continue;
+          }
+          logAdminNotif('error', 'streamConnect', {
+            message: error?.message,
+            status: error?.status,
+          });
+          await new Promise((r) => setTimeout(r, 5000));
+          continue;
+        }
+
+        if (!response || !response.ok || !response.body) {
+          logAdminNotif('error', 'streamConnect', {
+            message: 'Phản hồi stream không hợp lệ',
+            ok: response?.ok,
+            status: response?.status,
+            statusText: response?.statusText,
+            hasBody: Boolean(response?.body),
+          });
+          await new Promise((r) => setTimeout(r, 5000));
+          continue;
+        }
+
+        if (!mounted) return;
+
+        logAdminNotif('info', 'streamConnect', { status: response.status });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        const processEventBlock = (block) => {
+          const lines = block.split('\n').map((l) => l.trimEnd());
+          let eventName = null;
+          let dataStr = null;
+          for (const line of lines) {
+            if (line.startsWith('event:')) eventName = line.slice('event:'.length).trim();
+            if (line.startsWith('data:')) dataStr = line.slice('data:'.length).trim();
+          }
+          if (eventName === 'notification' && dataStr) {
+            try {
+              const payload = JSON.parse(dataStr);
+              logAdminNotif('info', 'streamEvent', { eventName, payload });
+              patchLocalOnIncoming(payload);
+            } catch (error) {
+              logAdminNotif('error', 'streamEvent', {
+                message: 'Không parse được payload SSE',
+                dataStr,
+                parseError: error?.message,
+              });
+            }
+          }
+        };
+
+        try {
+          while (mounted) {
+            if (document.visibilityState === 'hidden') {
+              controller.abort();
+              break;
+            }
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split('\n\n');
+            buffer = parts.pop() || '';
+            for (const part of parts) {
+              const trimmed = part.trim();
+              if (trimmed) processEventBlock(trimmed);
+            }
+          }
+        } catch (error) {
+          if (error?.name !== 'AbortError') {
+            logAdminNotif('error', 'streamRead', {
+              message: error?.message,
+              name: error?.name,
             });
           }
         }
-      };
-
-      try {
-        while (mounted) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const parts = buffer.split('\n\n');
-          buffer = parts.pop() || '';
-          for (const part of parts) {
-            const trimmed = part.trim();
-            if (trimmed) processEventBlock(trimmed);
-          }
+        if (!mounted) return;
+        if (document.visibilityState === 'hidden') {
+          await waitIfHidden();
+        } else {
+          await new Promise((r) => setTimeout(r, 1500));
         }
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-        logAdminNotif('error', 'streamRead', {
-          message: error?.message,
-          name: error?.name,
-        });
       }
     };
 
@@ -532,13 +580,13 @@ const AdminHeader = () => {
       // - Nếu đang chạy => start trả 409 => tự gọi stop
       try {
         const res = await apiService.startAutoParseCVs();
-        if (!res?.success) throw new Error(res?.message || 'Không thể bắt đầu auto-parse CV');
+        if (!res?.success) throw new Error(res?.message || uiText('Không thể bắt đầu auto-parse CV', 'Could not start CV auto-parse', 'CV自動解析を開始できません'));
         setAutoParseRunning(true);
-        notify.info('Đã bật auto-parse CV (chạy ngầm).');
+        notify.info(uiText('Đã bật auto-parse CV (chạy ngầm).', 'CV auto-parse enabled (running in the background).', 'CVの自動解析を有効にしました（バックグラウンドで実行）。'));
       } catch (err) {
         if (err?.status === 409) {
           const res = await apiService.stopAutoParseCVs();
-          if (!res?.success) throw new Error(res?.message || 'Không thể tắt auto-parse CV');
+          if (!res?.success) throw new Error(res?.message || uiText('Không thể tắt auto-parse CV', 'Could not stop CV auto-parse', 'CV自動解析を停止できません'));
           const { processed, success, failed } = res?.data || {};
           setAutoParseRunning(false);
           notify.success(
@@ -550,7 +598,7 @@ const AdminHeader = () => {
       }
     } catch (err) {
       console.error('auto-parse toggle error:', err);
-      notify.error(err?.message || 'Có lỗi khi thao tác auto-parse CV');
+      notify.error(err?.message || uiText('Có lỗi khi thao tác auto-parse CV', 'An error occurred while operating CV auto-parse', 'CV自動解析の操作中にエラーが発生しました'));
     } finally {
       setAutoParseBusy(false);
     }
@@ -636,7 +684,7 @@ const AdminHeader = () => {
 
                 <div className="px-3 py-2 border-t" style={{ borderColor: '#f3f4f6' }}>
                   <div className="text-[10px] font-bold uppercase" style={{ color: '#6b7280' }}>
-                    Tính năng nhanh
+                    {uiText('Tính năng nhanh', 'Quick features', 'クイック機能')}
                   </div>
                   <button
                     type="button"
@@ -681,7 +729,7 @@ const AdminHeader = () => {
                               </button>
                             ))}
                         {(globalSearchResults.jobs || []).length === 0 && (
-                          <div className="text-[10px] text-gray-400 px-2 py-1">Không có kết quả</div>
+                          <div className="text-[10px] text-gray-400 px-2 py-1">{uiText('Không có kết quả', 'No results', '結果がありません')}</div>
                         )}
                           </div>
                         </div>
@@ -702,7 +750,7 @@ const AdminHeader = () => {
                               </button>
                             ))}
                         {(globalSearchResults.cvs || []).length === 0 && (
-                          <div className="text-[10px] text-gray-400 px-2 py-1">Không có kết quả</div>
+                          <div className="text-[10px] text-gray-400 px-2 py-1">{uiText('Không có kết quả', 'No results', '結果がありません')}</div>
                         )}
                           </div>
                         </div>
@@ -723,7 +771,7 @@ const AdminHeader = () => {
                               </button>
                             ))}
                         {(globalSearchResults.collaborators || []).length === 0 && (
-                          <div className="text-[10px] text-gray-400 px-2 py-1">Không có kết quả</div>
+                          <div className="text-[10px] text-gray-400 px-2 py-1">{uiText('Không có kết quả', 'No results', '結果がありません')}</div>
                         )}
                           </div>
                         </div>
@@ -736,7 +784,7 @@ const AdminHeader = () => {
                   (globalSearchResults.cvs?.length || 0) === 0 &&
                   (globalSearchResults.collaborators?.length || 0) === 0 && (
                     <div className="text-[10px] mt-2" style={{ color: '#64748b' }}>
-                      Không có dữ liệu phù hợp. Thử từ khóa khác.
+                      {uiText('Không có dữ liệu phù hợp. Thử từ khóa khác.', 'No matching data. Try another keyword.', '該当するデータがありません。別のキーワードをお試しください。')}
                     </div>
                   )}
                   </div>
@@ -744,7 +792,7 @@ const AdminHeader = () => {
 
                 {(String(headerSearch || '').trim().length < 2 || (globalSearchResults.jobs || []).length === 0) && recentHeaderSearches.length > 0 && (
                   <div className="border-t" style={{ borderColor: '#f3f4f6' }}>
-                    <div className="px-3 py-2 text-[10px] font-bold" style={{ color: '#6b7280' }}>Gợi ý gần đây</div>
+                    <div className="px-3 py-2 text-[10px] font-bold" style={{ color: '#6b7280' }}>{uiText('Gợi ý gần đây', 'Recent suggestions', '最近の候補')}</div>
                     {recentHeaderSearches.map((q) => (
                       <button
                         key={q}

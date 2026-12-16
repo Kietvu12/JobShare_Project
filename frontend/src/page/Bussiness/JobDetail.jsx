@@ -38,6 +38,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 const BASE_TABS = ['Tổng quan', 'Mô tả công việc']
 const AI_TAB = 'AI gợi ý'
@@ -50,10 +51,10 @@ const JOB_DETAIL_ACTION_BTN_GROUP_CLASS =
 
 const RECRUITMENT_TYPE_LABELS = {
   1: 'Full-time',
-  2: 'Hợp đồng có thời hạn',
-  3: 'Phái cử',
-  4: 'Bán thời gian',
-  5: 'Uỷ thác',
+  get 2() { return uiText('Hợp đồng có thời hạn', 'Fixed-term contract', '有期契約'); },
+  get 3() { return uiText('Phái cử', 'Dispatch', '派遣'); },
+  get 4() { return uiText('Bán thời gian', 'Part-time', 'パートタイム'); },
+  get 5() { return uiText('Uỷ thác', 'Entrusted', '委託'); },
 }
 
 /** Trạng thái WS trước khi vào pipeline tuyển chọn chung (Scout Ủy Thác) */
@@ -77,11 +78,18 @@ function jobDetailTabButtonClass(active) {
   ].join(' ')
 }
 
+function tabLabel(tab) {
+  if (tab === 'Tổng quan') return uiText('Tổng quan', 'Overview', '概要')
+  if (tab === 'Mô tả công việc') return uiText('Mô tả công việc', 'Job description', '求人内容')
+  if (tab === 'AI gợi ý') return uiText('AI gợi ý', 'AI suggestions', 'AI提案')
+  return tab
+}
+
 function JobDetailPageTabs({ tabs, activeTab, onChange, className = '' }) {
   return (
     <nav
       className={`flex overflow-x-auto scrollbar-hide border-b border-slate-200/90 ${className}`}
-      aria-label="Phân vùng chi tiết JD"
+      aria-label={uiText('Phân vùng chi tiết JD', 'JD detail sections', 'JD詳細セクション')}
     >
       {tabs.map((tab) => {
         const active = activeTab === tab
@@ -93,7 +101,7 @@ function JobDetailPageTabs({ tabs, activeTab, onChange, className = '' }) {
             aria-current={active ? 'page' : undefined}
             className={jobDetailTabButtonClass(active)}
           >
-            {tab}
+            {tabLabel(tab)}
             {active ? (
               <span
                 className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#0077B6] sm:inset-x-4"
@@ -119,7 +127,7 @@ function JobDetailTitleRow({ title, onEdit, variant = 'page' }) {
         type="button"
         onClick={onEdit}
         className="-mt-px inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-[#0077B6]/10 hover:text-[#0077B6]"
-        aria-label="Sửa JD"
+        aria-label={uiText('Sửa JD', 'Edit JD', 'JDを編集')}
       >
         <Pencil className="h-4 w-4" />
       </button>
@@ -160,11 +168,11 @@ const jobDetailPageStyles = `
 
 function getJobStatusMeta(status) {
   const n = Number(status)
-  if (n === 1) return { label: 'Đang tuyển', color: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' }
-  if (n === 0) return { label: 'Nháp', color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' }
-  if (n === 4) return { label: 'Tạm dừng', color: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' }
-  if (n === 2 || n === 3) return { label: 'Đã đóng', color: 'bg-slate-100 text-slate-500', dot: 'bg-slate-400' }
-  return { label: 'Không xác định', color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' }
+  if (n === 1) return { label: uiText('Đang tuyển', 'Recruiting', '募集中'), color: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' }
+  if (n === 0) return { label: uiText('Nháp', 'Draft', '下書き'), color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' }
+  if (n === 4) return { label: uiText('Tạm dừng', 'Paused', '一時停止'), color: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' }
+  if (n === 2 || n === 3) return { label: uiText('Đã đóng', 'Closed', '終了'), color: 'bg-slate-100 text-slate-500', dot: 'bg-slate-400' }
+  return { label: uiText('Không xác định', 'Unknown', '不明'), color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' }
 }
 
 function formatDate(value) {
@@ -237,7 +245,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
       setTopCandidates(top)
     } catch (e) {
       const is404 = e?.status === 404 || String(e?.message || '').includes('404')
-      setMatchError(is404 ? 'AI đang tính toán điểm phù hợp. Vui lòng thử lại sau vài phút.' : (e?.message || 'Không tải được gợi ý AI'))
+      setMatchError(is404 ? 'AI đang tính toán điểm phù hợp. Vui lòng thử lại sau vài phút.' : (e?.message || uiText('Không tải được gợi ý AI', 'Could not load AI suggestions', 'AI提案を読み込めませんでした')))
       setMatchSummary(null)
       setTopCandidates([])
     } finally {
@@ -319,7 +327,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
     loadJobNominations()
   }, [loadJobNominations])
 
-  const statusMeta = useMemo(() => getJobStatusMeta(job?.status), [job?.status])
+  const statusMeta = useMemo(() => getJobStatusMeta(job?.status), [job?.status, language])
   const isOnCtvMarketplace = !!(job?.isMarketplace || job?.isDirectRecruitment)
   const pageTabs = useMemo(
     () => (isOnCtvMarketplace ? [...BASE_TABS, AI_TAB] : BASE_TABS),
@@ -333,76 +341,76 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
   }, [isOnCtvMarketplace, activeTab])
   const recruitmentLabel = RECRUITMENT_TYPE_LABELS[Number(job?.recruitmentType ?? job?.recruitment_type)] || 'Full-time'
   const location = job?.interviewLocation || job?.interview_location || ''
-  const jobTitle = job?.title || job?.titleEn || job?.titleJp || 'Chi tiết JD'
+  const jobTitle = job?.title || job?.titleEn || job?.titleJp || uiText('Chi tiết JD', 'JD details', 'JD詳細')
   const categoryLevel = job?.categoryExperience || job?.category_experience || ''
   const jobCodeDisplay = job?.jobCode || job?.job_code || job?.jobNumber || job?.job_number || ''
   const noRecruitmentMetrics = !metricsLoading && (recruitmentMetrics?.totalNominations ?? 0) === 0
   const matchStats = matchSummary?.matchStats || [
-    { value: 0, label: 'Hồ sơ rất phù hợp', sub: '(Match ≥ 85%)' },
-    { value: 0, label: 'Hồ sơ phù hợp', sub: '(Match 60% - 84%)' },
-    { value: 0, label: 'Hồ sơ tiềm năng', sub: '(Match 40% - 59%)' },
+    { value: 0, label: uiText('Hồ sơ rất phù hợp', 'Highly suitable profiles', '非常にマッチするプロフィール'), sub: '(Match ≥ 85%)' },
+    { value: 0, label: uiText('Hồ sơ phù hợp', 'Suitable profiles', 'マッチするプロフィール'), sub: '(Match 60% - 84%)' },
+    { value: 0, label: uiText('Hồ sơ tiềm năng', 'Potential profiles', '有望なプロフィール'), sub: '(Match 40% - 59%)' },
   ]
   const matchedTotal = matchSummary?.total ?? 0
   const avgScore = matchSummary?.avgScore ?? 0
   const healthCards = useMemo(() => {
     const poolScore = scoutTotal > 0 ? Math.min(100, Math.round((matchedTotal / scoutTotal) * 100) + 40) : 0
-    const poolRating = scoutTotal > 0 ? getRecruitmentRating(poolScore) : 'Chưa đủ dữ liệu'
-    const qualityRating = matchedTotal > 0 ? getRecruitmentRating(avgScore) : 'Chưa đủ dữ liệu'
+    const poolRating = scoutTotal > 0 ? getRecruitmentRating(poolScore) : uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足')
+    const qualityRating = matchedTotal > 0 ? getRecruitmentRating(avgScore) : uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足')
     return [
       {
         icon: Users,
         score: scoutTotal > 0 ? poolScore : 0,
         showScore: scoutTotal > 0,
-        scoreDisplay: 'Chưa đủ dữ liệu',
-        label: 'Nguồn ứng viên',
+        scoreDisplay: uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足'),
+        label: uiText('Nguồn ứng viên', 'Candidate source', '候補者ソース'),
         rating: poolRating,
-        tooltip: 'Dựa trên quy mô kho Scout và số gợi ý AI khớp JD.',
+        tooltip: uiText('Dựa trên quy mô kho Scout và số gợi ý AI khớp JD.', 'Based on the Scout pool size and the number of AI suggestions matching the JD.', 'Scoutプールの規模とJDに合致するAI提案数に基づきます。'),
         lines: scoutTotal > 0
-          ? [`${scoutTotal.toLocaleString('vi-VN')} ứng viên Scout`, `${matchedTotal.toLocaleString('vi-VN')} gợi ý AI`]
-          : ['Chưa có dữ liệu Scout cho JD'],
+          ? [uiText(`${scoutTotal.toLocaleString('vi-VN')} ứng viên Scout`, `${scoutTotal.toLocaleString('vi-VN')} Scout candidates`, `Scout候補者${scoutTotal.toLocaleString('vi-VN')}名`), uiText(`${matchedTotal.toLocaleString('vi-VN')} gợi ý AI`, `${matchedTotal.toLocaleString('vi-VN')} AI suggestions`, `AI提案${matchedTotal.toLocaleString('vi-VN')}件`)]
+          : [uiText('Chưa có dữ liệu Scout cho JD', 'No Scout data for this JD yet', 'このJDのScoutデータはまだありません')],
       },
       {
         icon: Sparkles,
         score: matchedTotal > 0 ? (avgScore || 0) : 0,
         showScore: matchedTotal > 0,
-        scoreDisplay: 'Chưa đủ dữ liệu',
-        label: 'Chất lượng ứng viên',
+        scoreDisplay: uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足'),
+        label: uiText('Chất lượng ứng viên', 'Candidate quality', '候補者の質'),
         rating: qualityRating,
-        tooltip: 'Điểm match trung bình của các hồ sơ AI gợi ý cho JD.',
+        tooltip: uiText('Điểm match trung bình của các hồ sơ AI gợi ý cho JD.', 'Average match score of AI-suggested profiles for the JD.', 'JDに対するAI提案プロフィールの平均マッチ度です。'),
         lines: matchedTotal > 0
-          ? [`${matchedTotal.toLocaleString('vi-VN')} hồ sơ phù hợp`, `Match TB: ${avgScore || 0}%`]
-          : ['Chưa có hồ sơ match'],
+          ? [uiText(`${matchedTotal.toLocaleString('vi-VN')} hồ sơ phù hợp`, `${matchedTotal.toLocaleString('vi-VN')} matching profiles`, `適合プロフィール${matchedTotal.toLocaleString('vi-VN')}件`), uiText(`Match TB: ${avgScore || 0}%`, `Avg match: ${avgScore || 0}%`, `平均マッチ度: ${avgScore || 0}%`)]
+          : [uiText('Chưa có hồ sơ match', 'No matching profiles yet', 'マッチするプロフィールはまだありません')],
       },
       {
         icon: BarChart3,
         score: noRecruitmentMetrics ? 0 : (recruitmentMetrics?.performanceScore ?? 0),
         showScore: !noRecruitmentMetrics && !metricsLoading,
-        scoreDisplay: metricsLoading ? '…' : 'Chưa đủ dữ liệu',
-        label: 'Hiệu suất tuyển dụng',
-        rating: metricsLoading ? '…' : (noRecruitmentMetrics ? 'Chưa đủ dữ liệu' : (recruitmentMetrics?.performanceRating ?? '—')),
-        tooltip: 'Tỷ lệ phản hồi và chuyển tiếp tích cực trên đơn tiến cử (7 ngày gần nhất).',
+        scoreDisplay: metricsLoading ? '…' : uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足'),
+        label: uiText('Hiệu suất tuyển dụng', 'Recruitment performance', '採用パフォーマンス'),
+        rating: metricsLoading ? '…' : (noRecruitmentMetrics ? uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足') : (recruitmentMetrics?.performanceRating ?? '—')),
+        tooltip: uiText('Tỷ lệ phản hồi và chuyển tiếp tích cực trên đơn tiến cử (7 ngày gần nhất).', 'Response rate and positive progression rate on nominations (last 7 days).', '推薦への返信率と前向きな進行率（直近7日間）。'),
         lines: metricsLoading
-          ? ['Đang tính toán...']
+          ? [uiText('Đang tính toán...', 'Calculating...', '計算中...')]
           : (noRecruitmentMetrics
-            ? ['Cần thêm đơn ứng tuyển để tính điểm']
+            ? [uiText('Cần thêm đơn ứng tuyển để tính điểm', 'More applications are needed to calculate the score', 'スコア算出にはさらに応募が必要です')]
             : (recruitmentMetrics?.performanceLines || [])),
       },
       {
         icon: Clock,
         score: noRecruitmentMetrics ? 0 : (recruitmentMetrics?.speedScore ?? 0),
         showScore: !noRecruitmentMetrics && !metricsLoading,
-        scoreDisplay: metricsLoading ? '…' : 'Chưa đủ dữ liệu',
-        label: 'Tốc độ tuyển dụng',
-        rating: metricsLoading ? '…' : (noRecruitmentMetrics ? 'Chưa đủ dữ liệu' : (recruitmentMetrics?.speedRating ?? '—')),
-        tooltip: 'Thời gian có ứng viên đầu tiên, tần suất đơn mới và thời gian phản hồi.',
+        scoreDisplay: metricsLoading ? '…' : uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足'),
+        label: uiText('Tốc độ tuyển dụng', 'Hiring speed', '採用スピード'),
+        rating: metricsLoading ? '…' : (noRecruitmentMetrics ? uiText('Chưa đủ dữ liệu', 'Not enough data', 'データ不足') : (recruitmentMetrics?.speedRating ?? '—')),
+        tooltip: uiText('Thời gian có ứng viên đầu tiên, tần suất đơn mới và thời gian phản hồi.', 'Time to first candidate, frequency of new nominations and response time.', '最初の候補者までの時間、新規推薦の頻度、返信時間。'),
         lines: metricsLoading
-          ? ['Đang tính toán...']
+          ? [uiText('Đang tính toán...', 'Calculating...', '計算中...')]
           : (noRecruitmentMetrics
-            ? ['Cần thêm đơn ứng tuyển để tính điểm']
+            ? [uiText('Cần thêm đơn ứng tuyển để tính điểm', 'More applications are needed to calculate the score', 'スコア算出にはさらに応募が必要です')]
             : (recruitmentMetrics?.speedLines || [])),
       },
     ]
-  }, [scoutTotal, matchedTotal, avgScore, recruitmentMetrics, metricsLoading, noRecruitmentMetrics])
+  }, [scoutTotal, matchedTotal, avgScore, recruitmentMetrics, metricsLoading, noRecruitmentMetrics, language])
 
   const aiInsights = useMemo(() => {
     const topSkills = new Map()
@@ -418,19 +426,19 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
     const skillsText = [...topSkills.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k).join(', ') || '—'
     const locText = [...topLocations.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(', ') || '—'
     return [
-      { icon: TrendingUp, label: 'Match trung bình', value: `${avgScore || 0}%`, valueColor: '#10b981' },
-      { icon: Sparkles, label: 'Kỹ năng match mạnh', value: skillsText },
-      { icon: MapPin, label: 'Khu vực có nhiều ứng viên', value: locText },
-      { icon: DollarSign, label: 'Mức lương phổ biến', value: '—' },
+      { icon: TrendingUp, label: uiText('Match trung bình', 'Average match', '平均マッチ度'), value: `${avgScore || 0}%`, valueColor: '#10b981' },
+      { icon: Sparkles, label: uiText('Kỹ năng match mạnh', 'Strong skill matches', '強くマッチするスキル'), value: skillsText },
+      { icon: MapPin, label: uiText('Khu vực có nhiều ứng viên', 'Areas with many candidates', '候補者が多いエリア'), value: locText },
+      { icon: DollarSign, label: uiText('Mức lương phổ biến', 'Common salary range', '一般的な給与レンジ'), value: '—' },
     ]
-  }, [topCandidates, avgScore])
+  }, [topCandidates, avgScore, language])
 
   const activities = useMemo(() => {
     const list = []
     if (job?.createdAt || job?.created_at) {
       list.push({
         icon: FileText, iconColor: 'text-blue-500', iconBg: 'bg-blue-50',
-        text: 'JD được đăng lên hệ thống',
+        text: uiText('JD được đăng lên hệ thống', 'JD posted to the system', 'システムに掲載されたJD'),
         time: formatDate(job.createdAt || job.created_at),
       })
     }
@@ -439,26 +447,26 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
     if (updated && updated !== created) {
       list.push({
         icon: Pencil, iconColor: 'text-slate-600', iconBg: 'bg-slate-100',
-        text: 'JD được cập nhật',
+        text: uiText('JD được cập nhật', 'JD updated', '更新されたJD'),
         time: formatDate(updated),
       })
     }
     jobNominations.slice(0, 5).forEach((app) => {
       list.push({
         icon: User, iconColor: 'text-emerald-600', iconBg: 'bg-emerald-50',
-        text: `${app.candidateName || 'Ứng viên'} đã ứng tuyển vào JD này`,
+        text: uiText(`${app.candidateName || 'Ứng viên'} đã ứng tuyển vào JD này`, `${app.candidateName || 'A candidate'} applied to this JD`, `${app.candidateName || '候補者'}がこのJDに応募しました`),
         time: formatDate(app.appliedAt),
       })
     })
     if (matchedTotal > 0) {
       list.push({
         icon: Sparkles, iconColor: 'text-violet-500', iconBg: 'bg-violet-50',
-        text: `AI gợi ý ${matchedTotal.toLocaleString('vi-VN')} ứng viên phù hợp`,
+        text: uiText(`AI gợi ý ${matchedTotal.toLocaleString('vi-VN')} ứng viên phù hợp`, `AI suggested ${matchedTotal.toLocaleString('vi-VN')} matching candidates`, `AIが適合候補者${matchedTotal.toLocaleString('vi-VN')}名を提案しました`),
         time: formatDate(job?.updatedAt || job?.updated_at || job?.createdAt || job?.created_at),
       })
     }
     return list.slice(0, 8)
-  }, [job, matchedTotal, jobNominations])
+  }, [job, matchedTotal, jobNominations, language])
 
   const serviceButtons = useMemo(() => {
     if (!job?.id) return []
@@ -468,8 +476,8 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
     return [
       {
         id: 'scout',
-        label: 'Scout Trực Tiếp',
-        hint: 'Tìm & unlock ứng viên',
+        label: uiText('Scout Trực Tiếp', 'Direct Scout', 'ダイレクトスカウト'),
+        hint: uiText('Tìm & unlock ứng viên', 'Find & unlock candidates', '候補者を検索・アンロック'),
         active: matchedTotal > 0 || scoutTotal > 0,
         icon: scout.icon,
         iconColor: scout.iconColor,
@@ -488,7 +496,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
       },
       {
         id: 'branding',
-        label: 'Thương hiệu TD',
+        label: uiText('Thương hiệu TD', 'Employer branding', '採用ブランディング'),
         hint: 'Landing & branding',
         active: false,
         icon: branding.icon,
@@ -503,7 +511,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
     return (
       <div className={`${embedded ? 'h-full' : 'h-screen'} bg-slate-50 flex items-center justify-center text-slate-500 text-sm gap-2`}>
         <Loader2 className="w-4 h-4 animate-spin" />
-        Đang tải chi tiết JD...
+        {uiText('Đang tải chi tiết JD...', 'Loading JD details...', 'JD詳細を読み込み中...')}
       </div>
     )
   }
@@ -511,10 +519,10 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
   if (!job) {
     return (
       <div className={`${embedded ? 'h-full' : 'h-screen'} bg-slate-50 flex flex-col items-center justify-center text-slate-500 text-sm gap-3`}>
-        <p>Không tìm thấy JD.</p>
+        <p>{uiText('Không tìm thấy JD.', 'JD not found.', 'JDが見つかりません。')}</p>
         {!embedded && (
           <button type="button" onClick={() => navigate('/business/jobs')} className="text-blue-600 font-semibold text-xs">
-            Quay lại danh sách
+            {uiText('Quay lại danh sách', 'Back to list', '一覧に戻る')}
           </button>
         )}
       </div>
@@ -542,7 +550,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
 
   const overviewBlocks = (
     <>
-      <HealthOverviewGrid cards={healthCards} title="Recruitment Health của JD" />
+      <HealthOverviewGrid cards={healthCards} title={uiText('Recruitment Health của JD', 'JD Recruitment Health', 'JDのRecruitment Health')} />
       {isOnCtvMarketplace ? (
         <JobDetailNominationsPanel
           loading={nominationsLoading}
@@ -570,7 +578,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
               </span>
               {isOnCtvMarketplace ? (
                 <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800 sm:text-sm">
-                  Tiến cử trực tiếp với DN
+                  {uiText('Tiến cử trực tiếp với DN', 'Direct nomination with the company', '企業への直接推薦')}
                 </span>
               ) : null}
             </div>
@@ -582,7 +590,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 biz-jd-muted">
               <MetaItem icon={MapPin}>{location}</MetaItem>
               <MetaItem icon={Clock}>{recruitmentLabel}</MetaItem>
-              <MetaItem icon={Hash}>{jobCodeDisplay ? `Mã: ${jobCodeDisplay}` : `ID: ${job.id}`}</MetaItem>
+              <MetaItem icon={Hash}>{jobCodeDisplay ? uiText(`Mã: ${jobCodeDisplay}`, `Code: ${jobCodeDisplay}`, `コード: ${jobCodeDisplay}`) : `ID: ${job.id}`}</MetaItem>
             </div>
             <div className={JOB_DETAIL_ACTION_BTN_GROUP_CLASS}>
               <button type="button" onClick={() => navigate(scoutHref)} className={JOB_DETAIL_OUTLINE_BTN_CLASS}>
@@ -634,9 +642,9 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
         <div className="business-homepage-ui business-jobs-ui business-app-ui biz-jd-page-column bg-[#f9f9f9]">
           <div className="shrink-0 space-y-3 px-4 pt-3 pb-0 sm:px-5 sm:pt-4 lg:px-6 lg:pt-5">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 sm:text-sm">
-            <button type="button" onClick={() => navigate('/business/jobs')} className="hover:text-[#0077B6]">Quản lý JD</button>
+            <button type="button" onClick={() => navigate('/business/jobs')} className="hover:text-[#0077B6]">{uiText('Quản lý JD', 'JD management', 'JD管理')}</button>
             <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-            <span className="font-semibold text-slate-600">Chi tiết JD</span>
+            <span className="font-semibold text-slate-600">{uiText('Chi tiết JD', 'JD details', 'JD詳細')}</span>
           </div>
           <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-4 shadow-sm sm:px-5 sm:py-5">
             <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -646,7 +654,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
               </span>
               {isOnCtvMarketplace ? (
                 <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800 sm:text-sm">
-                  Tiến cử trực tiếp với DN
+                  {uiText('Tiến cử trực tiếp với DN', 'Direct nomination with the company', '企業への直接推薦')}
                 </span>
               ) : null}
             </div>
@@ -659,18 +667,18 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <MetaItem icon={MapPin}>{location}</MetaItem>
               <MetaItem icon={Clock}>{recruitmentLabel}</MetaItem>
-              <MetaItem icon={Award}>{categoryLevel ? `Cấp bậc: ${categoryLevel}` : ''}</MetaItem>
-              <MetaItem icon={Hash}>{jobCodeDisplay ? `Mã JD: ${jobCodeDisplay}` : `ID: ${job.id}`}</MetaItem>
+              <MetaItem icon={Award}>{categoryLevel ? uiText(`Cấp bậc: ${categoryLevel}`, `Level: ${categoryLevel}`, `レベル: ${categoryLevel}`) : ''}</MetaItem>
+              <MetaItem icon={Hash}>{jobCodeDisplay ? uiText(`Mã JD: ${jobCodeDisplay}`, `JD code: ${jobCodeDisplay}`, `JDコード: ${jobCodeDisplay}`) : `ID: ${job.id}`}</MetaItem>
             </div>
 
             <div className="mt-3 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <p className="min-w-0 text-xs text-slate-500 sm:text-sm">
-                Ngày đăng: {formatDate(job.createdAt || job.created_at)}
+                {uiText('Ngày đăng', 'Posted', '掲載日')}: {formatDate(job.createdAt || job.created_at)}
                 {job.updatedAt || job.updated_at ? (
-                  <> · Cập nhật: {formatDate(job.updatedAt || job.updated_at)}</>
+                  <> · {uiText('Cập nhật', 'Updated', '更新')}: {formatDate(job.updatedAt || job.updated_at)}</>
                 ) : null}
                 {job.expiredAt || job.expired_at ? (
-                  <> · Hết hạn: {formatDate(job.expiredAt || job.expired_at)}</>
+                  <> · {uiText('Hết hạn', 'Expires', '期限')}: {formatDate(job.expiredAt || job.expired_at)}</>
                 ) : null}
               </p>
               <div className={`${JOB_DETAIL_ACTION_BTN_GROUP_CLASS} shrink-0 sm:justify-items-stretch`}>
@@ -679,7 +687,7 @@ const JobDetail = ({ embedded = false, jobId: jobIdProp }) => {
                   onClick={() => navigate(`/business/scout/direct?jobId=${job.id}`)}
                   className={JOB_DETAIL_OUTLINE_BTN_CLASS}
                 >
-                  Tìm ứng viên với Scout
+                  {uiText('Tìm ứng viên với Scout', 'Find candidates with Scout', 'Scoutで候補者を探す')}
                 </button>
                 <button
                   type="button"

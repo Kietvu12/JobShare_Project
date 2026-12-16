@@ -13,6 +13,7 @@ import {
   CV_TPL_FONT_WEIGHT,
   CV_TPL_TABLE_STYLE,
 } from '../../utils/cvTemplateTypography.js';
+import { uiText } from '../../utils/uiText.js';
 
 /** Chuẩn hóa birthDate từ form/API (YYYY-MM-DD, ISO datetime, gạch dọc, thiếu số 0) → { y, mo, d }. */
 function parseIsoBirthParts(s) {
@@ -200,20 +201,20 @@ const CvTemplateCommon = ({
   const normalizeBirthPart = (value, maxLen) => String(value || '').replace(/\D/g, '').slice(0, maxLen);
   const validateYmdParts = (y, mo, d) => {
     if (!y && !mo && !d) return { ok: true, normalized: '', message: '' };
-    if (y.length !== 4 || mo.length === 0 || d.length === 0) return { ok: false, normalized: '', message: 'Vui lòng nhập đủ năm, tháng, ngày.' };
+    if (y.length !== 4 || mo.length === 0 || d.length === 0) return { ok: false, normalized: '', message: uiText('Vui lòng nhập đủ năm, tháng, ngày.', 'Please enter the full year, month and day.', '年・月・日をすべて入力してください。') };
     const yearNum = parseInt(y, 10);
     const monthNum = parseInt(mo, 10);
     const dayNum = parseInt(d, 10);
     if (Number.isNaN(yearNum) || Number.isNaN(monthNum) || Number.isNaN(dayNum)) {
-      return { ok: false, normalized: '', message: 'Ngày tháng không hợp lệ.' };
+      return { ok: false, normalized: '', message: uiText('Ngày tháng không hợp lệ.', 'Invalid date.', '日付が正しくありません。') };
     }
     if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) {
-      return { ok: false, normalized: '', message: 'Ngày tháng không hợp lệ.' };
+      return { ok: false, normalized: '', message: uiText('Ngày tháng không hợp lệ.', 'Invalid date.', '日付が正しくありません。') };
     }
     const normalized = `${String(yearNum).padStart(4, '0')}-${String(monthNum).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
     const check = new Date(`${normalized}T00:00:00`);
     if (Number.isNaN(check.getTime()) || check.getFullYear() !== yearNum || check.getMonth() + 1 !== monthNum || check.getDate() !== dayNum) {
-      return { ok: false, normalized: '', message: 'Ngày tháng không hợp lệ.' };
+      return { ok: false, normalized: '', message: uiText('Ngày tháng không hợp lệ.', 'Invalid date.', '日付が正しくありません。') };
     }
     return { ok: true, normalized, message: '' };
   };
@@ -530,7 +531,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, gender: '男' }))}
                         className={formData.gender === '男' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Nam"
+                        title={uiText('Chọn Nam', 'Select Male', '男性を選択')}
                       >
                         男
                       </button>
@@ -539,7 +540,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, gender: '女' }))}
                         className={formData.gender === '女' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Nữ"
+                        title={uiText('Chọn Nữ', 'Select Female', '女性を選択')}
                       >
                         女
                       </button>
@@ -748,8 +749,8 @@ const CvTemplateCommon = ({
                                   type="button"
                                   onClick={() => handleRemoveEducation(i)}
                                   className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50 cv-pdf-hide"
-                                  title="Xóa học vấn"
-                                  aria-label="Xóa học vấn"
+                                  title={uiText('Xóa học vấn', 'Delete education', '学歴を削除')}
+                                  aria-label={uiText('Xóa học vấn', 'Delete education', '学歴を削除')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -832,8 +833,8 @@ const CvTemplateCommon = ({
                                   type="button"
                                   onClick={() => handleRemoveWorkExperienceAt(i)}
                                   className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50 cv-pdf-hide"
-                                  title="Xóa 職歴"
-                                  aria-label="Xóa 職歴"
+                                  title={uiText('Xóa 職歴', 'Delete work history (職歴)', '職歴を削除')}
+                                  aria-label={uiText('Xóa 職歴', 'Delete work history (職歴)', '職歴を削除')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -914,8 +915,8 @@ const CvTemplateCommon = ({
                                 type="button"
                                 onClick={() => handleRemoveCertificate(i)}
                                 className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50 cv-pdf-hide"
-                                title="Xóa chứng chỉ"
-                                aria-label="Xóa chứng chỉ"
+                                title={uiText('Xóa chứng chỉ', 'Delete certificate', '資格を削除')}
+                                aria-label={uiText('Xóa chứng chỉ', 'Delete certificate', '資格を削除')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -980,7 +981,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, hasSpouse: '有' }))}
                         className={formData.hasSpouse === '有' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Có"
+                        title={uiText('Chọn Có', 'Select Yes', '「あり」を選択')}
                       >
                         有
                       </button>
@@ -989,7 +990,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, hasSpouse: '無' }))}
                         className={formData.hasSpouse === '無' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Không"
+                        title={uiText('Chọn Không', 'Select No', '「なし」を選択')}
                       >
                         無
                       </button>
@@ -1004,7 +1005,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, spouseDependent: '有' }))}
                         className={formData.spouseDependent === '有' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Có"
+                        title={uiText('Chọn Có', 'Select Yes', '「あり」を選択')}
                       >
                         有
                       </button>
@@ -1013,7 +1014,7 @@ const CvTemplateCommon = ({
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, spouseDependent: '無' }))}
                         className={formData.spouseDependent === '無' ? 'font-semibold text-gray-900 px-1 py-0.5 rounded' : 'text-gray-400 px-1 py-0.5 rounded hover:text-gray-700 hover:bg-gray-50'}
-                        title="Chọn Không"
+                        title={uiText('Chọn Không', 'Select No', '「なし」を選択')}
                       >
                         無
                       </button>
@@ -1462,8 +1463,8 @@ const CvTemplateCommon = ({
                                   type="button"
                                   onClick={() => handleRemoveWorkExperienceAt(idx)}
                                   className="absolute right-1 top-1 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50 cv-pdf-hide"
-                                  title="Xóa 職務経歴"
-                                  aria-label="Xóa 職務経歴"
+                                  title={uiText('Xóa 職務経歴', 'Delete work history (職務経歴)', '職務経歴を削除')}
+                                  aria-label={uiText('Xóa 職務経歴', 'Delete work history (職務経歴)', '職務経歴を削除')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1606,8 +1607,8 @@ const CvTemplateCommon = ({
                           type="button"
                           onClick={() => handleRemoveCertificate(i)}
                           className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50 cv-pdf-hide"
-                          title="Xóa 資格"
-                          aria-label="Xóa 資格"
+                          title={uiText('Xóa 資格', 'Delete qualification (資格)', '資格を削除')}
+                          aria-label={uiText('Xóa 資格', 'Delete qualification (資格)', '資格を削除')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

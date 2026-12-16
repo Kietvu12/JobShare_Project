@@ -41,7 +41,8 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import apiService from '../../services/api';
-import { getJobApplicationStatus, getJobApplicationStatusLabelByLanguage } from '../../utils/jobApplicationStatus';
+import { getJobApplicationStatus } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel } from '../../utils/businessApplicationStatusFlow';
 import { yearSalaryRangeStringForCommission, findYearSalaryRangeRow, parseYearSalaryRangeToYen } from '../../utils/salaryRangeForCommission';
 import { isLanguageNeutralSalary, SALARY_RANGE_MAX_LENGTH } from '../../utils/jobSalaryText';
 import { formatSalaryValueWithJlptIfRange } from '../../utils/salaryDisplay';
@@ -66,11 +67,27 @@ import { getRecruitmentLocationLabel } from '../../utils/recruitmentLocationLabe
 import { isCvUnavailableForNomination } from '../../utils/cvStatus.js';
 import { formatDisplayDate } from '../../utils/formatDisplayDate.js';
 import { buildPublicShareJobUrl } from '../../utils/localeRoutes.js';
+import { uiText } from '../../utils/uiText.js';
+import {
+  resolveJobHiringCompanyName,
+  resolveJobWorkingLocationText,
+  resolveJobLocalizedDescription,
+} from '../../utils/jobDisplayInfo.js';
 
 const pickByLanguage = (viText, enText, jpText, lang) => {
   if (lang === 'en') return enText || '';
   if (lang === 'ja') return jpText || '';
   return viText || '';
+};
+
+/** Cascade locale → các ngôn ngữ còn lại (tránh khung JA chỉ hiện trống hoặc nhầm slot). */
+const pickByLanguageCascade = (viText, enText, jpText, lang) => {
+  const vi = String(viText || '').trim();
+  const en = String(enText || '').trim();
+  const ja = String(jpText || '').trim();
+  if (lang === 'en') return en || vi || ja;
+  if (lang === 'ja') return ja || en || vi;
+  return vi || en || ja;
 };
 
 import {
@@ -937,12 +954,12 @@ const JobDetailPage = ({
         setAdminAdviseMsg(null);
         onJobLoaded?.(nextJob);
       } else {
-        setError('Không tìm thấy thông tin việc làm');
+        setError(uiText('Không tìm thấy thông tin việc làm', 'Job information not found', '求人情報が見つかりません'));
         onJobLoaded?.(null);
       }
     } catch (err) {
       console.error('Error loading job detail:', err);
-      setError(err.message || 'Có lỗi xảy ra khi tải thông tin việc làm');
+      setError(err.message || uiText('Có lỗi xảy ra khi tải thông tin việc làm', 'An error occurred while loading the job details', '求人情報の読み込み中にエラーが発生しました', language));
       onJobLoaded?.(null);
     } finally {
       setLoading(false);
@@ -996,11 +1013,11 @@ const JobDetailPage = ({
     setSaveToListMessage(null);
     try {
       await apiService.addJobToSavedList(listId, { jobId });
-      setSaveToListMessage(language === 'vi' ? 'Đã thêm vào danh sách.' : 'Added to list.');
+      setSaveToListMessage(uiText('Đã thêm vào danh sách.', 'Added to list.', 'リストに追加しました。', language));
       setIsFavorite(true);
       setTimeout(() => { setShowSaveToListModal(false); }, 800);
     } catch (e) {
-      setSaveToListMessage(e?.message || (language === 'vi' ? 'Thêm thất bại.' : 'Failed.'));
+      setSaveToListMessage(e?.message || (uiText('Thêm thất bại.', 'Failed to add.', '追加に失敗しました。', language)));
     }
   };
 
@@ -1013,14 +1030,14 @@ const JobDetailPage = ({
       const createRes = await apiService.createSavedList({ name });
       if (!createRes.success || !createRes.data?.id) throw new Error('Create failed');
       await apiService.addJobToSavedList(createRes.data.id, { jobId });
-      setSaveToListMessage(language === 'vi' ? 'Đã tạo danh sách và thêm công việc.' : 'List created and job added.');
+      setSaveToListMessage(uiText('Đã tạo danh sách và thêm công việc.', 'List created and job added.', 'リストを作成し、求人を追加しました。', language));
       setIsFavorite(true);
       setShowCreateListInSaveModal(false);
       setNewListNameInSaveModal('');
       setSaveToListLists((prev) => [...prev, createRes.data]);
       setTimeout(() => { setShowSaveToListModal(false); }, 800);
     } catch (e) {
-      setSaveToListMessage(e?.message || (language === 'vi' ? 'Tạo danh sách thất bại.' : 'Failed.'));
+      setSaveToListMessage(e?.message || (uiText('Tạo danh sách thất bại.', 'Failed to create the list.', 'リストの作成に失敗しました。', language)));
     } finally {
       setCreatingListInSaveModal(false);
     }
@@ -1037,7 +1054,7 @@ const JobDetailPage = ({
           : 'ctv';
       await apiService.downloadJobFile(id, fileType, scope);
     } catch (e) {
-      alert(e?.message || (language === 'vi' ? 'Không tải được JD.' : 'Failed to download JD.'));
+      alert(e?.message || (uiText('Không tải được JD.', 'Failed to download JD.', 'JDをダウンロードできませんでした。', language)));
     }
   };
 
@@ -1108,7 +1125,7 @@ const JobDetailPage = ({
       return (
         <div className="flex items-center justify-center py-8 text-slate-500 text-xs gap-2">
           <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-500 border-t-transparent" />
-          Đang tải...
+          {uiText('Đang tải...', 'Loading...', '読み込み中...', language)}
         </div>
       );
     }
@@ -1116,7 +1133,7 @@ const JobDetailPage = ({
       <div className="flex items-center justify-center h-full" style={{ backgroundColor: 'white' }}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4" style={{ borderColor: '#2563eb' }}></div>
-          <p style={{ color: '#4b5563' }}>Đang tải thông tin việc làm...</p>
+          <p style={{ color: '#4b5563' }}>{uiText('Đang tải thông tin việc làm...', 'Loading job details...', '求人情報を読み込み中...', language)}</p>
         </div>
       </div>
     );
@@ -1148,8 +1165,8 @@ const JobDetailPage = ({
     return null;
   }
 
-  // Format data - dùng trường *_en, *_jp theo ngôn ngữ (fallback vi)
-  const pick = (vi, en, jp) => pickByLanguage(vi, en, jp, language);
+  // Format data - locale hiện tại → cascade các ngôn ngữ còn lại (tránh JA trống / 未設定 khi chỉ có VI)
+  const pick = (vi, en, jp) => pickByLanguageCascade(vi, en, jp, language);
   const jobCurrency = resolveJobSalaryCurrency(job);
   const translateIfMissing = async (vi, en, jp) => {
     const fromText = language === 'en' ? en || vi || jp : language === 'ja' ? jp || en || vi : vi || en || jp;
@@ -1430,7 +1447,7 @@ const JobDetailPage = ({
       const firstJobValue = job.jobValues[0];
       const value = firstJobValue.value;
       const vid = Number(firstJobValue.valueId ?? firstJobValue.valueRef?.id ?? 0);
-      if (vid === 34) return value || 'Liên hệ';
+      if (vid === 34) return value || uiText('Liên hệ', 'Contact', 'お問い合わせ', language);
       if (value !== null && value !== undefined) {
         if (job.jobCommissionType === 'percent') {
           return `${parseFloat(value).toLocaleString('vi-VN')}%`;
@@ -1438,7 +1455,7 @@ const JobDetailPage = ({
         return formatCommissionAmountWithCurrency(parseFloat(value), jobCurrency);
       }
     }
-    return 'Liên hệ';
+    return uiText('Liên hệ', 'Contact', 'お問い合わせ', language);
   };
 
   // Điều kiện phí: tính commissionTiers + commissionText giống AgentJobsPageSession2 (rankMultiplier = 1)
@@ -1546,7 +1563,7 @@ const JobDetailPage = ({
 
       if (valueId === 34) {
         detailCommissionText = value || contactLabel;
-        detailCommissionTiers = [{ label: language === 'vi' ? 'Giá trị nhận' : 'Received Value', amount: value || contactLabel }];
+        detailCommissionTiers = [{ label: uiText('Giá trị nhận', 'Received value', '受取額', language), amount: value || contactLabel }];
       } else {
         detailCommissionTiers = jobValuesForCommission.map((jv) => {
           const rawValue = jv.value;
@@ -1564,7 +1581,7 @@ const JobDetailPage = ({
             amountText = rawValue != null && rawValue !== '' ? `${rawValue}` : '';
           }
           const valueRef = jv.valueRef || {};
-          const conditionLabel = pick(valueRef.valuename, valueRef.valuenameEn || valueRef.valuename_en, valueRef.valuenameJp || valueRef.valuename_jp) || (language === 'vi' ? 'Phí' : 'Fee');
+          const conditionLabel = pick(valueRef.valuename, valueRef.valuenameEn || valueRef.valuename_en, valueRef.valuenameJp || valueRef.valuename_jp) || uiText('Phí', 'Fee', '手数料', language);
           return (conditionLabel || amountText) ? { label: conditionLabel, amount: amountText || contactLabel } : null;
         }).filter(Boolean);
         if (detailCommissionTiers.length > 0) {
@@ -1620,7 +1637,7 @@ const JobDetailPage = ({
       } else {
         detailCommissionText = contactLabel;
       }
-      detailCommissionTiers = [{ label: language === 'vi' ? 'Giá trị nhận' : 'Received Value', amount: detailCommissionText }];
+      detailCommissionTiers = [{ label: uiText('Giá trị nhận', 'Received value', '受取額', language), amount: detailCommissionText }];
     } else if (valueId === 6 && value !== null && value !== undefined) {
       if (commissionType === 'fixed') {
         const fixedAmount = parseFloat(value) || 0;
@@ -1715,11 +1732,11 @@ const JobDetailPage = ({
           }
         }
         const valueRef = jv.valueRef || {};
-        const conditionLabel = pick(valueRef.valuename, valueRef.valuenameEn || valueRef.valuename_en, valueRef.valuenameJp || valueRef.valuename_jp) || (language === 'vi' ? 'Phí' : 'Fee');
+        const conditionLabel = pick(valueRef.valuename, valueRef.valuenameEn || valueRef.valuename_en, valueRef.valuenameJp || valueRef.valuename_jp) || uiText('Phí', 'Fee', '手数料', language);
         return (conditionLabel || amountText) ? { label: conditionLabel, amount: amountText || detailCommissionText } : null;
       }).filter(Boolean);
       if (detailCommissionTiers.length === 0 && detailCommissionText !== contactLabel) {
-        detailCommissionTiers = [{ label: language === 'vi' ? 'Phí' : 'Fee', amount: detailCommissionText }];
+        detailCommissionTiers = [{ label: uiText('Phí', 'Fee', '手数料', language), amount: detailCommissionText }];
       }
     }
   }
@@ -1741,29 +1758,33 @@ const JobDetailPage = ({
   const updatedAt = formatDate(job.updatedAt || job.updated_at);
   const showDownloadJdMenu = hasAnyDownloadableAttachment(job);
 
-  const displayTitle = pick(job.title, job.titleEn || job.title_en, job.titleJp || job.title_jp) || job.title;
-  const displayCategoryName = (job.category && pick(job.category.name, job.category.nameEn || job.category.name_en, job.category.nameJp || job.category.name_jp)) || job.category?.name || '';
+  const displayTitle = pickByLanguageCascade(job.title, job.titleEn || job.title_en, job.titleJp || job.title_jp, language) || job.title;
+  const displayCategoryName = (job.category && pickByLanguageCascade(job.category.name, job.category.nameEn || job.category.name_en, job.category.nameJp || job.category.name_jp, language)) || job.category?.name || '';
   const rc = job.recruitingCompany;
-  const displayCompanyName = pick(
-    rc?.companyName,
-    rc?.companyNameEn || rc?.company_name_en,
-    rc?.companyNameJp || rc?.company_name_jp
-  ) || rc?.companyName || '';
+  const displayCompanyName = resolveJobHiringCompanyName(job, language);
   const displayCompanyRevenue = rc && pick(rc.revenue, rc.revenueEn || rc.revenue_en, rc.revenueJp || rc.revenue_jp);  const displayCompanyEmployees = rc && pick(rc.numberOfEmployees, rc.numberOfEmployeesEn || rc.number_of_employees_en, rc.numberOfEmployeesJp || rc.number_of_employees_jp);
   const displayCompanyHeadquarters = rc && pick(rc.headquarters, rc.headquartersEn || rc.headquarters_en, rc.headquartersJp || rc.headquarters_jp);
   const displayCompanyEstablished = rc && pick(rc.establishedDate, rc.establishedDateEn || rc.established_date_en, rc.establishedDateJp || rc.established_date_jp);
   const displayCompanyIntroduction = rc && pick(rc.companyIntroduction, rc.companyIntroductionEn || rc.company_introduction_en, rc.companyIntroductionJp || rc.company_introduction_jp);
-  const displayDescription = stripHtml(pick(job.description, job.descriptionEn || job.description_en, job.descriptionJp || job.description_jp) || '');
+  const displayDescription = stripHtml(
+    resolveJobLocalizedDescription(job, language) ||
+      pickByLanguageCascade(job.description, job.descriptionEn || job.description_en, job.descriptionJp || job.description_jp, language) ||
+      ''
+  );
   const displaySalaryRanges = salaryRows;
   const displaySalaryRangeDetails = salaryRangeDetailsRows;
   const displayAgeRange = job.ageRange ?? '';
   const displayNationality = job.nationality ?? '';
   const displayEducationLevel = job.educationLevel ?? '';
   const displayWorkingLocations = allWorkingLocations;
-  const displayRecruitmentLocation = getRecruitmentLocationLabel(
+  const displayRecruitmentLocationEnum = getRecruitmentLocationLabel(
     job.interviewLocation ?? job.interview_location,
     language
   );
+  const displayRecruitmentLocation =
+    displayRecruitmentLocationEnum ||
+    resolveJobWorkingLocationText(job, language, { stripHtml }) ||
+    '';
   const recruitmentTypeLabels = {
     1: { vi: 'Nhân viên chính thức', en: 'Permanent employee', ja: '正社員' },
     2: { vi: 'Nhân viên chính thức (công ty haken; hợp đồng vô thời hạn)', en: 'Permanent (haken; indefinite contract)', ja: '正社員（派遣元；無期契約）' },
@@ -1795,13 +1816,21 @@ const JobDetailPage = ({
   const preferredConditions = mappedJobRequirements.filter((r) => r.status !== 'required').map((r) => r.content).filter(Boolean);
   const displayBenefits = benefits;
   const displayRecruitmentReason = stripHtml(
-    pick(
+    pickByLanguageCascade(
       job.recruitmentReason || job.recruitment_reason,
       job.recruitmentReasonEn || job.recruitment_reason_en,
-      job.recruitmentReasonJp || job.recruitment_reason_jp
+      job.recruitmentReasonJp || job.recruitment_reason_jp,
+      language
     ) || ''
   );
-  const displayRecruitmentProcess = stripHtml(pick(job.recruitmentProcess, job.recruitmentProcessEn || job.recruitment_process_en, job.recruitmentProcessJp || job.recruitment_process_jp) || '');
+  const displayRecruitmentProcess = stripHtml(
+    pickByLanguageCascade(
+      job.recruitmentProcess,
+      job.recruitmentProcessEn || job.recruitment_process_en,
+      job.recruitmentProcessJp || job.recruitment_process_jp,
+      language
+    ) || ''
+  );
   const displayJobTags = jobTags;
 
   const zoomStyle = zoomOut ? { width: `${100 / ZOOM_SCALE}%`, height: `${100 / ZOOM_SCALE}%`, transform: `scale(${ZOOM_SCALE})`, transformOrigin: 'top left' } : undefined;
@@ -2494,7 +2523,11 @@ const JobDetailPage = ({
                               </td>
                               <td className="break-words py-2 px-3 align-top">
                                 <span className={`px-2 py-0.5 rounded text-xs border ${statusInfo.color}`}>
-                                  {getJobApplicationStatusLabelByLanguage(app.status, language)}
+                                  {resolveApplicationStatusLabel(app.status, language, {
+                                    job,
+                                    businessId: job?.businessId ?? job?.business_id,
+                                    collaboratorId: app.collaboratorId ?? app.collaborator_id ?? app.collaborator?.id,
+                                  })}
                                 </span>
                               </td>
                               {hasRejected && (
@@ -2569,7 +2602,7 @@ const JobDetailPage = ({
                         cursor: savingAdminAdvise ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {savingAdminAdvise ? (language === 'vi' ? 'Đang lưu...' : 'Saving...') : t('btnSaveAdvise')}
+                      {savingAdminAdvise ? uiText('Đang lưu...', 'Saving...', '保存中...', language) : t('btnSaveAdvise')}
                     </button>
                   </div>
 
@@ -3144,7 +3177,7 @@ const JobDetailPage = ({
                         meta.admin_name ||
                         meta.adminName ||
                         '';
-                      const visaLabel = residenceTags[0]?.label || 'Chưa có visa';
+                      const visaLabel = residenceTags[0]?.label || uiText('Chưa có visa', 'No visa information', 'ビザ情報なし', language);
                       const scoreTagStyle = scorePercent < 60
                         ? { backgroundColor: '#fee2e2', color: '#b91c1c', borderColor: '#fecaca' }
                         : scorePercent <= 80
@@ -3239,7 +3272,7 @@ const JobDetailPage = ({
             </button>
           </div>
           {saveToListMessage && (
-            <p className={`text-xs sm:text-sm mb-2 sm:mb-3 ${saveToListMessage.includes('thất bại') || saveToListMessage.includes('Failed') ? 'text-red-600' : 'text-green-600'}`}>
+            <p className={`text-xs sm:text-sm mb-2 sm:mb-3 ${saveToListMessage.includes('thất bại') || saveToListMessage.includes('Failed') || saveToListMessage.includes('失敗') ? 'text-red-600' : 'text-green-600'}`}>
               {saveToListMessage}
             </p>
           )}

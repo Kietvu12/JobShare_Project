@@ -1,5 +1,6 @@
 import React from 'react';
 import { isImageAttachment } from '../../utils/publicSupportChatUi';
+import { uiText } from '../../utils/uiText.js';
 
 export default function PublicSupportChatMessageBody({ message, className = 'whitespace-pre-wrap break-words' }) {
   if (!message) return null;
@@ -27,7 +28,7 @@ export default function PublicSupportChatMessageBody({ message, className = 'whi
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs underline underline-offset-2"
           >
-            📎 {message.attachmentName || 'Tệp đính kèm'}
+            📎 {message.attachmentName || uiText('Tệp đính kèm', 'Attachment', '添付ファイル')}
           </a>
         )
       ) : attachmentName ? (

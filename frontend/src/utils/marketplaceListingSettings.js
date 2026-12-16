@@ -2,15 +2,16 @@ import {
   normalizeJobCommissionType,
   pickPrimaryCommissionJobValue,
 } from './jobCommissionUi'
+import { uiText } from './uiText.js';
 
 /** Phí nền tảng WS khi CTV tiến cử trực tiếp (feedback: 30% DN → WS, 70% CTV) */
 export const MARKETPLACE_PLATFORM_FEE_PERCENT = 30
 
 export const MIN_CTV_RATING_OPTIONS = [
-  { value: 0, label: 'Không yêu cầu' },
-  { value: 3, label: 'Từ 3 sao trở lên' },
-  { value: 4, label: 'Từ 4 sao trở lên' },
-  { value: 5, label: 'Chỉ CTV 5 sao' },
+  { value: 0, get label() { return uiText('Không yêu cầu', 'No requirement', '指定なし'); } },
+  { value: 3, get label() { return uiText('Từ 3 sao trở lên', '3 stars or above', '3つ星以上'); } },
+  { value: 4, get label() { return uiText('Từ 4 sao trở lên', '4 stars or above', '4つ星以上'); } },
+  { value: 5, get label() { return uiText('Chỉ CTV 5 sao', '5-star CTV only', '5つ星のCTVのみ'); } },
 ]
 
 export function buildMarketplaceRequirements({ minCtvRating = 0 }) {
@@ -66,8 +67,8 @@ export function computeListingFeeSplitPreview({
   const fmt = (n) => (Number.isInteger(n) ? n : n.toFixed(1))
   return {
     mode: 'percent',
-    businessPaysLabel: `${fmt(jobPercent)}% thu nhập năm`,
-    ctvReceivesLabel: `${fmt(ctvPct)}% thu nhập năm (${Math.round(ctvShare * 100)}%)`,
-    platformFeeLabel: `${fmt(platformPctOfFee)}% thu nhập năm (${platformFeePercent}%)`,
+    businessPaysLabel: uiText(`${fmt(jobPercent)}% thu nhập năm`, `${fmt(jobPercent)}% of annual income`, `年収の${fmt(jobPercent)}%`),
+    ctvReceivesLabel: uiText(`${fmt(ctvPct)}% thu nhập năm (${Math.round(ctvShare * 100)}%)`, `${fmt(ctvPct)}% of annual income (${Math.round(ctvShare * 100)}%)`, `年収の${fmt(ctvPct)}%（${Math.round(ctvShare * 100)}%）`),
+    platformFeeLabel: uiText(`${fmt(platformPctOfFee)}% thu nhập năm (${platformFeePercent}%)`, `${fmt(platformPctOfFee)}% of annual income (${platformFeePercent}%)`, `年収の${fmt(platformPctOfFee)}%（${platformFeePercent}%）`),
   }
 }

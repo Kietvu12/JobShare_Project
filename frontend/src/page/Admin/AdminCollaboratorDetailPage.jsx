@@ -27,6 +27,7 @@ import apiService from '../../services/api';
 import { getCVStatusLabel, getCVStatusStyle } from '../../utils/cvStatus';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatCollaboratorAcquisitionLines, hasCollaboratorAcquisitionData } from '../../utils/utmTracking';
+import { uiText } from '../../utils/uiText.js';
 
 const AdminCollaboratorDetailPage = () => {
   const { collaboratorId } = useParams();
@@ -106,18 +107,18 @@ const AdminCollaboratorDetailPage = () => {
       if (response.success && response.data?.collaborator) {
         setCollaborator(response.data.collaborator);
       } else {
-        setError(response.message || 'Không tìm thấy thông tin CTV');
+        setError(response.message || uiText('Không tìm thấy thông tin CTV', 'Collaborator information not found', '協力者情報が見つかりません'));
       }
     } catch (error) {
       console.error('Error loading collaborator detail:', error);
-      setError(error.message || 'Lỗi khi tải thông tin CTV');
+      setError(error.message || uiText('Lỗi khi tải thông tin CTV', 'Error loading collaborator information', '協力者情報の読み込みエラー'));
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Bạn có chắc muốn xóa CTV này? Hành động này không thể hoàn tác.')) {
+    if (!window.confirm(uiText('Bạn có chắc muốn xóa CTV này? Hành động này không thể hoàn tác.', 'Are you sure you want to delete this collaborator? This action cannot be undone.', 'この協力者を削除しますか？この操作は元に戻せません。'))) {
       return;
     }
 
@@ -125,14 +126,14 @@ const AdminCollaboratorDetailPage = () => {
       setDeleting(true);
       const response = await apiService.deleteCollaborator(collaboratorId);
       if (response.success) {
-        alert('Xóa CTV thành công!');
+        alert(uiText('Xóa CTV thành công!', 'Collaborator deleted successfully!', 'CTVを削除しました！'));
         navigate('/admin/collaborators');
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi xóa CTV');
+        alert(response.message || uiText('Có lỗi xảy ra khi xóa CTV', 'An error occurred while deleting the collaborator', '協力者の削除中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error deleting collaborator:', error);
-      alert(error.message || 'Có lỗi xảy ra khi xóa CTV');
+      alert(error.message || uiText('Có lỗi xảy ra khi xóa CTV', 'An error occurred while deleting the collaborator', '協力者の削除中にエラーが発生しました'));
     } finally {
       setDeleting(false);
     }
@@ -166,14 +167,14 @@ const AdminCollaboratorDetailPage = () => {
 
   const formatGender = (gender) => {
     if (gender === 1 || gender === '1') return 'Nam';
-    if (gender === 2 || gender === '2') return 'Nữ';
-    if (gender === 3 || gender === '3') return 'Khác';
+    if (gender === 2 || gender === '2') return uiText('Nữ', 'Female', '女性');
+    if (gender === 3 || gender === '3') return uiText('Khác', 'Other', 'その他');
     return '—';
   };
 
   const formatStatus = (status) => {
-    if (status === 0) return 'Ngừng hoạt động';
-    if (status === 1) return 'Đang hoạt động';
+    if (status === 0) return uiText('Ngừng hoạt động', 'Inactive', '停止中');
+    if (status === 1) return uiText('Đang hoạt động', 'Active', '稼働中');
     return '—';
   };
 
@@ -184,9 +185,9 @@ const AdminCollaboratorDetailPage = () => {
   };
 
   const formatOrganizationType = (type) => {
-    if (type === 'individual') return 'Cá nhân';
-    if (type === 'company') return 'Công ty';
-    if (type === 'organization') return 'Tổ chức';
+    if (type === 'individual') return uiText('Cá nhân', 'Individual', '個人');
+    if (type === 'company') return uiText('Công ty', 'Company', '会社');
+    if (type === 'organization') return uiText('Tổ chức', 'Organization', '組織');
     return type || '—';
   };
 
@@ -204,7 +205,7 @@ const AdminCollaboratorDetailPage = () => {
   if (error || !collaborator) {
     return (
       <div className="rounded-lg border p-8 text-center" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
-        <p className="text-sm" style={{ color: '#dc2626' }}>{error || 'Không tìm thấy thông tin CTV'}</p>
+        <p className="text-sm" style={{ color: '#dc2626' }}>{error || uiText('Không tìm thấy thông tin CTV', 'Collaborator information not found', '協力者情報が見つかりません')}</p>
         <button
           onClick={() => navigate('/admin/collaborators')}
           onMouseEnter={() => setHoveredBackToListButton(true)}
@@ -215,19 +216,19 @@ const AdminCollaboratorDetailPage = () => {
             color: 'white'
           }}
         >
-          Quay lại danh sách
+          {uiText('Quay lại danh sách', 'Back to list', '一覧に戻る')}
         </button>
       </div>
     );
   }
 
   const tabs = [
-    { id: 'contact', label: 'Liên hệ', icon: Mail },
-    { id: 'acquisition', label: 'Nguồn đăng ký', icon: Link2 },
-    { id: 'organization', label: 'Tổ chức', icon: Building2 },
-    { id: 'banking', label: 'Ngân hàng', icon: CreditCard },
-    { id: 'rank', label: 'Cấp độ & Điểm', icon: Award },
-    { id: 'survey', label: 'Khảo sát đăng ký (Form HQA)', icon: ClipboardList },
+    { id: 'contact', label: uiText('Liên hệ', 'Contact', '連絡先'), icon: Mail },
+    { id: 'acquisition', label: uiText('Nguồn đăng ký', 'Registration source', '登録経路'), icon: Link2 },
+    { id: 'organization', label: uiText('Tổ chức', 'Organization', '組織'), icon: Building2 },
+    { id: 'banking', label: uiText('Ngân hàng', 'Bank', '銀行'), icon: CreditCard },
+    { id: 'rank', label: uiText('Cấp độ & Điểm', 'Level & points', 'レベル・ポイント'), icon: Award },
+    { id: 'survey', label: uiText('Khảo sát đăng ký (Form HQA)', 'Registration survey (HQA form)', '登録アンケート（HQAフォーム）'), icon: ClipboardList },
   ];
 
   const initials = (collaborator.name || '')
@@ -274,7 +275,7 @@ const AdminCollaboratorDetailPage = () => {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-base sm:text-lg font-bold" style={{ color: '#111827' }}>
-                    {collaborator.name || 'CTV không tên'}
+                    {collaborator.name || uiText('CTV không tên', 'Unnamed collaborator', '名称未設定の協力者')}
                   </h1>
                   {isBusinessCollaborator && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
@@ -283,7 +284,7 @@ const AdminCollaboratorDetailPage = () => {
                   )}
                 </div>
                 <p className="text-xs mt-1" style={{ color: '#6b7280' }}>
-                  Mã CTV: {collaborator.code || collaboratorId || '—'}
+                  {uiText('Mã CTV:', 'Collaborator code:', '協力者コード:')} {collaborator.code || collaboratorId || '—'}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -298,7 +299,7 @@ const AdminCollaboratorDetailPage = () => {
                   }}
                 >
                   <Edit className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Chỉnh sửa</span>
+                  <span className="hidden sm:inline">{uiText('Chỉnh sửa', 'Edit', '編集')}</span>
                 </button>
                 <button
                   onClick={handleDelete}
@@ -316,7 +317,7 @@ const AdminCollaboratorDetailPage = () => {
                   }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Xóa</span>
+                  <span className="hidden sm:inline">{uiText('Xóa', 'Delete', '削除')}</span>
                 </button>
               </div>
             </div>
@@ -330,25 +331,25 @@ const AdminCollaboratorDetailPage = () => {
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Số điện thoại</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Số điện thoại', 'Phone number', '電話番号')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <Phone className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {collaborator.phone || '—'}
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Ngày sinh</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Ngày sinh', 'Date of birth', '生年月日')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <Calendar className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {formatDate(collaborator.birthday)}
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Giới tính</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Giới tính', 'Gender', '性別')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{formatGender(collaborator.gender)}</p>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Địa chỉ</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Địa chỉ', 'Address', '住所')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <MapPin className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {collaborator.address || '—'}
@@ -464,22 +465,22 @@ const AdminCollaboratorDetailPage = () => {
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Số điện thoại</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Số điện thoại', 'Phone number', '電話番号')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <Phone className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {collaborator.phone || '—'}
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Quốc gia</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Quốc gia', 'Country', '国')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.country || '—'}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Mã bưu điện</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Mã bưu điện', 'Postal code', '郵便番号')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.postCode || '—'}</p>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Địa chỉ</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Địa chỉ', 'Address', '住所')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <MapPin className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {collaborator.address || '—'}
@@ -518,7 +519,7 @@ const AdminCollaboratorDetailPage = () => {
           {activeTab === 'acquisition' && (
             <div className="space-y-4">
               {!hasCollaboratorAcquisitionData(collaborator) ? (
-                <p className="text-sm text-gray-500">Chưa có dữ liệu nguồn đăng ký / UTM.</p>
+                <p className="text-sm text-gray-500">{uiText('Chưa có dữ liệu nguồn đăng ký / UTM.', 'No registration source / UTM data yet.', '登録経路／UTMデータはまだありません。')}</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {acquisitionLines.map((line) => (
@@ -535,20 +536,20 @@ const AdminCollaboratorDetailPage = () => {
           {activeTab === 'organization' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Loại tổ chức</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Loại tổ chức', 'Organization type', '組織の種類')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{formatOrganizationType(collaborator.organizationType)}</p>
               </div>
               {collaborator.organizationType !== 'individual' && (
                 <>
                   {collaborator.companyName && (
                     <div>
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Tên công ty</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Tên công ty', 'Company name', '会社名')}</label>
                       <p className="text-sm" style={{ color: '#111827' }}>{collaborator.companyName}</p>
                     </div>
                   )}
                   {collaborator.taxCode && (
                     <div>
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Mã số thuế</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Mã số thuế', 'Tax code', '税番号')}</label>
                       <p className="text-sm" style={{ color: '#111827' }}>{collaborator.taxCode}</p>
                     </div>
                   )}
@@ -575,7 +576,7 @@ const AdminCollaboratorDetailPage = () => {
                   )}
                   {collaborator.businessAddress && (
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Địa chỉ kinh doanh</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Địa chỉ kinh doanh', 'Business address', '事業所住所')}</label>
                       <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                         <MapPin className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                         {collaborator.businessAddress}
@@ -586,7 +587,7 @@ const AdminCollaboratorDetailPage = () => {
                     <div className="md:col-span-2 rounded-lg border p-4 bg-gray-50" style={{ borderColor: '#e5e7eb' }}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Giấy phép kinh doanh</label>
+                          <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Giấy phép kinh doanh', 'Business license', '事業許可証')}</label>
                           <p className="text-sm truncate" style={{ color: '#111827' }}>{collaborator.businessLicense}</p>
                         </div>
                         {businessLicenseUrl && (
@@ -605,7 +606,7 @@ const AdminCollaboratorDetailPage = () => {
                   )}
                   {collaborator.organizationLink && (
                     <div>
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Link tổ chức</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Link tổ chức', 'Organization link', '組織リンク')}</label>
                       <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                         <Globe className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                         <a 
@@ -628,7 +629,7 @@ const AdminCollaboratorDetailPage = () => {
               )}
               {collaborator.group && (
                 <div>
-                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Nhóm</label>
+                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Nhóm', 'Group', 'グループ')}</label>
                   <p className="text-sm" style={{ color: '#111827' }}>{collaborator.group.name || collaborator.group.code || '—'}</p>
                 </div>
               )}
@@ -638,19 +639,19 @@ const AdminCollaboratorDetailPage = () => {
           {activeTab === 'banking' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Tên ngân hàng</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Tên ngân hàng', 'Bank name', '銀行名')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.bankName || '—'}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Số tài khoản</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Số tài khoản', 'Account number', '口座番号')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.bankAccount || '—'}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Tên chủ tài khoản</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Tên chủ tài khoản', 'Account holder name', '口座名義')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.bankAccountName || '—'}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Chi nhánh</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Chi nhánh', 'Branch', '支店')}</label>
                 <p className="text-sm" style={{ color: '#111827' }}>{collaborator.bankBranch || '—'}</p>
               </div>
             </div>
@@ -661,33 +662,33 @@ const AdminCollaboratorDetailPage = () => {
               {collaborator.rankLevel && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Cấp độ</label>
+                    <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Cấp độ', 'Level', 'レベル')}</label>
                     <p className="text-sm font-medium" style={{ color: '#111827' }}>{collaborator.rankLevel.name || '—'}</p>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Phần trăm hoa hồng</label>
+                    <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Phần trăm hoa hồng', 'Commission percentage', '報酬率')}</label>
                     <p className="text-sm font-medium" style={{ color: '#111827' }}>{collaborator.rankLevel.percent || 0}%</p>
                   </div>
                   {collaborator.rankLevel.pointsRequired && (
                     <div>
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Điểm yêu cầu</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Điểm yêu cầu', 'Required points', '必要ポイント')}</label>
                       <p className="text-sm" style={{ color: '#111827' }}>{collaborator.rankLevel.pointsRequired}</p>
                     </div>
                   )}
                   {collaborator.rankLevel.description && (
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Mô tả cấp độ</label>
+                      <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Mô tả cấp độ', 'Level description', 'レベルの説明')}</label>
                       <p className="text-sm" style={{ color: '#111827' }}>{collaborator.rankLevel.description}</p>
                     </div>
                   )}
                 </>
               )}
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Điểm hiện tại</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Điểm hiện tại', 'Current points', '現在のポイント')}</label>
                 <p className="text-sm font-medium" style={{ color: '#111827' }}>{collaborator.points || 0}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>Ngày tham gia</label>
+                <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{uiText('Ngày tham gia', 'Joined date', '参加日')}</label>
                 <p className="text-sm flex items-center gap-1" style={{ color: '#111827' }}>
                   <Calendar className="w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
                   {formatDate(collaborator.createdAt)}
@@ -699,7 +700,7 @@ const AdminCollaboratorDetailPage = () => {
           {activeTab === 'survey' && (
             <div className="space-y-4">
               <p className="text-xs" style={{ color: '#6b7280' }}>
-                Các câu trả lời khảo sát khi CTV đăng ký (Form đăng ký HQA gửi CHÍ). Dữ liệu đồng bộ từ sheet sẽ hiển thị tại đây.
+                {uiText('Các câu trả lời khảo sát khi CTV đăng ký (Form đăng ký HQA gửi CHÍ). Dữ liệu đồng bộ từ sheet sẽ hiển thị tại đây.', 'Survey answers submitted when the collaborator registered (HQA registration form sent to CHI). Data synced from the sheet will appear here.', '協力者が登録時に回答したアンケート（CHIに送信されたHQA登録フォーム）。シートから同期されたデータがここに表示されます。')}
               </p>
               {surveyValue ? (
                 <div className="rounded-lg border p-4 bg-gray-50" style={{ borderColor: '#e5e7eb' }}>
@@ -712,8 +713,8 @@ const AdminCollaboratorDetailPage = () => {
               ) : (
                 <div className="rounded-lg border border-dashed p-6 text-center" style={{ borderColor: '#d1d5db', backgroundColor: '#f9fafb' }}>
                   <ClipboardList className="w-10 h-10 mx-auto mb-2" style={{ color: '#9ca3af' }} />
-                  <p className="text-sm" style={{ color: '#6b7280' }}>Chưa có dữ liệu khảo sát đăng ký</p>
-                  <p className="text-xs mt-1" style={{ color: '#9ca3af' }}>Dữ liệu từ Form đăng ký HQA (gửi CHÍ) sẽ hiển thị khi được đồng bộ.</p>
+                  <p className="text-sm" style={{ color: '#6b7280' }}>{uiText('Chưa có dữ liệu khảo sát đăng ký', 'No registration survey data yet', '登録アンケートのデータはまだありません')}</p>
+                  <p className="text-xs mt-1" style={{ color: '#9ca3af' }}>{uiText('Dữ liệu từ Form đăng ký HQA (gửi CHÍ) sẽ hiển thị khi được đồng bộ.', 'Data from the HQA registration form (sent to CHI) will appear once synced.', 'HQA登録フォーム（CHIに送信）のデータは同期後に表示されます。')}</p>
                 </div>
               )}
             </div>
@@ -727,11 +728,11 @@ const AdminCollaboratorDetailPage = () => {
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="w-4 h-4 flex-shrink-0" style={{ color: '#2563eb' }} />
             <h2 className="text-sm font-bold" style={{ color: '#111827' }}>
-              Hồ sơ ứng viên do CTV này quản lý
+              {uiText('Hồ sơ ứng viên do CTV này quản lý', 'Candidate profiles managed by this collaborator', 'この協力者が管理する候補者プロフィール')}
             </h2>
             {!managedCvsLoading && (
               <span className="text-xs font-medium px-2 py-0.5 rounded-full border" style={{ color: '#6b7280', borderColor: '#e5e7eb', backgroundColor: '#f9fafb' }}>
-                {managedCvsTotal} hồ sơ
+                {managedCvsTotal} {uiText('hồ sơ', 'profiles', '件のプロフィール')}
               </span>
             )}
           </div>
@@ -740,7 +741,7 @@ const AdminCollaboratorDetailPage = () => {
             className="text-xs font-semibold whitespace-nowrap"
             style={{ color: '#2563eb' }}
           >
-            Mở danh sách ứng viên →
+            {uiText('Mở danh sách ứng viên →', 'Open candidate list →', '候補者一覧を開く →')}
           </Link>
         </div>
         <div className="p-4 overflow-x-auto">
@@ -750,21 +751,21 @@ const AdminCollaboratorDetailPage = () => {
             </div>
           ) : managedCvs.length === 0 ? (
             <p className="text-sm text-center py-8" style={{ color: '#6b7280' }}>
-              Chưa có hồ sơ nào được gán cho CTV này (hoặc không thuộc phạm vi quản lý của tài khoản admin hiện tại).
+              {uiText('Chưa có hồ sơ nào được gán cho CTV này (hoặc không thuộc phạm vi quản lý của tài khoản admin hiện tại).', 'No profiles are assigned to this collaborator yet (or they are outside the management scope of the current admin account).', 'この協力者に割り当てられたプロフィールはまだありません（または現在の管理者アカウントの管理範囲外です）。')}
             </p>
           ) : (
             <table className="w-full text-xs min-w-[640px]">
               <thead>
                 <tr className="border-b" style={{ borderColor: '#e5e7eb' }}>
-                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>Mã</th>
-                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>Họ tên</th>
+                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>{uiText('Mã', 'Code', 'コード')}</th>
+                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>{uiText('Họ tên', 'Full name', '氏名')}</th>
                   <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>Email</th>
-                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>Trạng thái</th>
+                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>{uiText('Trạng thái', 'Status', 'ステータス')}</th>
                   <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>
                     {language === 'en' ? 'Assigned admin' : language === 'ja' ? '担当管理者' : 'Admin phụ trách'}
                   </th>
-                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>Cập nhật</th>
-                  <th className="text-right py-2 font-semibold" style={{ color: '#6b7280' }}>Thao tác</th>
+                  <th className="text-left py-2 pr-3 font-semibold" style={{ color: '#6b7280' }}>{uiText('Cập nhật', 'Updated', '更新日')}</th>
+                  <th className="text-right py-2 font-semibold" style={{ color: '#6b7280' }}>{uiText('Thao tác', 'Actions', '操作')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -816,7 +817,7 @@ const AdminCollaboratorDetailPage = () => {
                           className="font-semibold"
                           style={{ color: '#374151' }}
                         >
-                          Sửa
+                          {uiText('Sửa', 'Edit', '編集')}
                         </button>
                       </td>
                     </tr>
@@ -827,7 +828,7 @@ const AdminCollaboratorDetailPage = () => {
           )}
           {!managedCvsLoading && managedCvsTotal > 100 && (
             <p className="text-[11px] mt-3 text-center" style={{ color: '#9ca3af' }}>
-              Đang hiển thị tối đa 100 bản ghi mới nhất. Tổng trong hệ thống: {managedCvsTotal}.
+              {uiText('Đang hiển thị tối đa 100 bản ghi mới nhất. Tổng trong hệ thống:', 'Showing at most the 100 latest records. Total in the system:', '最新100件まで表示しています。システム内の合計:')} {managedCvsTotal}.
             </p>
           )}
         </div>

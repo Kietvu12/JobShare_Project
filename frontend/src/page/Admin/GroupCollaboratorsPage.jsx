@@ -18,6 +18,7 @@ import {
   Loader2,
   UserCheck,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const GroupCollaboratorsPage = () => {
   const navigate = useNavigate();
@@ -164,9 +165,9 @@ const GroupCollaboratorsPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>CTV của nhóm</h1>
+          <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>{uiText('CTV của nhóm', 'Group collaborators', 'グループの協力者')}</h1>
           <p className="text-sm mt-1" style={{ color: '#4b5563' }}>
-            {groupInfo && `Nhóm: ${groupInfo.name} (${groupInfo.code})`}
+            {groupInfo && uiText(`Nhóm: ${groupInfo.name} (${groupInfo.code})`, `Group: ${groupInfo.name} (${groupInfo.code})`, `グループ: ${groupInfo.name}（${groupInfo.code}）`)}
           </p>
         </div>
       </div>
@@ -178,7 +179,7 @@ const GroupCollaboratorsPage = () => {
             <div>
               <h2 className="text-lg font-semibold" style={{ color: '#1e3a8a' }}>{groupInfo.name}</h2>
               <p className="text-sm" style={{ color: '#1d4ed8' }}>
-                Mã nhóm: {groupInfo.code} | Số admin: {groupInfo.admins?.length || 0}
+                {uiText('Mã nhóm:', 'Group code:', 'グループコード:')} {groupInfo.code} {uiText('| Số admin:', '| Admins:', '| 管理者数:')} {groupInfo.admins?.length || 0}
               </p>
             </div>
           </div>
@@ -194,7 +195,7 @@ const GroupCollaboratorsPage = () => {
                 <Users className="w-5 h-5" style={{ color: '#2563eb' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Tổng số CTV</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Tổng số CTV', 'Total collaborators', '協力者総数')}</p>
                 <p className="text-xl font-bold" style={{ color: '#111827' }}>{statistics.collaboratorCount || 0}</p>
               </div>
             </div>
@@ -205,7 +206,7 @@ const GroupCollaboratorsPage = () => {
                 <FileText className="w-5 h-5" style={{ color: '#16a34a' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số đơn ứng tuyển</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số đơn ứng tuyển', 'Applications', '応募数')}</p>
                 <p className="text-xl font-bold" style={{ color: '#111827' }}>{statistics.jobApplicationCount || 0}</p>
               </div>
             </div>
@@ -216,7 +217,7 @@ const GroupCollaboratorsPage = () => {
                 <Briefcase className="w-5 h-5" style={{ color: '#9333ea' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số CV</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số CV', 'CVs', 'CV数')}</p>
                 <p className="text-xl font-bold" style={{ color: '#111827' }}>{statistics.cvCount || 0}</p>
               </div>
             </div>
@@ -232,7 +233,7 @@ const GroupCollaboratorsPage = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
               <input
                 type="text"
-                placeholder="Tìm kiếm theo tên, email, mã CTV..."
+                placeholder={uiText('Tìm kiếm theo tên, email, mã CTV...', 'Search by name, email, collaborator code...', '氏名、メール、協力者コードで検索...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -262,7 +263,7 @@ const GroupCollaboratorsPage = () => {
               color: 'white'
             }}
           >
-            Tìm kiếm
+            {uiText('Tìm kiếm', 'Search', '検索')}
           </button>
         </div>
       </div>
@@ -276,7 +277,7 @@ const GroupCollaboratorsPage = () => {
         ) : collaborators.length === 0 ? (
           <div className="text-center py-12">
             <Users className="w-12 h-12 mx-auto mb-4" style={{ color: '#9ca3af' }} />
-            <p style={{ color: '#4b5563' }}>Không có CTV nào trong nhóm</p>
+            <p style={{ color: '#4b5563' }}>{uiText('Không có CTV nào trong nhóm', 'No collaborators in this group', 'このグループに協力者がいません')}</p>
           </div>
         ) : (
           <>
@@ -285,11 +286,11 @@ const GroupCollaboratorsPage = () => {
                 <thead className="border-b" style={{ backgroundColor: '#f9fafb', borderColor: '#e5e7eb' }}>
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>CTV</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Mã CTV</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Admin phụ trách</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Địa chỉ</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>Ngày tham gia</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase" style={{ color: '#111827' }}>Thao tác</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Mã CTV', 'Collaborator code', '協力者コード')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Admin phụ trách', 'Responsible admin', '担当管理者')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Địa chỉ', 'Address', '住所')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Ngày tham gia', 'Joined date', '参加日')}</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase" style={{ color: '#111827' }}>{uiText('Thao tác', 'Actions', '操作')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: '#e5e7eb' }}>
@@ -346,7 +347,7 @@ const GroupCollaboratorsPage = () => {
                               color: '#2563eb',
                               backgroundColor: hoveredViewButtonIndex === index ? '#eff6ff' : 'transparent'
                             }}
-                            title="Xem chi tiết"
+                            title={uiText('Xem chi tiết', 'View details', '詳細を見る')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -362,7 +363,7 @@ const GroupCollaboratorsPage = () => {
             {pagination.totalPages > 1 && (
               <div className="px-4 py-3 border-t flex items-center justify-between" style={{ borderColor: '#e5e7eb' }}>
                 <div className="text-sm" style={{ color: '#374151' }}>
-                  Hiển thị {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} trong tổng số {pagination.total} CTV
+                  {uiText('Hiển thị', 'Showing', '表示中')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {uiText('trong tổng số', 'of', '/ 全')} {pagination.total} CTV
                 </div>
                 <div className="flex items-center gap-2">
                   <button

@@ -18,6 +18,7 @@ import {
   Mail,
   Phone,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const GroupDetailPage = () => {
   const { id } = useParams();
@@ -63,11 +64,11 @@ const GroupDetailPage = () => {
       if (response.success && response.data?.group) {
         setGroup(response.data.group);
       } else {
-        setError(response.message || 'Không tìm thấy thông tin nhóm');
+        setError(response.message || uiText('Không tìm thấy thông tin nhóm', 'Group information not found', 'グループ情報が見つかりません'));
       }
     } catch (error) {
       console.error('Error loading group detail:', error);
-      setError(error.message || 'Lỗi khi tải thông tin nhóm');
+      setError(error.message || uiText('Lỗi khi tải thông tin nhóm', 'Error loading group information', 'グループ情報の読み込みエラー'));
     } finally {
       setLoading(false);
     }
@@ -100,7 +101,7 @@ const GroupDetailPage = () => {
 
   const handleAssignAdmin = async () => {
     if (!selectedAdminId) {
-      alert('Vui lòng chọn admin');
+      alert(uiText('Vui lòng chọn admin', 'Please select an admin', '管理者を選択してください'));
       return;
     }
 
@@ -113,7 +114,7 @@ const GroupDetailPage = () => {
       loadStatistics();
     } catch (error) {
       console.error('Error assigning admin:', error);
-      alert(error.message || 'Không thể gán admin vào nhóm');
+      alert(error.message || uiText('Không thể gán admin vào nhóm', 'Could not assign the admin to the group', '管理者をグループに割り当てられません'));
     } finally {
       setAssigning(false);
     }
@@ -128,7 +129,7 @@ const GroupDetailPage = () => {
       loadStatistics();
     } catch (error) {
       console.error('Error removing admin:', error);
-      alert(error.message || 'Không thể gỡ admin khỏi nhóm');
+      alert(error.message || uiText('Không thể gỡ admin khỏi nhóm', 'Could not remove the admin from the group', '管理者をグループから外せません'));
     } finally {
       setRemoving(false);
     }
@@ -187,7 +188,7 @@ const GroupDetailPage = () => {
           </button>
           <div>
             <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>{group.name}</h1>
-            <p className="text-sm mt-1" style={{ color: '#4b5563' }}>Mã nhóm: {group.code}</p>
+            <p className="text-sm mt-1" style={{ color: '#4b5563' }}>{uiText('Mã nhóm:', 'Group code:', 'グループコード:')} {group.code}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -202,7 +203,7 @@ const GroupDetailPage = () => {
             }}
           >
             <Edit className="w-4 h-4" />
-            <span>Chỉnh sửa</span>
+            <span>{uiText('Chỉnh sửa', 'Edit', '編集')}</span>
           </button>
         </div>
       </div>
@@ -220,7 +221,7 @@ const GroupDetailPage = () => {
               color: activeTab === 'info' ? '#2563eb' : (hoveredTabInfo ? '#111827' : '#4b5563')
             }}
           >
-            Thông tin
+            {uiText('Thông tin', 'Information', '情報')}
           </button>
           <button
             onClick={() => setActiveTab('admins')}
@@ -244,7 +245,7 @@ const GroupDetailPage = () => {
               color: activeTab === 'statistics' ? '#2563eb' : (hoveredTabStatistics ? '#111827' : '#4b5563')
             }}
           >
-            Thống kê
+            {uiText('Thống kê', 'Statistics', '統計')}
           </button>
         </nav>
       </div>
@@ -254,45 +255,45 @@ const GroupDetailPage = () => {
         <div className="rounded-lg shadow-sm border p-6 space-y-4" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Tên nhóm</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Tên nhóm', 'Group name', 'グループ名')}</label>
               <p className="text-sm mt-1" style={{ color: '#111827' }}>{group.name}</p>
             </div>
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Mã nhóm</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Mã nhóm', 'Group code', 'グループコード')}</label>
               <p className="text-sm mt-1" style={{ color: '#111827' }}>{group.code}</p>
             </div>
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Mã giới thiệu</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Mã giới thiệu', 'Referral code', '紹介コード')}</label>
               <p className="text-sm mt-1" style={{ color: '#111827' }}>{group.referralCode || '—'}</p>
             </div>
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Trạng thái</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Trạng thái', 'Status', 'ステータス')}</label>
               <div className="mt-1">
                 {group.status === 1 ? (
                   <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#dcfce7', color: '#166534' }}>
                     <CheckCircle className="w-3 h-3" />
-                    Đang hoạt động
+                    {uiText('Đang hoạt động', 'Active', '有効')}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#fee2e2', color: '#991b1b' }}>
                     <XCircle className="w-3 h-3" />
-                    Không hoạt động
+                    {uiText('Không hoạt động', 'Inactive', '無効')}
                   </span>
                 )}
               </div>
             </div>
             {group.description && (
               <div className="md:col-span-2">
-                <label className="text-sm font-medium" style={{ color: '#374151' }}>Mô tả</label>
+                <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Mô tả', 'Description', '説明')}</label>
                 <p className="text-sm mt-1" style={{ color: '#111827' }}>{group.description}</p>
               </div>
             )}
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Ngày tạo</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Ngày tạo', 'Created at', '作成日')}</label>
               <p className="text-sm mt-1" style={{ color: '#111827' }}>{formatDate(group.createdAt)}</p>
             </div>
             <div>
-              <label className="text-sm font-medium" style={{ color: '#374151' }}>Ngày cập nhật</label>
+              <label className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Ngày cập nhật', 'Updated at', '更新日')}</label>
               <p className="text-sm mt-1" style={{ color: '#111827' }}>{formatDate(group.updatedAt)}</p>
             </div>
           </div>
@@ -302,7 +303,7 @@ const GroupDetailPage = () => {
       {activeTab === 'admins' && (
         <div className="rounded-lg shadow-sm border p-6" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold" style={{ color: '#111827' }}>Thành viên nhóm</h2>
+            <h2 className="text-lg font-semibold" style={{ color: '#111827' }}>{uiText('Thành viên nhóm', 'Group members', 'グループメンバー')}</h2>
             <button
               onClick={() => {
                 loadAvailableAdmins();
@@ -317,7 +318,7 @@ const GroupDetailPage = () => {
               }}
             >
               <UserPlus className="w-4 h-4" />
-              <span>Gán admin</span>
+              <span>{uiText('Gán admin', 'Assign admin', '管理者を割り当て')}</span>
             </button>
           </div>
           {group.admins && group.admins.length > 0 ? (
@@ -341,12 +342,12 @@ const GroupDetailPage = () => {
                     {admin.isActive && admin.status === 1 ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#dcfce7', color: '#166534' }}>
                         <CheckCircle className="w-3 h-3" />
-                        Hoạt động
+                        {uiText('Hoạt động', 'Active', '有効')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#fee2e2', color: '#991b1b' }}>
                         <XCircle className="w-3 h-3" />
-                        Không hoạt động
+                        {uiText('Không hoạt động', 'Inactive', '無効')}
                       </span>
                     )}
                     <button
@@ -358,7 +359,7 @@ const GroupDetailPage = () => {
                         color: '#dc2626',
                         backgroundColor: hoveredRemoveAdminButtonIndex === index ? '#fef2f2' : 'transparent'
                       }}
-                      title="Gỡ khỏi nhóm"
+                      title={uiText('Gỡ khỏi nhóm', 'Remove from group', 'グループから外す')}
                     >
                       <UserMinus className="w-4 h-4" />
                     </button>
@@ -369,7 +370,7 @@ const GroupDetailPage = () => {
           ) : (
             <div className="text-center py-8">
               <Users className="w-12 h-12 mx-auto mb-4" style={{ color: '#9ca3af' }} />
-              <p style={{ color: '#4b5563' }}>Chưa có admin nào trong nhóm</p>
+              <p style={{ color: '#4b5563' }}>{uiText('Chưa có admin nào trong nhóm', 'No admins in this group yet', 'このグループにはまだ管理者がいません')}</p>
             </div>
           )}
         </div>
@@ -383,10 +384,10 @@ const GroupDetailPage = () => {
                 <Users className="w-6 h-6" style={{ color: '#2563eb' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số admin</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số admin', 'Admins', '管理者数')}</p>
                 <p className="text-2xl font-bold" style={{ color: '#111827' }}>{statistics.adminCount || 0}</p>
                 <p className="text-xs" style={{ color: '#6b7280' }}>
-                  {statistics.activeAdminCount || 0} hoạt động / {statistics.inactiveAdminCount || 0} không hoạt động
+                  {statistics.activeAdminCount || 0} {uiText('hoạt động /', 'active /', '稼働 /')} {statistics.inactiveAdminCount || 0} {uiText('không hoạt động', 'inactive', '非稼働')}
                 </p>
               </div>
             </div>
@@ -397,7 +398,7 @@ const GroupDetailPage = () => {
                 <Users className="w-6 h-6" style={{ color: '#16a34a' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số CTV</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số CTV', 'Collaborators', '協力者数')}</p>
                 <p className="text-2xl font-bold" style={{ color: '#111827' }}>{statistics.collaboratorCount || 0}</p>
               </div>
             </div>
@@ -408,7 +409,7 @@ const GroupDetailPage = () => {
                 <BarChart3 className="w-6 h-6" style={{ color: '#9333ea' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số đơn ứng tuyển</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số đơn ứng tuyển', 'Applications', '応募数')}</p>
                 <p className="text-2xl font-bold" style={{ color: '#111827' }}>{statistics.jobApplicationCount || 0}</p>
               </div>
             </div>
@@ -419,7 +420,7 @@ const GroupDetailPage = () => {
                 <BarChart3 className="w-6 h-6" style={{ color: '#ea580c' }} />
               </div>
               <div>
-                <p className="text-sm" style={{ color: '#4b5563' }}>Số CV</p>
+                <p className="text-sm" style={{ color: '#4b5563' }}>{uiText('Số CV', 'CVs', 'CV数')}</p>
                 <p className="text-2xl font-bold" style={{ color: '#111827' }}>{statistics.cvCount || 0}</p>
               </div>
             </div>
@@ -431,9 +432,9 @@ const GroupDetailPage = () => {
       {showAssignModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50" style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}>
           <div className="rounded-lg p-6 max-w-md w-full mx-4" style={{ backgroundColor: 'white' }}>
-            <h3 className="text-lg font-semibold mb-4" style={{ color: '#111827' }}>Gán admin vào nhóm</h3>
+            <h3 className="text-lg font-semibold mb-4" style={{ color: '#111827' }}>{uiText('Gán admin vào nhóm', 'Assign admin to group', '管理者をグループに割り当て')}</h3>
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>Chọn admin</label>
+              <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>{uiText('Chọn admin', 'Select admin', '管理者を選択')}</label>
               <select
                 value={selectedAdminId}
                 onChange={(e) => setSelectedAdminId(e.target.value)}
@@ -451,7 +452,7 @@ const GroupDetailPage = () => {
                   e.target.style.boxShadow = 'none';
                 }}
               >
-                <option value="">-- Chọn admin --</option>
+                <option value="">{uiText('-- Chọn admin --', '-- Select admin --', '-- 管理者を選択 --')}</option>
                 {availableAdmins.map((admin) => (
                   <option key={admin.id} value={admin.id}>
                     {admin.name || admin.email}
@@ -477,7 +478,7 @@ const GroupDetailPage = () => {
                   cursor: assigning ? 'not-allowed' : 'pointer'
                 }}
               >
-                Hủy
+                {uiText('Hủy', 'Cancel', 'キャンセル')}
               </button>
               <button
                 onClick={handleAssignAdmin}
@@ -497,10 +498,10 @@ const GroupDetailPage = () => {
                 {assigning ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gán...</span>
+                    <span>{uiText('Đang gán...', 'Assigning...', '割り当て中...')}</span>
                   </>
                 ) : (
-                  'Gán'
+                  uiText('Gán', 'Assign', '割り当て')
                 )}
               </button>
             </div>
@@ -514,10 +515,10 @@ const GroupDetailPage = () => {
           <div className="rounded-lg p-6 max-w-md w-full mx-4" style={{ backgroundColor: 'white' }}>
             <div className="flex items-center gap-3 mb-4">
               <AlertCircle className="w-6 h-6" style={{ color: '#dc2626' }} />
-              <h3 className="text-lg font-semibold" style={{ color: '#111827' }}>Xác nhận gỡ admin</h3>
+              <h3 className="text-lg font-semibold" style={{ color: '#111827' }}>{uiText('Xác nhận gỡ admin', 'Confirm removing admin', '管理者の削除を確認')}</h3>
             </div>
             <p className="text-sm mb-6" style={{ color: '#374151' }}>
-              Bạn có chắc chắn muốn gỡ <strong>{showRemoveModal.name || showRemoveModal.email}</strong> khỏi nhóm này?
+              {uiText('Bạn có chắc chắn muốn gỡ', 'Are you sure you want to remove', '本当に')} <strong>{showRemoveModal.name || showRemoveModal.email}</strong> {uiText('khỏi nhóm này?', 'from this group?', 'をこのグループから外しますか？')}
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
@@ -534,7 +535,7 @@ const GroupDetailPage = () => {
                   cursor: removing ? 'not-allowed' : 'pointer'
                 }}
               >
-                Hủy
+                {uiText('Hủy', 'Cancel', 'キャンセル')}
               </button>
               <button
                 onClick={() => handleRemoveAdmin(showRemoveModal.id)}
@@ -554,10 +555,10 @@ const GroupDetailPage = () => {
                 {removing ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gỡ...</span>
+                    <span>{uiText('Đang gỡ...', 'Removing...', '削除中...')}</span>
                   </>
                 ) : (
-                  'Gỡ'
+                  uiText('Gỡ', 'Remove', '外す')
                 )}
               </button>
             </div>

@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Service requests catalog & detail pages (business) */
 
 function resolveLang(language) {
@@ -461,17 +462,17 @@ export const serviceRequestsI18n = {
   },
 };
 
-export function getServiceRequestsCopy(language = 'vi') {
+export function getServiceRequestsCopy(language = getCurrentUiLocale()) {
   return serviceRequestsI18n[resolveLang(language)] || serviceRequestsI18n.vi;
 }
 
-export function getServiceRequestFields(key, language = 'vi') {
+export function getServiceRequestFields(key, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const block = serviceFields[key];
   if (!block) return null;
   return block[lang] || block.vi;
 }
 
-export function getServiceRequestDetailCopy(serviceKey, language = 'vi') {
+export function getServiceRequestDetailCopy(serviceKey, language = getCurrentUiLocale()) {
   return getServiceRequestFields(serviceKey, language) || {};
 }

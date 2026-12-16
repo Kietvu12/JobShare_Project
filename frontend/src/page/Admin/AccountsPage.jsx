@@ -23,6 +23,7 @@ import {
   Building2,
   AlertCircle,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const I18N = {
   vi: {
@@ -517,30 +518,30 @@ const AccountsPage = () => {
                     <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]" style={{ color: '#374151' }}>
                       {isAdminType ? (
                         <>
-                          <span>Vai trò:</span>
+                          <span>{uiText('Vai trò:', 'Role:', '役割:')}</span>
                           <span className="text-right">{roleInfo?.label || '—'}</span>
-                          <span>Nhóm:</span>
+                          <span>{uiText('Nhóm:', 'Group:', 'グループ:')}</span>
                           <span className="text-right truncate">{account.group?.name || '—'}</span>
                         </>
                       ) : (
                         <>
-                          <span>Mã CTV:</span>
+                          <span>{uiText('Mã CTV:', 'Collaborator code:', '協力者コード:')}</span>
                           <span className="text-right truncate">{account.code || '—'}</span>
-                          <span>SĐT:</span>
+                          <span>{uiText('SĐT:', 'Phone:', '電話:')}</span>
                           <span className="text-right truncate">{account.phone || '—'}</span>
                         </>
                       )}
-                      <span>Ngày tạo:</span>
+                      <span>{uiText('Ngày tạo:', 'Created at:', '作成日:')}</span>
                       <span className="text-right">{formatDate(account.createdAt)}</span>
                     </div>
                     <div className="mt-2 flex items-center justify-end gap-1.5 border-t pt-1.5" style={{ borderColor: '#f3f4f6' }}>
-                      <button onClick={() => navigate(isAdminType ? `/admin/accounts/${account.id}` : `/admin/collaborators/${account.id}`)} className="p-1 rounded" style={{ color: '#2563eb' }} title="Xem chi tiết">
+                      <button onClick={() => navigate(isAdminType ? `/admin/accounts/${account.id}` : `/admin/collaborators/${account.id}`)} className="p-1 rounded" style={{ color: '#2563eb' }} title={uiText('Xem chi tiết', 'View details', '詳細を見る')}>
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button onClick={() => navigate(isAdminType ? `/admin/accounts/${account.id}/edit` : `/admin/collaborators/${account.id}/edit`)} className="p-1 rounded" style={{ color: '#4b5563' }} title="Chỉnh sửa">
+                      <button onClick={() => navigate(isAdminType ? `/admin/accounts/${account.id}/edit` : `/admin/collaborators/${account.id}/edit`)} className="p-1 rounded" style={{ color: '#4b5563' }} title={uiText('Chỉnh sửa', 'Edit', '編集')}>
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button onClick={() => setDeleteConfirm(account)} className="p-1 rounded" style={{ color: '#dc2626' }} title="Xóa">
+                      <button onClick={() => setDeleteConfirm(account)} className="p-1 rounded" style={{ color: '#dc2626' }} title={uiText('Xóa', 'Delete', '削除')}>
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -616,12 +617,12 @@ const AccountsPage = () => {
                             {account.isActive && account.status === 1 ? (
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#dcfce7', color: '#166534' }}>
                                 <CheckCircle className="w-3 h-3" />
-                                Đang hoạt động
+                                {uiText('Đang hoạt động', 'Active', '有効')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#fee2e2', color: '#991b1b' }}>
                                 <XCircle className="w-3 h-3" />
-                                Không hoạt động
+                                {uiText('Không hoạt động', 'Inactive', '無効')}
                               </span>
                             )}
                           </td>
@@ -639,7 +640,7 @@ const AccountsPage = () => {
                                   color: '#2563eb',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-view` ? '#eff6ff' : 'transparent'
                                 }}
-                                title="Xem chi tiết"
+                                title={uiText('Xem chi tiết', 'View details', '詳細を見る')}
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -652,7 +653,7 @@ const AccountsPage = () => {
                                   color: '#4b5563',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-edit` ? '#f9fafb' : 'transparent'
                                 }}
-                                title="Chỉnh sửa"
+                                title={uiText('Chỉnh sửa', 'Edit', '編集')}
                               >
                                 <Edit className="w-4 h-4" />
                               </button>
@@ -665,7 +666,7 @@ const AccountsPage = () => {
                                   color: '#dc2626',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-delete` ? '#fef2f2' : 'transparent'
                                 }}
-                                title="Xóa"
+                                title={uiText('Xóa', 'Delete', '削除')}
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -709,12 +710,12 @@ const AccountsPage = () => {
                             {account.status === 1 ? (
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#dcfce7', color: '#166534' }}>
                                 <CheckCircle className="w-3 h-3" />
-                                Đang hoạt động
+                                {uiText('Đang hoạt động', 'Active', '有効')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" style={{ backgroundColor: '#fee2e2', color: '#991b1b' }}>
                                 <XCircle className="w-3 h-3" />
-                                Không hoạt động
+                                {uiText('Không hoạt động', 'Inactive', '無効')}
                               </span>
                             )}
                           </td>
@@ -732,7 +733,7 @@ const AccountsPage = () => {
                                   color: '#2563eb',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-view` ? '#eff6ff' : 'transparent'
                                 }}
-                                title="Xem chi tiết"
+                                title={uiText('Xem chi tiết', 'View details', '詳細を見る')}
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -745,7 +746,7 @@ const AccountsPage = () => {
                                   color: '#4b5563',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-edit` ? '#f9fafb' : 'transparent'
                                 }}
-                                title="Chỉnh sửa"
+                                title={uiText('Chỉnh sửa', 'Edit', '編集')}
                               >
                                 <Edit className="w-4 h-4" />
                               </button>
@@ -758,7 +759,7 @@ const AccountsPage = () => {
                                   color: '#dc2626',
                                   backgroundColor: hoveredActionButtonIndex === `${actionButtonKey}-delete` ? '#fef2f2' : 'transparent'
                                 }}
-                                title="Xóa"
+                                title={uiText('Xóa', 'Delete', '削除')}
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -776,7 +777,7 @@ const AccountsPage = () => {
             {pagination.totalPages > 1 && (
               <div className="px-4 py-3 border-t flex items-center justify-between" style={{ borderColor: '#e5e7eb' }}>
                 <div className="text-sm" style={{ color: '#374151' }}>
-                  Hiển thị {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} trong tổng số {pagination.total} tài khoản
+                  {uiText('Hiển thị', 'Showing', '表示中')} {(pagination.page - 1) * pagination.limit + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} {uiText('trong tổng số', 'of', '/ 全')} {pagination.total} {uiText('tài khoản', 'accounts', 'アカウント')}
                 </div>
                 <div className="flex items-center gap-2">
                   <button

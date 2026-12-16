@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Messages page strings */
 
 function resolveLang(language) {
@@ -543,14 +544,14 @@ const CREDIT_STATUS_STYLE = {
   cancelled: { bg: '#f1f5f9', color: '#64748b' },
 };
 
-export function getCreditRequestStatusStyle(status, language = 'vi') {
+export function getCreditRequestStatusStyle(status, language = getCurrentUiLocale()) {
   const key = String(status || 'pending').toLowerCase();
   const labels = getMessagesCopy(language).creditPanel?.status || messagesI18n.vi.creditPanel.status;
   const visual = CREDIT_STATUS_STYLE[key] || CREDIT_STATUS_STYLE.pending;
   return { label: labels[key] || labels.pending, ...visual };
 }
 
-export function formatCreditPanelDateTime(value, language = 'vi') {
+export function formatCreditPanelDateTime(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     const lang = resolveLang(language);
@@ -561,17 +562,17 @@ export function formatCreditPanelDateTime(value, language = 'vi') {
   }
 }
 
-export function formatCreditPanelNumber(n, language = 'vi') {
+export function formatCreditPanelNumber(n, language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   const locale = lang === 'ja' ? 'ja-JP' : lang === 'en' ? 'en-US' : 'vi-VN';
   return Number(n || 0).toLocaleString(locale);
 }
 
-export function getMessagesCopy(language = 'vi') {
+export function getMessagesCopy(language = getCurrentUiLocale()) {
   return messagesI18n[resolveLang(language)] || messagesI18n.vi;
 }
 
-export function getMessageMainTabs(language = 'vi') {
+export function getMessageMainTabs(language = getCurrentUiLocale()) {
   const m = getMessagesCopy(language);
   return [
     { label: m.tabs.ctv, shortLabel: m.tabs.ctvShort, key: 'ctv' },
@@ -588,14 +589,14 @@ export function getMessageWsViews(language) {
   ].map(({ key, labelKey }) => ({ key, label: v[labelKey] }));
 }
 
-export function getWsChatLocale(language = 'vi') {
+export function getWsChatLocale(language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   if (lang === 'ja') return 'ja-JP';
   if (lang === 'en') return 'en-US';
   return 'vi-VN';
 }
 
-export function formatMessageDateShort(value, language = 'vi') {
+export function formatMessageDateShort(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     const lang = resolveLang(language);

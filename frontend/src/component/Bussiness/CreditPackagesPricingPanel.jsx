@@ -9,6 +9,7 @@ import {
 import { getScoutWorkspaceCopy } from '../../i18n/businessApp/scoutWorkspace';
 import apiService from '../../services/api';
 import CreditPricingPackageCard from './CreditPricingPackageCard';
+import { uiText } from '../../utils/uiText.js';
 
 function getPriceLocale(language) {
   if (language === 'ja') return 'ja-JP';
@@ -36,7 +37,7 @@ export default function CreditPackagesPricingPanel({ language = 'vi', onSuccess 
     try {
       const res = await apiService.createBusinessCreditRequest({
         amount: pkg.credits,
-        note: `Gói ${pkg.name} — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`,
+        note: uiText(`Gói ${pkg.name} — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`, `${pkg.name} package — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`, `${pkg.name}パッケージ — ${formatCreditAmount(pkg.credits)}（${formatYenAmount(pkg.priceYen)}）`),
       });
       if (res?.success) {
         const code = res.data?.request?.requestCode || res.data?.requestCode || '';

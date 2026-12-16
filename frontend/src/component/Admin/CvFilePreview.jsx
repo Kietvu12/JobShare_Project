@@ -9,6 +9,7 @@ import * as mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { Download, FileText } from 'lucide-react';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const getExtension = (filePath) => {
   if (!filePath || typeof filePath !== 'string') return '';
@@ -60,7 +61,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
   useEffect(() => {
     if (!previewType || previewType === 'pdf' || previewType === 'unsupported') return;
     if (!cvStorageId || !fileType) {
-      setError('Thiếu thông tin để tải file');
+      setError(uiText('Thiếu thông tin để tải file', 'Missing information to load the file', 'ファイルを読み込むための情報が不足しています'));
       return;
     }
     let cancelled = false;
@@ -87,7 +88,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
           xlsxContainerRef.current.innerHTML = html;
         }
       } catch (e) {
-        if (!cancelled) setError(e.message || 'Không xem trước được');
+        if (!cancelled) setError(e.message || uiText('Không xem trước được', 'Preview unavailable', 'プレビューできません'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -100,7 +101,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
     return (
       <div className="rounded-lg border p-4 flex flex-col items-center justify-center min-h-[200px]" style={{ borderColor: '#e5e7eb', backgroundColor: '#f9fafb' }}>
         <FileText className="w-10 h-10 mb-2" style={{ color: '#9ca3af' }} />
-        <p className="text-sm" style={{ color: '#6b7280' }}>Chưa có file</p>
+        <p className="text-sm" style={{ color: '#6b7280' }}>{uiText('Chưa có file', 'No file yet', 'ファイルがありません')}</p>
       </div>
     );
   }
@@ -108,7 +109,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
   if (filePath && ext === 'pdf' && !viewUrl) {
     return (
       <div className="rounded-lg border p-4 flex flex-col items-center justify-center min-h-[200px]" style={{ borderColor: '#e5e7eb', backgroundColor: '#f9fafb' }}>
-        <p className="text-sm" style={{ color: '#6b7280' }}>Không lấy được link xem PDF</p>
+        <p className="text-sm" style={{ color: '#6b7280' }}>{uiText('Không lấy được link xem PDF', 'Could not get the PDF view link', 'PDF表示リンクを取得できません')}</p>
       </div>
     );
   }
@@ -125,7 +126,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
             style={{ color: '#374151' }}
           >
             <Download className="w-3.5 h-3.5" />
-            Tải xuống
+            {uiText('Tải xuống', 'Download', 'ダウンロード')}
           </button>
         )}
       </div>
@@ -138,7 +139,7 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
         {error && (
           <div className="flex items-center justify-center min-h-[240px]">
             <p className="text-sm text-center" style={{ color: '#dc2626' }}>{error}</p>
-            <p className="text-xs mt-2" style={{ color: '#6b7280' }}>Bạn có thể tải xuống để xem file.</p>
+            <p className="text-xs mt-2" style={{ color: '#6b7280' }}>{uiText('Bạn có thể tải xuống để xem file.', 'You can download the file to view it.', 'ダウンロードしてファイルを確認できます。')}</p>
           </div>
         )}
         {!loading && !error && previewType === 'pdf' && (
@@ -161,8 +162,8 @@ export default function CvFilePreview({ viewUrl, filePath, title, onDownload, cv
         )}
         {!loading && !error && previewType === 'unsupported' && (
           <div className="flex flex-col items-center justify-center min-h-[240px] p-4">
-            <p className="text-sm" style={{ color: '#6b7280' }}>Trình xem không hỗ trợ loại file này.</p>
-            <p className="text-xs mt-1" style={{ color: '#9ca3af' }}>Vui lòng tải xuống để xem.</p>
+            <p className="text-sm" style={{ color: '#6b7280' }}>{uiText('Trình xem không hỗ trợ loại file này.', 'The viewer does not support this file type.', 'ビューアはこのファイル形式に対応していません。')}</p>
+            <p className="text-xs mt-1" style={{ color: '#9ca3af' }}>{uiText('Vui lòng tải xuống để xem.', 'Please download to view.', 'ダウンロードしてご確認ください。')}</p>
           </div>
         )}
       </div>

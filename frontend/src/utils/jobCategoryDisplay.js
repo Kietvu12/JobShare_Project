@@ -1,5 +1,6 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /** Localized job category label from CV row or nested jobCategory/category object. */
-export function getJobCategoryDisplayName(source, lang = 'vi') {
+export function getJobCategoryDisplayName(source, lang = getCurrentUiLocale()) {
   if (!source) return '';
   const l = lang === 'jp' ? 'ja' : lang;
   const cat = source.jobCategory || source.category || source;
@@ -84,7 +85,7 @@ function resolveLang(lang) {
 }
 
 /** Localize known employment-type desiredPosition strings; free-text positions pass through. */
-export function getLocalizedDesiredPositionText(value, language = 'vi') {
+export function getLocalizedDesiredPositionText(value, language = getCurrentUiLocale()) {
   const text = String(value ?? '').trim();
   if (!text) return '';
   const lang = resolveLang(language);
@@ -98,7 +99,7 @@ export function getLocalizedDesiredPositionText(value, language = 'vi') {
 /**
  * Primary role line on candidate cards: desiredPosition (localized when known) or job category (nameEn/nameJp).
  */
-export function getLocalizedCandidateRole(candidate, language = 'vi') {
+export function getLocalizedCandidateRole(candidate, language = getCurrentUiLocale()) {
   if (!candidate) return '—';
   const lang = resolveLang(language);
   const categoryLocalized = getJobCategoryDisplayName(candidate, lang);

@@ -20,15 +20,16 @@ import {
   BILL_PANEL_TITLE,
   BRAND,
 } from '../../utils/billingUi';
+import { uiText } from '../../utils/uiText.js';
 
 export default function BillingInvoiceDetailPanel({ invoice, onClose, copy = {} }) {
   if (!invoice) {
     return (
       <aside className={BILL_PANEL_EMPTY}>
         <FileText className="mb-2 h-9 w-9 text-slate-300 sm:h-10 sm:w-10" />
-        <p className={BILL_PANEL_EMPTY_TITLE}>Chi tiết hóa đơn</p>
+        <p className={BILL_PANEL_EMPTY_TITLE}>{uiText('Chi tiết hóa đơn', 'Invoice details', '請求書の詳細')}</p>
         <p className={`mt-2 ${BILL_PANEL_EMPTY_DESC}`}>
-          Chọn một hóa đơn trong danh sách để xem chi tiết và tải PDF.
+          {uiText('Chọn một hóa đơn trong danh sách để xem chi tiết và tải PDF.', 'Select an invoice in the list to view details and download the PDF.', '一覧から請求書を選択すると、詳細表示とPDFのダウンロードができます。')}
         </p>
       </aside>
     );
@@ -63,14 +64,14 @@ export default function BillingInvoiceDetailPanel({ invoice, onClose, copy = {} 
           <PaymentTypeIcon type={invoice.type} />
           <div>
             <div className={`font-semibold text-slate-800 ${BILL_DETAIL_BODY}`}>{invoice.type}</div>
-            <div className={BILL_DETAIL_CAPTION}>Loại phí</div>
+            <div className={BILL_DETAIL_CAPTION}>{uiText('Loại phí', 'Fee type', '手数料の種類')}</div>
           </div>
         </div>
 
         <p className={`mb-4 leading-snug text-slate-700 ${BILL_DETAIL_BODY}`}>{content}</p>
 
         <div className={`${BILL_AMOUNT_BOX} mb-4`}>
-          <div className={BILL_DETAIL_CAPTION}>Số tiền đã thanh toán</div>
+          <div className={BILL_DETAIL_CAPTION}>{uiText('Số tiền đã thanh toán', 'Amount paid', '支払済み金額')}</div>
           <div className={`mt-1 text-emerald-700 ${BILL_AMOUNT_VALUE}`}>{invoice.amount}</div>
         </div>
 
@@ -81,7 +82,7 @@ export default function BillingInvoiceDetailPanel({ invoice, onClose, copy = {} 
             disabled={!pdfUrl}
             className={`${BILL_BTN_OUTLINE} disabled:opacity-50`}
           >
-            {copy.viewInvoice || 'Xem hóa đơn'}
+            {copy.viewInvoice || uiText('Xem hóa đơn', 'View invoice', '請求書を見る')}
           </button>
           <button
             type="button"
@@ -91,16 +92,16 @@ export default function BillingInvoiceDetailPanel({ invoice, onClose, copy = {} 
             style={{ background: BRAND }}
           >
             <Download className="h-3.5 w-3.5" />
-            {copy.downloadPdf || 'Tải PDF'}
+            {copy.downloadPdf || uiText('Tải PDF', 'Download PDF', 'PDFをダウンロード')}
           </button>
         </div>
 
         <div className="space-y-2">
           {[
-            ['Ngày phát hành', invoice.issuedAt || invoice.createdAt],
-            ['Ngày thanh toán', invoice.paidAt],
-            ['Mã thanh toán gốc', invoice.paymentCode],
-            ['JD / ứng viên', invoice.candidateName && invoice.jdTitle
+            [uiText('Ngày phát hành', 'Issue date', '発行日'), invoice.issuedAt || invoice.createdAt],
+            [uiText('Ngày thanh toán', 'Payment date', '支払日'), invoice.paidAt],
+            [uiText('Mã thanh toán gốc', 'Original payment code', '元の支払いコード'), invoice.paymentCode],
+            [uiText('JD / ứng viên', 'JD / candidate', 'JD／候補者'), invoice.candidateName && invoice.jdTitle
               ? `${invoice.candidateName} · ${invoice.jdTitle}`
               : invoice.jdTitle || invoice.candidateName || '—'],
           ].map(([label, value]) => (

@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { getServiceRequestFields } from '../i18n/businessApp/serviceRequests.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 /** Catalog meta (icons, routes) — copy from i18n. */
 export const BUSINESS_SERVICE_REQUEST_CATALOG_BASE = [
@@ -72,13 +73,13 @@ function mergeServiceCopy(base, language) {
   };
 }
 
-export function getBusinessServiceRequestCatalog(language = 'vi') {
+export function getBusinessServiceRequestCatalog(language = getCurrentUiLocale()) {
   return BUSINESS_SERVICE_REQUEST_CATALOG_BASE.map((item) => mergeServiceCopy(item, language));
 }
 
 /** @deprecated use getBusinessServiceRequestCatalog(language) */
 export const BUSINESS_SERVICE_REQUEST_CATALOG = getBusinessServiceRequestCatalog('vi');
 
-export function getServiceByKey(key, language = 'vi') {
+export function getServiceByKey(key, language = getCurrentUiLocale()) {
   return getBusinessServiceRequestCatalog(language).find((s) => s.key === key) || null;
 }

@@ -5,8 +5,8 @@ import {
 import { getLocalizedJobTitle } from '../i18n/businessApp/jdBuilder.js';
 import { getDateLocale } from '../i18n/businessApp/jobs.js';
 import { formatBusinessRelativeTime } from '../i18n/businessApp/index.js';
-import { getJobApplicationStatusLabelByLanguage } from './jobApplicationStatus.js';
-import { getBusinessStatusLabel } from './businessApplicationStatusFlow.js';
+import { getBusinessStatusLabel, resolveApplicationStatusLabel } from './businessApplicationStatusFlow.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 const NOMINATED_BY_VI_KEYS = {
   'Doanh nghiệp': 'business',
@@ -14,7 +14,7 @@ const NOMINATED_BY_VI_KEYS = {
   'Ứng viên tự ứng tuyển': 'selfApplied',
 };
 
-export function getNominatedByLabel(value, language = 'vi') {
+export function getNominatedByLabel(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   const copy = applicationsI18n[language]?.nominatedBy || applicationsI18n.vi.nominatedBy;
   const key = NOMINATED_BY_VI_KEYS[value];
@@ -22,7 +22,7 @@ export function getNominatedByLabel(value, language = 'vi') {
   return value;
 }
 
-export function formatApplicationDateLocalized(value, language = 'vi') {
+export function formatApplicationDateLocalized(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     return new Date(value).toLocaleDateString(getDateLocale(language));
@@ -31,7 +31,7 @@ export function formatApplicationDateLocalized(value, language = 'vi') {
   }
 }
 
-export function formatApplicationDateTimeLocalized(value, language = 'vi') {
+export function formatApplicationDateTimeLocalized(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     return new Date(value).toLocaleString(getDateLocale(language), {
@@ -47,7 +47,7 @@ export function formatApplicationDateTimeLocalized(value, language = 'vi') {
 }
 
 /** Một dòng ngày + giờ (bảng Quản lý ứng viên — tránh wrap giữa giờ và ngày). */
-export function formatApplicationInterviewDateLocalized(value, language = 'vi') {
+export function formatApplicationInterviewDateLocalized(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     const d = new Date(value);
@@ -60,14 +60,14 @@ export function formatApplicationInterviewDateLocalized(value, language = 'vi') 
   }
 }
 
-export function formatApplicationRelativeTimeLocalized(value, language = 'vi') {
+export function formatApplicationRelativeTimeLocalized(value, language = getCurrentUiLocale()) {
   return formatBusinessRelativeTime(value, language);
 }
 
 /**
  * @param {Record<string|number, object>} [jobById]
  */
-export function localizeApplication(app, language = 'vi', jobById = {}) {
+export function localizeApplication(app, language = getCurrentUiLocale(), jobById = {}) {
   if (!app) return app;
   const job = jobById[app.jobId] ?? jobById[String(app.jobId)];
   const jobTitle = job ? getLocalizedJobTitle(job, language) : app.jobTitle;
@@ -81,11 +81,11 @@ export function localizeApplication(app, language = 'vi', jobById = {}) {
   };
 }
 
-export function localizeApplications(applications, language = 'vi', jobById = {}) {
+export function localizeApplications(applications, language = getCurrentUiLocale(), jobById = {}) {
   return (applications || []).map((app) => localizeApplication(app, language, jobById));
 }
 
-export function localizeApplicationStats(stats, language = 'vi') {
+export function localizeApplicationStats(stats, language = getCurrentUiLocale()) {
   if (!stats) return stats;
   return {
     ...stats,
@@ -111,13 +111,18 @@ const EXISTING_NOMINATION_COPY = {
 };
 
 /** Mô tả đơn tiến cử đã tồn tại (409) — hiển thị trong alert/modal. */
-export function buildExistingNominationNoticeBody(existingApplication, language = 'vi') {
+export function buildExistingNominationNoticeBody(existingApplication, language = getCurrentUiLocale()) {
   if (!existingApplication?.id) return '';
   const c = EXISTING_NOMINATION_COPY[language] || EXISTING_NOMINATION_COPY.vi;
   const jobTitle = getLocalizedJobTitle(existingApplication.job, language)
     || existingApplication.job?.title
     || '—';
   const statusLabel = existingApplication.statusLabel
-    || getJobApplicationStatusLabelByLanguage(existingApplication.status, language);
+    || resolveApplicationStatusLabel(existingApplication.status, language, {
+      sourceType: existingApplication.sourceType,
+      job: existingApplication.job,
+      businessId: existingApplication.job?.businessId ?? existingApplication.job?.business_id,
+      collaboratorId: existingApplication.collaboratorId ?? existingApplication.collaborator_id,
+    });
   return `${c.id}: #${existingApplication.id}\n${c.job}: ${jobTitle}\n${c.status}: ${statusLabel}`;
 }

@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Landing /business/price — JobShare Business V5 (services & pricing) */
 
 const copy = {
@@ -288,6 +289,6 @@ const copy = {
   },
 };
 
-export function getBusinessLandingPriceCopy(language = 'vi') {
+export function getBusinessLandingPriceCopy(language = getCurrentUiLocale()) {
   return copy[language] || copy.vi;
 }

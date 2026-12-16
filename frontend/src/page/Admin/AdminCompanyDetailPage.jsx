@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const getResourceUrl = (pathOrUrl) => {
   if (!pathOrUrl || typeof pathOrUrl !== 'string') return null;
@@ -481,7 +482,7 @@ const AdminCompanyDetailPage = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium" style={{ color: '#111827' }}>{job.title}</p>
-                        <p className="text-xs mt-1" style={{ color: '#6b7280' }}>Mã: {job.jobCode}</p>
+                        <p className="text-xs mt-1" style={{ color: '#6b7280' }}>{uiText('Mã:', 'Code:', 'コード:')} {job.jobCode}</p>
                       </div>
                       <span className="px-2 py-1 rounded text-xs font-semibold" style={job.status === 1
                         ? { backgroundColor: '#dcfce7', color: '#166534' }
@@ -504,7 +505,7 @@ const AdminCompanyDetailPage = () => {
                       color: hoveredViewAllJobsButton ? '#1e40af' : '#2563eb'
                     }}
                   >
-                    Xem tất cả công việc →
+                    {uiText('Xem tất cả công việc →', 'View all jobs →', 'すべての求人を見る →')}
                   </button>
                 )}
               </div>

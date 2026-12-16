@@ -7,6 +7,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 const BRAND = '#0077B6'
 
@@ -68,7 +69,7 @@ export default function BrandingAlertModal({
     >
       <button
         type="button"
-        aria-label="Đóng"
+        aria-label={uiText('Đóng', 'Close', '閉じる')}
         className="absolute inset-0 bg-slate-900/45"
         onClick={onClose}
       />
@@ -84,7 +85,7 @@ export default function BrandingAlertModal({
           type="button"
           onClick={onClose}
           className="absolute right-3 top-3 z-30 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-          aria-label="Đóng hộp thoại"
+          aria-label={uiText('Đóng hộp thoại', 'Close dialog', 'ダイアログを閉じる')}
         >
           <X className="h-4 w-4" />
         </button>

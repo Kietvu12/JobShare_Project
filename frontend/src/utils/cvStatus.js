@@ -1,25 +1,27 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
+import { uiText } from './uiText.js';
 /**
  * Trạng thái hồ sơ ứng viên (cv_storages.status)
  * Đồng bộ với backend/src/constants/cvStatus.js
  */
 export const CV_STATUS = {
   1: {
-    label: 'Hồ sơ hợp lệ',
+    get label() { return uiText('Hồ sơ hợp lệ', 'Valid profile', '有効なプロフィール'); },
     value: 'new',
     canNominate: true,
   },
   3: {
-    label: 'Hồ sơ trùng',
+    get label() { return uiText('Hồ sơ trùng', 'Duplicate profile', '重複'); },
     value: 'duplicate',
     canNominate: false,
   },
   4: {
-    label: 'Hồ sơ quá hạn quá 6 tháng',
+    get label() { return uiText('Hồ sơ quá hạn quá 6 tháng', 'Overdue 6+ months', '6ヶ月以上期限切れ'); },
     value: 'overdue_6_months',
     canNominate: false,
   },
   5: {
-    label: 'Hồ sơ khởi tạo thất bại',
+    get label() { return uiText('Hồ sơ khởi tạo thất bại', 'Creation failed', '作成失敗'); },
     value: 'creation_failed',
     canNominate: false,
   },
@@ -90,7 +92,7 @@ export const CV_STATUS_LABELS = {
  * @param {number|string|null|undefined} status
  * @param {'vi'|'en'|'ja'} language
  */
-export const getCVStatusLabel = (status, language = 'vi') => {
+export const getCVStatusLabel = (status, language = getCurrentUiLocale()) => {
   const num = status != null && status !== '' ? Number(status) : 1;
   const lang = language === 'en' || language === 'ja' ? language : 'vi';
   const labels = CV_STATUS_LABELS[lang];
@@ -102,16 +104,16 @@ export const getCVStatusLabel = (status, language = 'vi') => {
  * Danh sách tất cả trạng thái để dùng cho filter/select (giữ backward compatibility)
  */
 export const CV_STATUS_OPTIONS = [
-  { value: 1, label: 'Hồ sơ hợp lệ' },
-  { value: 3, label: 'Hồ sơ trùng' },
-  { value: 4, label: 'Hồ sơ quá hạn quá 6 tháng' },
-  { value: 5, label: 'Hồ sơ khởi tạo thất bại' },
+  { value: 1, get label() { return uiText('Hồ sơ hợp lệ', 'Valid profile', '有効なプロフィール'); } },
+  { value: 3, get label() { return uiText('Hồ sơ trùng', 'Duplicate profile', '重複'); } },
+  { value: 4, get label() { return uiText('Hồ sơ quá hạn quá 6 tháng', 'Overdue 6+ months', '6ヶ月以上期限切れ'); } },
+  { value: 5, get label() { return uiText('Hồ sơ khởi tạo thất bại', 'Creation failed', '作成失敗'); } },
 ];
 
 /**
  * Options trạng thái theo ngôn ngữ (dùng cho dropdown filter)
  */
-export const getCVStatusOptions = (language = 'vi') => {
+export const getCVStatusOptions = (language = getCurrentUiLocale()) => {
   const lang = language === 'en' || language === 'ja' ? language : 'vi';
   const labels = CV_STATUS_LABELS[lang];
   return [
@@ -158,7 +160,7 @@ export const getCvDisplayStatusStyle = (cv) => {
 /**
  * Nhãn trạng thái hiển thị theo bản ghi CV (có xét promoted-inactive).
  */
-export const getCvDisplayStatusLabel = (cv, language = 'vi') => {
+export const getCvDisplayStatusLabel = (cv, language = getCurrentUiLocale()) => {
   const lang = language === 'en' || language === 'ja' ? language : 'vi';
   if (isCvPromotedInactive(cv)) {
     return CV_STATUS_LABELS[lang].promotedInactive || CV_STATUS_LABELS.vi.promotedInactive;

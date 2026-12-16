@@ -23,6 +23,7 @@ import {
   SR_SECTION,
   SR_SUCCESS_BANNER,
 } from '../../utils/serviceRequestUi';
+import { uiText } from '../../utils/uiText.js';
 
 function getPriceLocale(language) {
   if (language === 'ja') return 'ja-JP';
@@ -83,7 +84,7 @@ export default function CreditTopUpRequest() {
     try {
       const res = await apiService.createBusinessCreditRequest({
         amount: pkg.credits,
-        note: `Gói ${pkg.name} — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`,
+        note: uiText(`Gói ${pkg.name} — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`, `${pkg.name} package — ${formatCreditAmount(pkg.credits)} (${formatYenAmount(pkg.priceYen)})`, `${pkg.name}パッケージ — ${formatCreditAmount(pkg.credits)}（${formatYenAmount(pkg.priceYen)}）`),
       });
       if (res?.success) {
         const code = res.data?.request?.requestCode || res.data?.requestCode || '';
@@ -92,10 +93,10 @@ export default function CreditTopUpRequest() {
         setPendingKey(null);
         await loadDashboard();
       } else {
-        setError(res?.message || 'Không thể gửi yêu cầu nạp credit');
+        setError(res?.message || uiText('Không thể gửi yêu cầu nạp credit', 'Could not submit the credit top-up request', 'クレジットチャージ依頼を送信できません'));
       }
     } catch (err) {
-      setError(err?.message || 'Không thể gửi yêu cầu. Vui lòng thử lại.');
+      setError(err?.message || uiText('Không thể gửi yêu cầu. Vui lòng thử lại.', 'Could not submit the request. Please try again.', '依頼を送信できません。もう一度お試しください。'));
     } finally {
       setSubmitting(false);
     }

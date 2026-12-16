@@ -1,6 +1,7 @@
 /** Job management page strings */
 
 import { jdBuilderI18n } from './jdBuilder.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 export const jobsI18n = {
   vi: {
@@ -308,7 +309,7 @@ const DRAFT_PLACEHOLDER_TITLES = new Set(
 );
 
 /** Tiêu đề nháp chat lưu theo ngôn ngữ lúc tạo — hiển thị theo locale UI khi vẫn là placeholder. */
-export function getDraftThreadDisplayTitle(rawTitle, language = 'vi') {
+export function getDraftThreadDisplayTitle(rawTitle, language = getCurrentUiLocale()) {
   const trimmed = String(rawTitle || '').trim();
   if (!trimmed || DRAFT_PLACEHOLDER_TITLES.has(trimmed)) {
     return jobsI18n[language]?.draft?.defaultTitle || jobsI18n.vi.draft.defaultTitle;
@@ -358,7 +359,7 @@ export function getJobDateFilterOptions(language) {
   ];
 }
 
-export function getJobStatusMeta(status, language = 'vi') {
+export function getJobStatusMeta(status, language = getCurrentUiLocale()) {
   const s = jobsI18n[language]?.status || jobsI18n.vi.status;
   const n = Number(status);
   if (n === 1) return { label: s.recruiting, color: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' };
@@ -368,7 +369,7 @@ export function getJobStatusMeta(status, language = 'vi') {
   return { label: s.unknown, color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' };
 }
 
-export function getRecruitmentLabel(job, language = 'vi') {
+export function getRecruitmentLabel(job, language = getCurrentUiLocale()) {
   const map = jobsI18n[language]?.recruitmentType || jobsI18n.vi.recruitmentType;
   const t = Number(job?.recruitmentType ?? job?.recruitment_type);
   return map[t] || map.default;

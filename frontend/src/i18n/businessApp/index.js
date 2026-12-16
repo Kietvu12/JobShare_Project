@@ -8,6 +8,7 @@ import { applicationsI18n } from './applications.js';
 import { jdBuilderI18n } from './jdBuilder.js';
 import { candidatesI18n } from './candidates.js';
 import { brandingI18n } from './branding.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 export const BUSINESS_APP_LANGUAGES = [
   { code: 'vi', short: 'VI', label: 'Tiếng Việt' },
@@ -204,7 +205,7 @@ export function getBusinessAppCopy(language) {
   return businessAppI18n[language] || businessAppI18n.vi;
 }
 
-export function formatBusinessRelativeTime(ts, language = 'vi') {
+export function formatBusinessRelativeTime(ts, language = getCurrentUiLocale()) {
   const t = getBusinessAppCopy(language).time;
   if (!ts) return '';
   const d = new Date(ts);
@@ -227,7 +228,7 @@ export function getHomepageNews(language) {
   return getBusinessAppCopy(language).homepage.news;
 }
 
-export function formatJobSalary(job, language = 'vi') {
+export function formatJobSalary(job, language = getCurrentUiLocale()) {
   const c = getBusinessAppCopy(language).common;
   const locale = language === 'ja' ? 'ja-JP' : language === 'en' ? 'en-US' : 'vi-VN';
   const min = job?.salaryMin ?? job?.salary_min;

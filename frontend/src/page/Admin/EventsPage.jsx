@@ -18,6 +18,7 @@ import {
   Trash2,
   CheckCircle2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const EventsPage = () => {
   const navigate = useNavigate();
@@ -113,11 +114,11 @@ const EventsPage = () => {
         if (response.success) {
           loadEvents();
         } else {
-          alert(response.message || t.eventsDeleteError || 'Xóa thất bại');
+          alert(response.message || t.eventsDeleteError || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
         }
       } catch (error) {
         console.error('Error deleting event:', error);
-        alert(error.message || t.eventsDeleteError || 'Xóa thất bại');
+        alert(error.message || t.eventsDeleteError || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
       }
     }
   };
@@ -248,7 +249,7 @@ const EventsPage = () => {
               backgroundColor: hoveredAddEventButton ? '#b91c1c' : '#dc2626',
               color: 'white',
             }}
-            aria-label={t.addEventButton || 'Thêm sự kiện'}
+            aria-label={t.addEventButton || uiText('Thêm sự kiện', 'Add event', 'イベントを追加')}
           >
             <Plus className="w-3 h-3" />
           </button>
@@ -264,14 +265,14 @@ const EventsPage = () => {
                 className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-full bg-white text-[10px] sm:text-xs font-semibold"
                 style={{ color: '#374151', border: '1px solid #f3f4f6' }}
               >
-                Sắp xếp
+                {uiText('Sắp xếp', 'Sort', '並べ替え')}
                 <ChevronDown className="w-3 h-3" />
               </button>
               {isSortFilterOpen && (
                 <div className="absolute right-0 mt-2 w-60 rounded-xl border bg-white p-3 z-20 text-[11px] sm:text-xs" style={{ borderColor: '#e5e7eb' }}>
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold text-gray-700">Tên</span>
+                      <span className="text-[11px] font-semibold text-gray-700">{uiText('Tên', 'Name', '名前')}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -290,7 +291,7 @@ const EventsPage = () => {
                       </button>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold text-gray-700">Ngày diễn ra</span>
+                      <span className="text-[11px] font-semibold text-gray-700">{uiText('Ngày diễn ra', 'Event date', '開催日')}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -305,7 +306,7 @@ const EventsPage = () => {
                         }}
                       >
                         <ChevronsUpDown className="w-3 h-3" />
-                        <span>{sortOption === 'eventDateAsc' ? 'Cũ → Mới' : 'Mới → Cũ'}</span>
+                        <span>{sortOption === 'eventDateAsc' ? uiText('Cũ → Mới', 'Oldest → Newest', '古い順 → 新しい順') : uiText('Mới → Cũ', 'Newest → Oldest', '新しい順 → 古い順')}</span>
                       </button>
                     </div>
                   </div>
@@ -334,7 +335,7 @@ const EventsPage = () => {
               }}
             >
               <Plus className="w-3 h-3" />
-              <span className="hidden sm:inline">Thêm sự kiện</span>
+              <span className="hidden sm:inline">{uiText('Thêm sự kiện', 'Add event', 'イベントを追加')}</span>
             </button>
           </div>
         </div>
@@ -516,7 +517,7 @@ const EventsPage = () => {
                   <div className="pt-1 flex flex-col gap-2 flex-1">
                     <div className="pr-16">
                       <p className="text-[11px] sm:text-xs font-semibold line-clamp-2" style={{ color: '#111827' }}>
-                        {evt.title || evt.name || 'Sự kiện'}
+                        {evt.title || evt.name || uiText('Sự kiện', 'Event', 'イベント')}
                       </p>
                     </div>
 
@@ -547,7 +548,7 @@ const EventsPage = () => {
                       {evt.description && (
                         <div>
                           <div className="text-[10px] sm:text-[11px] font-semibold" style={{ color: '#374151' }}>
-                            Mô tả
+                            {uiText('Mô tả', 'Description', '説明')}
                           </div>
                           <p className="text-[10px] sm:text-[11px] leading-snug mt-1 line-clamp-4" style={{ color: '#4b5563' }}>
                             {evt.description}

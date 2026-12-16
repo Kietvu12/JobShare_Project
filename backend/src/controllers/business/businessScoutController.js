@@ -192,7 +192,7 @@ export const businessScoutController = {
         success: true,
         message: result.alreadyUnlocked
           ? 'Hồ sơ đã được mở trước đó'
-          : 'Đã mở hồ sơ bằng Scout Credit',
+          : 'Đã mở hồ sơ bằng Scout Trực Tiếp',
         data: {
           candidate: result.candidate,
           scoutCreditCost: result.scoutCreditCost,

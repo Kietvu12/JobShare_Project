@@ -8,6 +8,7 @@ import {
   waitForDocumentFonts,
   waitForCvPdfSectionElements,
 } from '../../utils/cvClientPdf.js';
+import { uiText } from '../../utils/uiText.js';
 const CAPTURE_LAYER_OFFSCREEN_STYLE = {
   position: 'fixed',
   left: '-12000px',
@@ -73,7 +74,7 @@ const CvPdfCaptureLayer = forwardRef(function CvPdfCaptureLayer({ renderTemplate
 
     if (!elements?.length) {
       const label = parts.join(', ');
-      throw new Error(`Không render được phần CV (${label}) để xuất PDF. Vui lòng thử lại.`);
+      throw new Error(uiText(`Không render được phần CV (${label}) để xuất PDF. Vui lòng thử lại.`, `Could not render the CV section (${label}) for PDF export. Please try again.`, `PDF出力のためCVのセクション（${label}）を描画できませんでした。もう一度お試しください。`));
     }
     return elements;
   }, [queryLayerSection]);

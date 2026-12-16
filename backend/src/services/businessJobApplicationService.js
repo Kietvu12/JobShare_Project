@@ -23,6 +23,7 @@ import {
   STATUS_OFFER_SENT,
   STATUS_WAITING_TO_JOIN,
 } from '../constants/jobApplicationStatus.js';
+import { getSourceAwareStatusLabel } from '../utils/businessApplicationStatusLabel.js';
 import { SCOUT_PERFORMANCE_REQUEST_STATUS } from '../constants/scoutCredit.js';
 import { buildUnlockedScoutPayload, buildPerformanceUnlockedScoutPayload } from './businessScoutService.js';
 import { getPerformanceRequestMetaForBusiness } from './scoutPerformanceService.js';
@@ -225,7 +226,7 @@ function formatApplication(row, maps, unreadMap = {}, { withFullProfile = false 
     cvId: j.cvId,
     cvStorageId: j.cvId,
     status: j.status,
-    statusLabel: st.label,
+    statusLabel: getSourceAwareStatusLabel(j.status, sourceType),
     statusCategory: st.category,
     sourceType,
     sourceLabel: SOURCE_LABELS[sourceType] || SOURCE_LABELS.other,
@@ -778,8 +779,11 @@ export async function updateBusinessJobApplicationStatus({
   }
   await jobApplication.save();
 
+  const application = await getBusinessJobApplicationById({ businessId, applicationId });
+
+  // Trả data ngay — notification/email/chat sync chạy nền (tránh treo UI approve ~SMTP)
   if (oldStatus !== statusNum) {
-    await runStatusChangeSideEffects({
+    void runStatusChangeSideEffects({
       jobApplication,
       oldStatus,
       statusNum,
@@ -791,7 +795,6 @@ export async function updateBusinessJobApplicationStatus({
     });
   }
 
-  const application = await getBusinessJobApplicationById({ businessId, applicationId });
   return { application };
 }
 
@@ -863,6 +866,29 @@ async function runStatusChangeSideEffects({
         });
       } catch (adminNotifyError) {
         console.error('[businessJobApplication] syncWsChatAfterJoinedCompany:', adminNotifyError?.message || adminNotifyError);
+      }
+
+      try {
+        const { ensureMarketplaceSettlementAndPaymentForApplication } = await import('./marketplaceCtvPayoutService.js');
+        await ensureMarketplaceSettlementAndPaymentForApplication({
+          jobApplicationId: jobApplication.id,
+        });
+      } catch (mktPayoutErr) {
+        console.error('[businessJobApplication] marketplace CTV payout stub:', mktPayoutErr?.message || mktPayoutErr);
+      }
+    }
+
+    if (statusNum === STATUS_PAID && oldStatus !== STATUS_PAID) {
+      try {
+        const { approveMarketplaceCtvPayoutAfterBusinessPaid } = await import('./marketplaceCtvPayoutService.js');
+        await approveMarketplaceCtvPayoutAfterBusinessPaid({
+          jobApplicationId: jobApplication.id,
+          businessAmount: paymentAmount != null && Number.isFinite(Number(paymentAmount))
+            ? Number(paymentAmount)
+            : null,
+        });
+      } catch (mktPaidErr) {
+        console.error('[businessJobApplication] marketplace CTV payout approve:', mktPaidErr?.message || mktPaidErr);
       }
     }
 

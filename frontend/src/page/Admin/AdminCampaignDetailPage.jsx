@@ -17,6 +17,7 @@ import {
   Building2,
 } from 'lucide-react';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const AdminCampaignDetailPage = () => {
   const { campaignId } = useParams();
@@ -51,11 +52,11 @@ const AdminCampaignDetailPage = () => {
       if (response.success && response.data?.campaign) {
         setCampaign(response.data.campaign);
       } else {
-        setError(response.message || 'Không tìm thấy thông tin chiến dịch');
+        setError(response.message || uiText('Không tìm thấy thông tin chiến dịch', 'Campaign information not found', 'キャンペーン情報が見つかりません'));
       }
     } catch (error) {
       console.error('Error loading campaign detail:', error);
-      setError(error.message || 'Lỗi khi tải thông tin chiến dịch');
+      setError(error.message || uiText('Lỗi khi tải thông tin chiến dịch', 'Error loading campaign information', 'キャンペーン情報の読み込みエラー'));
     } finally {
       setLoading(false);
     }
@@ -91,7 +92,7 @@ const AdminCampaignDetailPage = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Bạn có chắc muốn xóa chiến dịch này? Hành động này không thể hoàn tác.')) {
+    if (!window.confirm(uiText('Bạn có chắc muốn xóa chiến dịch này? Hành động này không thể hoàn tác.', 'Are you sure you want to delete this campaign? This action cannot be undone.', 'このキャンペーンを削除しますか？この操作は元に戻せません。'))) {
       return;
     }
 
@@ -99,14 +100,14 @@ const AdminCampaignDetailPage = () => {
       setDeleting(true);
       const response = await apiService.deleteAdminCampaign(campaignId);
       if (response.success) {
-        alert('Xóa chiến dịch thành công!');
+        alert(uiText('Xóa chiến dịch thành công!', 'Campaign deleted successfully!', 'キャンペーンを削除しました！'));
         navigate('/admin/campaigns');
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi xóa chiến dịch');
+        alert(response.message || uiText('Có lỗi xảy ra khi xóa chiến dịch', 'An error occurred while deleting the campaign', 'キャンペーンの削除中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error deleting campaign:', error);
-      alert(error.message || 'Có lỗi xảy ra khi xóa chiến dịch');
+      alert(error.message || uiText('Có lỗi xảy ra khi xóa chiến dịch', 'An error occurred while deleting the campaign', 'キャンペーンの削除中にエラーが発生しました'));
     } finally {
       setDeleting(false);
     }
@@ -124,25 +125,25 @@ const AdminCampaignDetailPage = () => {
 
   const formatStatus = (status) => {
     const statusMap = {
-      0: { label: 'Ngừng hoạt động', style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle },
-      1: { label: 'Đang hoạt động', style: { backgroundColor: '#dcfce7', color: '#166534', borderColor: '#86efac' }, icon: CheckCircle },
-      2: { label: 'Đã kết thúc', style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock },
+      0: { label: uiText('Ngừng hoạt động', 'Inactive', '停止中'), style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle },
+      1: { label: uiText('Đang hoạt động', 'Active', '実施中'), style: { backgroundColor: '#dcfce7', color: '#166534', borderColor: '#86efac' }, icon: CheckCircle },
+      2: { label: uiText('Đã kết thúc', 'Ended', '終了'), style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock },
     };
     return statusMap[status] || statusMap[0];
   };
 
   const getStatusFromDates = (startDate, endDate, status) => {
-    if (status === 1) return { label: 'Đang hoạt động', style: { backgroundColor: '#dcfce7', color: '#166534', borderColor: '#86efac' }, icon: CheckCircle };
-    if (status === 2) return { label: 'Đã kết thúc', style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock };
+    if (status === 1) return { label: uiText('Đang hoạt động', 'Active', '実施中'), style: { backgroundColor: '#dcfce7', color: '#166534', borderColor: '#86efac' }, icon: CheckCircle };
+    if (status === 2) return { label: uiText('Đã kết thúc', 'Ended', '終了'), style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock };
     if (status === 0) {
       const now = new Date();
       const start = new Date(startDate);
       const end = new Date(endDate);
-      if (now < start) return { label: 'Sắp diễn ra', style: { backgroundColor: '#dbeafe', color: '#1e40af', borderColor: '#93c5fd' }, icon: Clock };
-      if (now > end) return { label: 'Đã kết thúc', style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock };
-      return { label: 'Ngừng hoạt động', style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle };
+      if (now < start) return { label: uiText('Sắp diễn ra', 'Upcoming', '開始予定'), style: { backgroundColor: '#dbeafe', color: '#1e40af', borderColor: '#93c5fd' }, icon: Clock };
+      if (now > end) return { label: uiText('Đã kết thúc', 'Ended', '終了'), style: { backgroundColor: '#f3f4f6', color: '#1f2937', borderColor: '#d1d5db' }, icon: Clock };
+      return { label: uiText('Ngừng hoạt động', 'Inactive', '停止中'), style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle };
     }
-    return { label: 'Ngừng hoạt động', style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle };
+    return { label: uiText('Ngừng hoạt động', 'Inactive', '停止中'), style: { backgroundColor: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }, icon: XCircle };
   };
 
   if (loading) {
@@ -157,7 +158,7 @@ const AdminCampaignDetailPage = () => {
     return (
       <div className="px-2 sm:px-3 py-3">
         <div className="rounded-lg border p-4 text-center" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
-          <p className="text-xs" style={{ color: '#dc2626' }}>{error || 'Không tìm thấy thông tin chiến dịch'}</p>
+          <p className="text-xs" style={{ color: '#dc2626' }}>{error || uiText('Không tìm thấy thông tin chiến dịch', 'Campaign information not found', 'キャンペーン情報が見つかりません')}</p>
           <button
             onClick={() => navigate('/admin/campaigns')}
             onMouseEnter={() => setHoveredBackToListButton(true)}
@@ -165,7 +166,7 @@ const AdminCampaignDetailPage = () => {
             className="mt-3 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold"
             style={{ backgroundColor: hoveredBackToListButton ? '#1d4ed8' : '#2563eb', color: 'white' }}
           >
-            Quay lại danh sách
+            {uiText('Quay lại danh sách', 'Back to list', '一覧に戻る')}
           </button>
         </div>
       </div>
@@ -195,7 +196,7 @@ const AdminCampaignDetailPage = () => {
               <ArrowLeft className="w-4 h-4" style={{ color: '#4b5563' }} />
             </button>
             <div>
-              <h1 className="text-base font-bold" style={{ color: '#111827' }}>Chi tiết chiến dịch</h1>
+              <h1 className="text-base font-bold" style={{ color: '#111827' }}>{uiText('Chi tiết chiến dịch', 'Campaign details', 'キャンペーン詳細')}</h1>
               <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: '#6b7280' }}>
                 ID: {campaign.id} - {campaign.name || 'N/A'}
               </p>
@@ -214,7 +215,7 @@ const AdminCampaignDetailPage = () => {
               style={{ backgroundColor: hoveredEditButton ? '#1d4ed8' : '#2563eb', color: 'white' }}
             >
               <Edit className="w-3.5 h-3.5" />
-              Chỉnh sửa
+              {uiText('Chỉnh sửa', 'Edit', '編集')}
             </button>
             <button
               onClick={handleDelete}
@@ -230,7 +231,7 @@ const AdminCampaignDetailPage = () => {
               }}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Xóa
+              {uiText('Xóa', 'Delete', '削除')}
             </button>
           </div>
         </div>
@@ -240,27 +241,27 @@ const AdminCampaignDetailPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-xs font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <Target className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Thông tin chiến dịch
+                {uiText('Thông tin chiến dịch', 'Campaign information', 'キャンペーン情報')}
               </h2>
               <div className="space-y-2">
                 <div>
-                  <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Tên chiến dịch</label>
+                  <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Tên chiến dịch', 'Campaign name', 'キャンペーン名')}</label>
                   <p className="text-xs font-semibold" style={{ color: '#111827' }}>{campaign.name || '—'}</p>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Mô tả</label>
+                  <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Mô tả', 'Description', '説明')}</label>
                   <p className="text-xs whitespace-pre-wrap" style={{ color: '#111827' }}>{campaign.description || '—'}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Ngày bắt đầu</label>
+                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Ngày bắt đầu', 'Start date', '開始日')}</label>
                     <p className="text-xs flex items-center gap-1" style={{ color: '#111827' }}>
                       <Calendar className="w-3 h-3" style={{ color: '#9ca3af' }} />
                       {formatDate(campaign.startDate || campaign.start_date)}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Ngày kết thúc</label>
+                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Ngày kết thúc', 'End date', '終了日')}</label>
                     <p className="text-xs flex items-center gap-1" style={{ color: '#111827' }}>
                       <Calendar className="w-3 h-3" style={{ color: '#9ca3af' }} />
                       {formatDate(campaign.endDate || campaign.end_date)}
@@ -269,11 +270,11 @@ const AdminCampaignDetailPage = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Số CV tối đa</label>
+                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Số CV tối đa', 'Max CVs', 'CV上限数')}</label>
                     <p className="text-xs" style={{ color: '#111827' }}>{campaign.maxCv || campaign.max_cv || 0}</p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>Phần trăm (%)</label>
+                    <label className="block text-[10px] font-semibold mb-0.5" style={{ color: '#6b7280' }}>{uiText('Phần trăm (%)', 'Percentage (%)', '割合（%）')}</label>
                     <p className="text-xs" style={{ color: '#111827' }}>{campaign.percent || 0}%</p>
                   </div>
                 </div>
@@ -283,16 +284,16 @@ const AdminCampaignDetailPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-xs font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <Briefcase className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Danh sách công việc ({jobs.length})
+                {uiText('Danh sách công việc', 'Job list', '求人一覧')} ({jobs.length})
               </h2>
               {jobsLoading ? (
                 <div className="text-center py-6">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 mx-auto" style={{ borderColor: '#2563eb' }}></div>
-                  <p className="text-[10px] mt-1.5" style={{ color: '#6b7280' }}>Đang tải...</p>
+                  <p className="text-[10px] mt-1.5" style={{ color: '#6b7280' }}>{uiText('Đang tải...', 'Loading...', '読み込み中...')}</p>
                 </div>
               ) : jobs.length === 0 ? (
                 <div className="text-center py-6">
-                  <p className="text-xs" style={{ color: '#6b7280' }}>Chưa có công việc nào trong chiến dịch này</p>
+                  <p className="text-xs" style={{ color: '#6b7280' }}>{uiText('Chưa có công việc nào trong chiến dịch này', 'No jobs in this campaign yet', 'このキャンペーンにはまだ求人がありません')}</p>
                   <button
                     onClick={() => navigate(`/admin/jobs?campaign=${campaignId}`)}
                     onMouseEnter={() => setHoveredAddJobButton(true)}
@@ -300,7 +301,7 @@ const AdminCampaignDetailPage = () => {
                     className="mt-2 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold"
                     style={{ backgroundColor: hoveredAddJobButton ? '#1d4ed8' : '#2563eb', color: 'white' }}
                   >
-                    Thêm công việc
+                    {uiText('Thêm công việc', 'Add job', '求人を追加')}
                   </button>
                 </div>
               ) : (
@@ -349,34 +350,34 @@ const AdminCampaignDetailPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-xs font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <TrendingUp className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Thống kê
+                {uiText('Thống kê', 'Statistics', '統計')}
               </h2>
               <div className="space-y-2">
                 <div className="border rounded p-2" style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }}>
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <Briefcase className="w-3 h-3" style={{ color: '#2563eb' }} />
-                    <span className="text-[10px] font-medium" style={{ color: '#1e40af' }}>Số job</span>
+                    <span className="text-[10px] font-medium" style={{ color: '#1e40af' }}>{uiText('Số job', 'Jobs', '求人数')}</span>
                   </div>
                   <div className="text-xs font-bold" style={{ color: '#1e3a8a' }}>{jobs.length}</div>
                 </div>
                 <div className="border rounded p-2" style={{ backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}>
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <Users className="w-3 h-3" style={{ color: '#16a34a' }} />
-                    <span className="text-[10px] font-medium" style={{ color: '#166534' }}>Ứng tuyển</span>
+                    <span className="text-[10px] font-medium" style={{ color: '#166534' }}>{uiText('Ứng tuyển', 'Applications', '応募')}</span>
                   </div>
                   <div className="text-xs font-bold" style={{ color: '#14532d' }}>{campaign.applicationsCount || campaign.applications?.length || 0}</div>
                 </div>
                 <div className="border rounded p-2" style={{ backgroundColor: '#faf5ff', borderColor: '#e9d5ff' }}>
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <TrendingUp className="w-3 h-3" style={{ color: '#9333ea' }} />
-                    <span className="text-[10px] font-medium" style={{ color: '#6b21a8' }}>Tiến cử</span>
+                    <span className="text-[10px] font-medium" style={{ color: '#6b21a8' }}>{uiText('Tiến cử', 'Nominations', '推薦')}</span>
                   </div>
                   <div className="text-xs font-bold" style={{ color: '#581c87' }}>{campaign.nominationsCount || 0}</div>
                 </div>
                 <div className="border rounded p-2" style={{ backgroundColor: '#fff7ed', borderColor: '#fed7aa' }}>
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <Eye className="w-3 h-3" style={{ color: '#ea580c' }} />
-                    <span className="text-[10px] font-medium" style={{ color: '#9a3412' }}>Lượt xem</span>
+                    <span className="text-[10px] font-medium" style={{ color: '#9a3412' }}>{uiText('Lượt xem', 'Views', '閲覧数')}</span>
                   </div>
                   <div className="text-xs font-bold" style={{ color: '#7c2d12' }}>{campaign.viewsCount || 0}</div>
                 </div>
@@ -387,7 +388,7 @@ const AdminCampaignDetailPage = () => {
               <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
                 <h2 className="text-xs font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                   <Users className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                  Đơn ứng tuyển ({campaign.applications.length})
+                  {uiText('Đơn ứng tuyển', 'Applications', '応募')} ({campaign.applications.length})
                 </h2>
                 <div className="space-y-1.5 max-h-64 overflow-y-auto">
                   {campaign.applications.map((app) => (

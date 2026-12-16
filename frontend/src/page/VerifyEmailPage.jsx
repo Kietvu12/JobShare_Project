@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import apiService from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import { uiText } from '../utils/uiText.js';
 
 const VerifyEmailPage = () => {
   const [searchParams] = useSearchParams();
@@ -9,7 +10,7 @@ const VerifyEmailPage = () => {
   const { language, changeLanguage } = useLanguage();
   const token = useMemo(() => (searchParams.get('token') || '').trim(), [searchParams]);
   const [state, setState] = useState('loading'); // loading | success | error
-  const [message, setMessage] = useState('Đang xác thực email...');
+  const [message, setMessage] = useState(uiText('Đang xác thực email...', 'Verifying email...', 'メールを認証中...'));
   const [showPopup, setShowPopup] = useState(false);
   const [moveLogoTop, setMoveLogoTop] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -45,15 +46,15 @@ const VerifyEmailPage = () => {
       };
     }
     return {
-      loading: 'Đang xác thực, vui lòng đợi...',
-      successTitle: 'Chúc mừng',
-      errorTitle: 'Xác thực thất bại',
-      continue: 'Đăng nhập ngay',
-      registerAgain: 'Đăng ký lại',
-      missingToken: 'Không tìm thấy token xác thực.',
-      success: 'Bạn đã trở thành CTV của JobShare Workstation',
-      alreadyApproved: 'Bạn đã trở thành CTV của JobShare Workstation',
-      verifyFailed: 'Không thể xác thực email. Vui lòng thử lại.',
+      loading: uiText('Đang xác thực, vui lòng đợi...', 'Verifying, please wait...', '認証中です。しばらくお待ちください...'),
+      successTitle: uiText('Chúc mừng', 'Congratulations', 'おめでとうございます'),
+      errorTitle: uiText('Xác thực thất bại', 'Verification failed', '認証に失敗しました'),
+      continue: uiText('Đăng nhập ngay', 'Sign in now', '今すぐログイン'),
+      registerAgain: uiText('Đăng ký lại', 'Register again', '再登録'),
+      missingToken: uiText('Không tìm thấy token xác thực.', 'Verification token not found.', '認証トークンが見つかりません。'),
+      success: uiText('Bạn đã trở thành CTV của JobShare Workstation', 'You are now a JobShare Workstation collaborator', 'JobShare Workstationの協力者になりました'),
+      alreadyApproved: uiText('Bạn đã trở thành CTV của JobShare Workstation', 'You are now a JobShare Workstation collaborator', 'JobShare Workstationの協力者になりました'),
+      verifyFailed: uiText('Không thể xác thực email. Vui lòng thử lại.', 'Unable to verify email. Please try again.', 'メールを認証できませんでした。もう一度お試しください。'),
       languages: { vi: 'Tiếng Việt', en: 'English', ja: 'Nhật Bản' }
     };
   }, [language]);

@@ -17,6 +17,7 @@ import {
   jdTemplateOptionControlStyle,
 } from './JdTemplateOptionControl';
 import logoImage from '../../../assets/logo.png';
+import { uiText } from '../../../utils/uiText.js';
 
 /** Liên hệ Workstation JobShare - giá trị cố định */
 const HEADER_CONTACT = {
@@ -747,7 +748,7 @@ export default function JdTemplate({
                 {recruitingCompany?.jdLogoUrl ? (
                   <img
                     src={recruitingCompany.jdLogoUrl}
-                    alt="Logo công ty"
+                    alt={uiText('Logo công ty', 'Company logo', '会社ロゴ')}
                     className="h-full w-full object-contain p-1"
                   />
                 ) : (
@@ -760,7 +761,7 @@ export default function JdTemplate({
               {recruitingCompany?.jdLogoUrl ? (
                 <button
                   type="button"
-                  title="Xóa logo"
+                  title={uiText('Xóa logo', 'Delete logo', 'ロゴを削除')}
                   onClick={() => setRecruitingCompany((prev) => ({ ...prev, jdLogoUrl: '' }))}
                   className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 hover:text-rose-600"
                 >

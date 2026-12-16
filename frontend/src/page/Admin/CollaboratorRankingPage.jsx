@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Trophy, Users, DollarSign, Briefcase, TrendingUp, TrendingDown, Minus, Calendar, Award } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 
 const CollaboratorRankingPage = () => {
@@ -151,7 +152,7 @@ const CollaboratorRankingPage = () => {
     return (
       <div className="space-y-3">
         <div className="bg-white rounded-lg p-8 border border-gray-200 text-center">
-          <p className="text-sm text-gray-500">Đang tải dữ liệu...</p>
+          <p className="text-sm text-gray-500">{uiText('Đang tải dữ liệu...', 'Loading data...', 'データを読み込み中...')}</p>
         </div>
       </div>
     );
@@ -166,8 +167,8 @@ const CollaboratorRankingPage = () => {
             <Trophy className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-gray-900">Bảng xếp hạng CTV</h1>
-            <p className="text-xs text-gray-500">Thống kê và xếp hạng cộng tác viên</p>
+            <h1 className="text-lg font-bold text-gray-900">{uiText('Bảng xếp hạng CTV', 'Collaborator ranking', '協力者ランキング')}</h1>
+            <p className="text-xs text-gray-500">{uiText('Thống kê và xếp hạng cộng tác viên', 'Collaborator statistics and ranking', '協力者の統計とランキング')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -190,7 +191,7 @@ const CollaboratorRankingPage = () => {
                   : 'text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Theo UV thành công
+              {uiText('Theo UV thành công', 'By successful candidates', '成功候補者数順')}
             </button>
           </div>
           <select
@@ -198,9 +199,9 @@ const CollaboratorRankingPage = () => {
             onChange={(e) => setTimeFilter(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
-            <option value="month">Tháng này</option>
-            <option value="quarter">Quý này</option>
-            <option value="year">Năm nay</option>
+            <option value="month">{uiText('Tháng này', 'This month', '今月')}</option>
+            <option value="quarter">{uiText('Quý này', 'This quarter', '今四半期')}</option>
+            <option value="year">{uiText('Năm nay', 'This year', '今年')}</option>
           </select>
         </div>
       </div>
@@ -213,7 +214,7 @@ const CollaboratorRankingPage = () => {
               <Users className="w-5 h-5 text-blue-600" />
             </div>
           </div>
-          <p className="text-xs text-gray-500 mb-1">Tổng số CTV</p>
+          <p className="text-xs text-gray-500 mb-1">{uiText('Tổng số CTV', 'Total collaborators', '協力者総数')}</p>
           <p className="text-xl font-bold text-gray-900">{summaryData.totalCollaborators}</p>
         </div>
 
@@ -223,7 +224,7 @@ const CollaboratorRankingPage = () => {
               <DollarSign className="w-5 h-5 text-green-600" />
             </div>
           </div>
-          <p className="text-xs text-gray-500 mb-1">Tổng tiền đã trả</p>
+          <p className="text-xs text-gray-500 mb-1">{uiText('Tổng tiền đã trả', 'Total paid', '支払総額')}</p>
           <p className="text-xl font-bold text-gray-900">{formatCurrency(summaryData.totalPaid)}</p>
         </div>
 
@@ -233,7 +234,7 @@ const CollaboratorRankingPage = () => {
               <Users className="w-5 h-5 text-purple-600" />
             </div>
           </div>
-          <p className="text-xs text-gray-500 mb-1">Tổng ứng viên</p>
+          <p className="text-xs text-gray-500 mb-1">{uiText('Tổng ứng viên', 'Total candidates', '候補者総数')}</p>
           <p className="text-xl font-bold text-gray-900">{summaryData.totalCandidates.toLocaleString()}</p>
         </div>
 
@@ -243,7 +244,7 @@ const CollaboratorRankingPage = () => {
               <Briefcase className="w-5 h-5 text-orange-600" />
             </div>
           </div>
-          <p className="text-xs text-gray-500 mb-1">Tổng job</p>
+          <p className="text-xs text-gray-500 mb-1">{uiText('Tổng job', 'Total jobs', '求人総数')}</p>
           <p className="text-xl font-bold text-gray-900">{summaryData.totalJobs.toLocaleString()}</p>
         </div>
       </div>
@@ -254,7 +255,7 @@ const CollaboratorRankingPage = () => {
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Award className="w-4 h-4 text-blue-600" />
-            {rankingType === 'earnings' ? 'Top CTV theo doanh thu' : 'Top CTV theo số UV thành công'}
+            {rankingType === 'earnings' ? 'Top CTV theo doanh thu' : uiText('Top CTV theo số UV thành công', 'Top CTV by successful candidates', '成功候補者数による上位CTV')}
           </h3>
           <div className="overflow-x-auto">
             <svg width={chartWidth} height={chartHeight + 60} viewBox={`0 0 ${chartWidth} ${chartHeight + 60}`}>
@@ -333,7 +334,7 @@ const CollaboratorRankingPage = () => {
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-blue-600" />
-            Xu hướng tiến cử
+            {uiText('Xu hướng tiến cử', 'Nomination trend', '推薦のトレンド')}
           </h3>
           <div className="h-[260px] flex items-center justify-center">
             <svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
@@ -394,20 +395,20 @@ const CollaboratorRankingPage = () => {
       <div className="bg-white rounded-lg border border-gray-200 p-4">
         <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
           <Trophy className="w-4 h-4 text-yellow-500" />
-          Bảng xếp hạng chi tiết
+          {uiText('Bảng xếp hạng chi tiết', 'Detailed ranking', '詳細ランキング')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-900 border-b border-gray-200 w-16">Hạng</th>
+                <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-900 border-b border-gray-200 w-16">{uiText('Hạng', 'Rank', '順位')}</th>
                 <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-900 border-b border-gray-200">CTV</th>
-                <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-900 border-b border-gray-200">Mã CTV</th>
-                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">Tổng ứng viên</th>
-                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">UV thành công</th>
-                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">Số job</th>
-                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">Tổng tiền</th>
-                <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-900 border-b border-gray-200">Thay đổi</th>
+                <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('Mã CTV', 'Collaborator code', '協力者コード')}</th>
+                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('Tổng ứng viên', 'Total candidates', '候補者総数')}</th>
+                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('UV thành công', 'Successful candidates', '成功候補者')}</th>
+                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('Số job', 'Jobs', '求人数')}</th>
+                <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('Tổng tiền', 'Total amount', '合計金額')}</th>
+                <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-900 border-b border-gray-200">{uiText('Thay đổi', 'Change', '変動')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">

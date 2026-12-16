@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Users,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const AdminAddCompanyPage = () => {
   const navigate = useNavigate();
@@ -97,7 +98,7 @@ const AdminAddCompanyPage = () => {
       }
     } catch (error) {
       console.error('Error loading company data:', error);
-      alert('Lỗi khi tải thông tin doanh nghiệp');
+      alert(uiText('Lỗi khi tải thông tin doanh nghiệp', 'Failed to load business information', '企業情報の読み込みに失敗しました'));
     } finally {
       setLoading(false);
     }
@@ -135,7 +136,7 @@ const AdminAddCompanyPage = () => {
     const newErrors = {};
 
     if (!formData.name || !formData.name.trim()) {
-      newErrors.name = 'Tên công ty là bắt buộc';
+      newErrors.name = uiText('Tên công ty là bắt buộc', 'Company name is required', '会社名は必須です');
     }
 
     setErrors(newErrors);
@@ -191,10 +192,10 @@ const AdminAddCompanyPage = () => {
           : await apiService.createCompany(formDataToSend);
         
         if (response.success) {
-          alert(companyId ? 'Cập nhật doanh nghiệp thành công!' : 'Tạo doanh nghiệp thành công!');
+          alert(companyId ? uiText('Cập nhật doanh nghiệp thành công!', 'Business updated successfully!', '企業を更新しました！') : uiText('Tạo doanh nghiệp thành công!', 'Business created successfully!', '企業を作成しました！'));
           navigate('/admin/companies');
         } else {
-          alert(response.message || (companyId ? 'Có lỗi xảy ra khi cập nhật' : 'Có lỗi xảy ra khi tạo'));
+          alert(response.message || (companyId ? uiText('Có lỗi xảy ra khi cập nhật', 'An error occurred while updating', '更新中にエラーが発生しました') : uiText('Có lỗi xảy ra khi tạo', 'An error occurred while creating', '作成中にエラーが発生しました')));
         }
       } else {
         // No logo file, send JSON
@@ -203,22 +204,22 @@ const AdminAddCompanyPage = () => {
           : await apiService.createCompany(submitData);
         
         if (response.success) {
-          alert(companyId ? 'Cập nhật doanh nghiệp thành công!' : 'Tạo doanh nghiệp thành công!');
+          alert(companyId ? uiText('Cập nhật doanh nghiệp thành công!', 'Business updated successfully!', '企業を更新しました！') : uiText('Tạo doanh nghiệp thành công!', 'Business created successfully!', '企業を作成しました！'));
           navigate('/admin/companies');
         } else {
-          alert(response.message || (companyId ? 'Có lỗi xảy ra khi cập nhật' : 'Có lỗi xảy ra khi tạo'));
+          alert(response.message || (companyId ? uiText('Có lỗi xảy ra khi cập nhật', 'An error occurred while updating', '更新中にエラーが発生しました') : uiText('Có lỗi xảy ra khi tạo', 'An error occurred while creating', '作成中にエラーが発生しました')));
         }
       }
     } catch (error) {
       console.error(`Error ${companyId ? 'updating' : 'creating'} company:`, error);
-      alert(error.message || (companyId ? 'Có lỗi xảy ra khi cập nhật' : 'Có lỗi xảy ra khi tạo'));
+      alert(error.message || (companyId ? uiText('Có lỗi xảy ra khi cập nhật', 'An error occurred while updating', '更新中にエラーが発生しました') : uiText('Có lỗi xảy ra khi tạo', 'An error occurred while creating', '作成中にエラーが発生しました')));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしますか？保存されていないデータは失われます。'))) {
       navigate('/admin/companies');
     }
   };
@@ -240,10 +241,10 @@ const AdminAddCompanyPage = () => {
             </button>
             <div>
               <h1 className="text-base font-bold" style={{ color: '#111827' }}>
-                {companyId ? 'Chỉnh sửa doanh nghiệp' : 'Tạo doanh nghiệp'}
+                {companyId ? uiText('Chỉnh sửa doanh nghiệp', 'Edit business', '企業を編集') : uiText('Tạo doanh nghiệp', 'Create business', '企業を作成')}
               </h1>
               <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: '#6b7280' }}>
-                {companyId ? 'Cập nhật thông tin doanh nghiệp' : 'Thêm thông tin doanh nghiệp mới vào hệ thống'}
+                {companyId ? uiText('Cập nhật thông tin doanh nghiệp', 'Update business information', '企業情報を更新') : uiText('Thêm thông tin doanh nghiệp mới vào hệ thống', 'Add new business information to the system', '新しい企業情報をシステムに追加')}
               </p>
             </div>
           </div>
@@ -257,7 +258,7 @@ const AdminAddCompanyPage = () => {
               style={{ backgroundColor: hoveredCancelButton ? '#e5e7eb' : '#f3f4f6', color: '#374151' }}
             >
               <X className="w-3.5 h-3.5" />
-              Hủy
+              {uiText('Hủy', 'Cancel', 'キャンセル')}
             </button>
             <button
               type="button"
@@ -274,7 +275,7 @@ const AdminAddCompanyPage = () => {
               }}
             >
               <Save className="w-3.5 h-3.5" />
-              {loading ? (companyId ? 'Đang cập nhật...' : 'Đang lưu...') : (companyId ? 'Cập nhật' : 'Lưu doanh nghiệp')}
+              {loading ? (companyId ? uiText('Đang cập nhật...', 'Updating...', '更新中...') : uiText('Đang lưu...', 'Saving...', '保存中...')) : (companyId ? uiText('Cập nhật', 'Update', '更新') : uiText('Lưu doanh nghiệp', 'Save business', '企業を保存'))}
             </button>
           </div>
         </div>
@@ -285,19 +286,19 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <Building2 className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Thông tin cơ bản
+                {uiText('Thông tin cơ bản', 'Basic information', '基本情報')}
               </h2>
               <div className="space-y-2">
                 <div>
                   <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                    Tên công ty <span style={{ color: '#ef4444' }}>*</span>
+                    {uiText('Tên công ty', 'Company name', '会社名')} <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <input
                     type="text"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    placeholder="VD: Công ty TNHH ABC"
+                    placeholder={uiText('VD: Công ty TNHH ABC', 'E.g.: ABC Co., Ltd.', '例: ABC株式会社')}
                     required
                     className="w-full px-2.5 py-1.5 border rounded text-xs"
                   style={{
@@ -318,7 +319,7 @@ const AdminAddCompanyPage = () => {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                      Mã công ty <span style={{ color: '#ef4444' }}>*</span>
+                      {uiText('Mã công ty', 'Company code', '会社コード')} <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     <input
                       type="text"
@@ -344,7 +345,7 @@ const AdminAddCompanyPage = () => {
                   </div>
                   <div>
                     <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                      Vị trí
+                      {uiText('Vị trí', 'Location', '所在地')}
                     </label>
                     <select
                       name="type"
@@ -364,16 +365,16 @@ const AdminAddCompanyPage = () => {
                       e.target.style.boxShadow = 'none';
                     }}
                   >
-                    <option value="">Chọn vị trí</option>
-                    <option value="1">Nhật Bản</option>
-                    <option value="2">Việt Nam</option>
-                    <option value="3">Việt & Nhật</option>
+                    <option value="">{uiText('Chọn vị trí', 'Select location', '所在地を選択')}</option>
+                    <option value="1">{uiText('Nhật Bản', 'Japan', '日本')}</option>
+                    <option value="2">{uiText('Việt Nam', 'Vietnam', 'ベトナム')}</option>
+                    <option value="3">{uiText('Việt & Nhật', 'Vietnam & Japan', 'ベトナム・日本')}</option>
                     </select>
                   </div>
                 </div>
                 <div>
                   <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                    Trạng thái <span style={{ color: '#ef4444' }}>*</span>
+                    {uiText('Trạng thái', 'Status', 'ステータス')} <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <select
                     name="status"
@@ -394,8 +395,8 @@ const AdminAddCompanyPage = () => {
                     e.target.style.boxShadow = 'none';
                   }}
                 >
-                  <option value="true">Đang hoạt động</option>
-                  <option value="false">Ngừng hoạt động</option>
+                  <option value="true">{uiText('Đang hoạt động', 'Active', '稼働中')}</option>
+                  <option value="false">{uiText('Ngừng hoạt động', 'Inactive', '停止中')}</option>
                   </select>
                 </div>
               </div>
@@ -404,7 +405,7 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <Mail className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Thông tin liên hệ
+                {uiText('Thông tin liên hệ', 'Contact information', '連絡先情報')}
               </h2>
               <div className="space-y-2">
                 <div>
@@ -437,7 +438,7 @@ const AdminAddCompanyPage = () => {
                 </div>
                 <div>
                   <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                    Số điện thoại
+                    {uiText('Số điện thoại', 'Phone number', '電話番号')}
                   </label>
                   <div className="relative">
                     <Phone className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
@@ -465,7 +466,7 @@ const AdminAddCompanyPage = () => {
                 </div>
                 <div>
                   <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                    Địa chỉ
+                    {uiText('Địa chỉ', 'Address', '住所')}
                   </label>
                   <div className="relative">
                     <MapPin className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5" style={{ color: '#9ca3af' }} />
@@ -525,12 +526,12 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <Users className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Địa chỉ Email
+                {uiText('Địa chỉ Email', 'Email address', 'メールアドレス')}
               </h2>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-[10px] sm:text-xs font-semibold" style={{ color: '#111827' }}>
-                    Danh sách email
+                    {uiText('Danh sách email', 'Email list', 'メール一覧')}
                   </label>
                   <button
                     type="button"
@@ -541,7 +542,7 @@ const AdminAddCompanyPage = () => {
                     style={{ color: hoveredAddEmailButton ? '#1d4ed8' : '#2563eb' }}
                   >
                     <Plus className="w-3 h-3" />
-                    Thêm email
+                    {uiText('Thêm email', 'Add email', 'メールを追加')}
                   </button>
                 </div>
               {emailAddresses.map((ea, index) => (
@@ -584,7 +585,7 @@ const AdminAddCompanyPage = () => {
                 </div>
               ))}
                 {emailAddresses.length === 0 && (
-                  <p className="text-[10px]" style={{ color: '#6b7280' }}>Chưa có email nào. Nhấn "Thêm email" để thêm.</p>
+                  <p className="text-[10px]" style={{ color: '#6b7280' }}>{uiText('Chưa có email nào. Nhấn "Thêm email" để thêm.', 'No emails yet. Click "Add email" to add one.', 'メールはまだありません。「メールを追加」をクリックして追加してください。')}</p>
                 )}
               </div>
             </div>
@@ -592,12 +593,12 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <FileText className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Lĩnh vực kinh doanh
+                {uiText('Lĩnh vực kinh doanh', 'Business fields', '事業分野')}
               </h2>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-[10px] sm:text-xs font-semibold" style={{ color: '#111827' }}>
-                    Danh sách lĩnh vực
+                    {uiText('Danh sách lĩnh vực', 'Field list', '分野一覧')}
                   </label>
                   <button
                     type="button"
@@ -608,14 +609,14 @@ const AdminAddCompanyPage = () => {
                     style={{ color: hoveredAddBusinessFieldButton ? '#1d4ed8' : '#2563eb' }}
                   >
                     <Plus className="w-3 h-3" />
-                    Thêm lĩnh vực
+                    {uiText('Thêm lĩnh vực', 'Add field', '分野を追加')}
                   </button>
                 </div>
               {businessFields.map((bf, index) => (
                 <div key={index} className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="VD: Công nghệ thông tin, Tuyển dụng"
+                    placeholder={uiText('VD: Công nghệ thông tin, Tuyển dụng', 'E.g.: Information technology, Recruitment', '例: IT、人材採用')}
                     value={bf.content}
                     onChange={(e) => {
                       const newFields = [...businessFields];
@@ -651,7 +652,7 @@ const AdminAddCompanyPage = () => {
                 </div>
               ))}
                 {businessFields.length === 0 && (
-                  <p className="text-[10px]" style={{ color: '#6b7280' }}>Chưa có lĩnh vực nào. Nhấn "Thêm lĩnh vực" để thêm.</p>
+                  <p className="text-[10px]" style={{ color: '#6b7280' }}>{uiText('Chưa có lĩnh vực nào. Nhấn "Thêm lĩnh vực" để thêm.', 'No fields yet. Click "Add field" to add one.', '分野はまだありません。「分野を追加」をクリックして追加してください。')}</p>
                 )}
               </div>
             </div>
@@ -659,12 +660,12 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <MapPin className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Văn phòng
+                {uiText('Văn phòng', 'Offices', 'オフィス')}
               </h2>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-[10px] sm:text-xs font-semibold" style={{ color: '#111827' }}>
-                    Danh sách văn phòng
+                    {uiText('Danh sách văn phòng', 'Office list', 'オフィス一覧')}
                   </label>
                   <button
                     type="button"
@@ -675,7 +676,7 @@ const AdminAddCompanyPage = () => {
                     style={{ color: hoveredAddOfficeButton ? '#1d4ed8' : '#2563eb' }}
                   >
                     <Plus className="w-3 h-3" />
-                    Thêm văn phòng
+                    {uiText('Thêm văn phòng', 'Add office', 'オフィスを追加')}
                   </button>
                 </div>
                 {offices.map((office, index) => (
@@ -683,7 +684,7 @@ const AdminAddCompanyPage = () => {
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      placeholder="Địa chỉ văn phòng"
+                      placeholder={uiText('Địa chỉ văn phòng', 'Office address', 'オフィス住所')}
                       value={office.address}
                       onChange={(e) => {
                         const newOffices = [...offices];
@@ -730,13 +731,13 @@ const AdminAddCompanyPage = () => {
                         style={{ accentColor: '#2563eb', borderColor: '#d1d5db' }}
                       />
                       <label className="text-[10px] sm:text-xs font-semibold" style={{ color: '#111827' }}>
-                        Văn phòng chính
+                        {uiText('Văn phòng chính', 'Head office', '本社')}
                       </label>
                     </div>
                   </div>
                 ))}
                 {offices.length === 0 && (
-                  <p className="text-[10px]" style={{ color: '#6b7280' }}>Chưa có văn phòng nào. Nhấn "Thêm văn phòng" để thêm.</p>
+                  <p className="text-[10px]" style={{ color: '#6b7280' }}>{uiText('Chưa có văn phòng nào. Nhấn "Thêm văn phòng" để thêm.', 'No offices yet. Click "Add office" to add one.', 'オフィスはまだありません。「オフィスを追加」をクリックして追加してください。')}</p>
                 )}
               </div>
             </div>
@@ -746,7 +747,7 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <ImageIcon className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Logo công ty
+                {uiText('Logo công ty', 'Company logo', '会社ロゴ')}
               </h2>
               <div>
                 <div
@@ -787,9 +788,9 @@ const AdminAddCompanyPage = () => {
                       )}
                       <div>
                         <p className="text-xs font-semibold" style={{ color: '#111827' }}>
-                          {logoPreview ? 'Thay đổi logo' : 'Kéo thả hoặc chọn file'}
+                          {logoPreview ? uiText('Thay đổi logo', 'Change logo', 'ロゴを変更') : uiText('Kéo thả hoặc chọn file', 'Drag and drop or choose a file', 'ドラッグ＆ドロップまたはファイルを選択')}
                         </p>
-                        <p className="text-[10px] mt-0.5" style={{ color: '#6b7280' }}>PNG, JPG, SVG - tối đa 5MB</p>
+                        <p className="text-[10px] mt-0.5" style={{ color: '#6b7280' }}>{uiText('PNG, JPG, SVG - tối đa 5MB', 'PNG, JPG, SVG - max 5MB', 'PNG、JPG、SVG - 最大5MB')}</p>
                       </div>
                     </div>
                     <input
@@ -807,17 +808,17 @@ const AdminAddCompanyPage = () => {
             <div className="rounded-lg p-3 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-2 flex items-center gap-1.5 pb-2 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
                 <FileText className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                Mô tả công ty
+                {uiText('Mô tả công ty', 'Company description', '会社概要')}
               </h2>
               <div>
                 <label className="block text-[10px] sm:text-xs font-semibold mb-1" style={{ color: '#111827' }}>
-                  Giới thiệu về công ty
+                  {uiText('Giới thiệu về công ty', 'About the company', '会社紹介')}
                 </label>
                 <textarea
                   name="description"
                   value={formData.description}
                   onChange={handleInputChange}
-                  placeholder="Nhập mô tả về công ty, lĩnh vực hoạt động, quy mô, văn hóa công ty..."
+                  placeholder={uiText('Nhập mô tả về công ty, lĩnh vực hoạt động, quy mô, văn hóa công ty...', 'Enter a description of the company, its business fields, size, culture...', '会社の説明、事業分野、規模、社風などを入力してください...')}
                   rows="6"
                   className="w-full px-2.5 py-1.5 border rounded text-xs resize-none"
                 style={{

@@ -7,6 +7,7 @@ import {
   createPdfFromCanvas,
   mmToPx,
 } from './cvPdfPagination.js';
+import { uiText } from './uiText.js';
 
 /** ~CV_PDF_PAGE_WIDTH_MM @ 96dpi — bề ngang trang PDF khi capture. */
 export const CV_PDF_CAPTURE_WIDTH_PX = Math.round(mmToPx(CV_PDF_PAGE_WIDTH_MM));
@@ -1574,7 +1575,7 @@ function unmountCaptureClone(sandbox) {
 
 async function captureElementToCanvas(element, scale = 2) {
   if (!element) {
-    throw new Error('Thiếu phần tử DOM để xuất PDF');
+    throw new Error(uiText('Thiếu phần tử DOM để xuất PDF', 'A DOM element is missing for PDF export', 'PDF出力に必要なDOM要素がありません'));
   }
 
   await waitForDocumentFonts();
@@ -1612,7 +1613,7 @@ async function captureElementToCanvas(element, scale = 2) {
     }
 
     if (!layoutReady || height < 8 || width < 8) {
-      throw new Error('Nội dung CV chưa sẵn sàng để xuất PDF. Vui lòng thử lại sau vài giây.');
+      throw new Error(uiText('Nội dung CV chưa sẵn sàng để xuất PDF. Vui lòng thử lại sau vài giây.', 'The CV content is not ready for PDF export. Please try again in a few seconds.', 'CVの内容がPDF出力の準備ができていません。数秒後にもう一度お試しください。'));
     }
 
     const canvas = await domToCanvas(clone, {
@@ -1643,7 +1644,7 @@ async function captureElementToCanvas(element, scale = 2) {
     });
 
     if (!canvas || canvas.width < 8 || canvas.height < 8) {
-      throw new Error('Không chụp được nội dung CV. Vui lòng thử lại.');
+      throw new Error(uiText('Không chụp được nội dung CV. Vui lòng thử lại.', 'Unable to capture the CV content. Please try again.', 'CVの内容をキャプチャできませんでした。もう一度お試しください。'));
     }
 
     const paginationPlan = buildCapturePaginationPlan(clone, canvas, scale);
@@ -1657,7 +1658,7 @@ async function captureElementToCanvas(element, scale = 2) {
 /** Một section DOM → PDF blob (có thể nhiều trang nếu nội dung dài). */
 export async function elementToPdfBlob(element, options = {}) {
   if (!element) {
-    throw new Error('Thiếu phần tử DOM để xuất PDF');
+    throw new Error(uiText('Thiếu phần tử DOM để xuất PDF', 'A DOM element is missing for PDF export', 'PDF出力に必要なDOM要素がありません'));
   }
   const scale = options.scale ?? 2;
   const retries = options.retries ?? 2;
@@ -1684,7 +1685,7 @@ export async function elementToPdfBlob(element, options = {}) {
 export async function elementsToPdfBlob(elements, options = {}) {
   const parts = (elements || []).filter(Boolean);
   if (!parts.length) {
-    throw new Error('Không có nội dung để xuất PDF');
+    throw new Error(uiText('Không có nội dung để xuất PDF', 'There is no content to export as PDF', 'PDFに出力する内容がありません'));
   }
   if (parts.length === 1) {
     return elementToPdfBlob(parts[0], options);

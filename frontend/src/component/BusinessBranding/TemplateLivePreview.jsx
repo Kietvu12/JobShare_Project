@@ -3,6 +3,7 @@ import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography.js';
 import { getTemplatePages, isHtmlTemplate } from '../../constants/templatePageRegistry';
 import { buildCompanyContentFromTemplate } from '../../utils/companyLandingPageSchema';
 import CompanyLandingRenderer, { HtmlTemplatePageViewer } from './companyLandingStubs';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Xem trước live toàn bộ trang chủ template (iframe HTML hoặc React renderer).
@@ -29,7 +30,7 @@ export default function TemplateLivePreview({ templateKey, companyName = '', cla
   if (isHtml && !htmlHomePage) {
     return (
       <div className={`flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-12 text-slate-400 ${BUSINESS_HP_TEXT.caption} ${className}`}>
-        Không có trang preview
+        {uiText('Không có trang preview', 'No preview page', 'プレビューページがありません')}
       </div>
     );
   }
@@ -37,7 +38,7 @@ export default function TemplateLivePreview({ templateKey, companyName = '', cla
   if (!isHtml && !reactHomePage) {
     return (
       <div className={`flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-12 text-slate-400 ${BUSINESS_HP_TEXT.caption} ${className}`}>
-        Không có trang preview
+        {uiText('Không có trang preview', 'No preview page', 'プレビューページがありません')}
       </div>
     );
   }

@@ -1598,6 +1598,78 @@ export const cvController = {
             cv.duplicateWithCvId = null;
             cv.is_duplicate = 0;
             cv.duplicate_with_cv_id = null;
+          } else if (newStatus === CV_STATUS_DUPLICATE) {
+            // Admin đánh dấu trùng: bắt buộc chọn hồ sơ gốc (id hoặc mã CV)
+            const rawDupId = rawData.duplicateWithCvId ?? rawData.duplicate_with_cv_id ?? null;
+            const rawDupCode =
+              rawData.duplicateWithCvCode
+              ?? rawData.duplicateWithCode
+              ?? rawData.duplicate_with_cv_code
+              ?? null;
+
+            let resolvedDuplicateWithId = null;
+            if (rawDupId != null && rawDupId !== '') {
+              const n = parseInt(String(rawDupId), 10);
+              if (!Number.isNaN(n) && n > 0) resolvedDuplicateWithId = n;
+            }
+            if (resolvedDuplicateWithId == null && rawDupCode != null && String(rawDupCode).trim()) {
+              const foundByCode = await CVStorage.findOne({
+                where: { code: String(rawDupCode).trim() },
+                attributes: ['id'],
+              });
+              if (foundByCode) resolvedDuplicateWithId = foundByCode.id;
+            }
+            // Đã là trùng và không gửi target mới → giữ link hiện có
+            if (
+              resolvedDuplicateWithId == null
+              && prevStatus === CV_STATUS_DUPLICATE
+              && oldData.duplicateWithCvId != null
+              && oldData.duplicateWithCvId !== ''
+            ) {
+              const keep = parseInt(String(oldData.duplicateWithCvId), 10);
+              if (!Number.isNaN(keep) && keep > 0) resolvedDuplicateWithId = keep;
+            }
+
+            if (resolvedDuplicateWithId == null) {
+              if (req.files?.cvFile) {
+                for (const f of req.files.cvFile) { if (f.path) await fs.unlink(f.path).catch(() => {}); }
+              }
+              if (req.files?.avatarPhoto?.[0]?.path) await fs.unlink(req.files.avatarPhoto[0].path).catch(() => {});
+              return res.status(400).json({
+                success: false,
+                message: 'Khi đánh dấu hồ sơ trùng, vui lòng chọn hồ sơ gốc bị trùng (duplicateWithCvId hoặc mã CV).',
+              });
+            }
+            if (resolvedDuplicateWithId === Number(id)) {
+              if (req.files?.cvFile) {
+                for (const f of req.files.cvFile) { if (f.path) await fs.unlink(f.path).catch(() => {}); }
+              }
+              if (req.files?.avatarPhoto?.[0]?.path) await fs.unlink(req.files.avatarPhoto[0].path).catch(() => {});
+              return res.status(400).json({
+                success: false,
+                message: 'Không thể đánh dấu trùng với chính hồ sơ này.',
+              });
+            }
+
+            const targetCv = await CVStorage.findByPk(resolvedDuplicateWithId, {
+              attributes: ['id', 'code', 'name', 'status'],
+            });
+            if (!targetCv) {
+              if (req.files?.cvFile) {
+                for (const f of req.files.cvFile) { if (f.path) await fs.unlink(f.path).catch(() => {}); }
+              }
+              if (req.files?.avatarPhoto?.[0]?.path) await fs.unlink(req.files.avatarPhoto[0].path).catch(() => {});
+              return res.status(404).json({
+                success: false,
+                message: 'Không tìm thấy hồ sơ gốc bị trùng.',
+              });
+            }
+
+            cv.status = CV_STATUS_DUPLICATE;
+            cv.isDuplicate = true;
+            cv.duplicateWithCvId = resolvedDuplicateWithId;
+            cv.is_duplicate = 1;
+            cv.duplicate_with_cv_id = resolvedDuplicateWithId;
           }
 
           // Admin chỉnh sửa hồ sơ thì luôn đánh dấu đã parse, sẵn sàng và kích hoạt vector sync lại
@@ -1814,6 +1886,17 @@ export const cvController = {
             await enqueueCvVectorSync(cv.id);
           } catch (vectorError) {
             console.warn('[Admin updateCV] Enqueue vector sync failed:', vectorError?.message || vectorError);
+          }
+
+          const dupRefId = cv.duplicateWithCvId;
+          if (dupRefId) {
+            const duplicateWithCv = await fetchDuplicateWithCvRefById(dupRefId);
+            if (duplicateWithCv) {
+              cv.dataValues = cv.dataValues || {};
+              cv.dataValues.duplicateWithCv = duplicateWithCv;
+            }
+          } else if (cv.dataValues) {
+            cv.dataValues.duplicateWithCv = null;
           }
 
           res.json({

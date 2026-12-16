@@ -5,6 +5,8 @@ import {
 } from './cvJapanesePeriod.js';
 import { getLocalizedScoutDisplayName } from '../i18n/businessApp/scout.js';
 import { getJlptDisplay } from './cvFixedCertDisplay.js';
+import { uiText } from './uiText.js';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 const PLACEHOLDER_TEXTS = new Set(['system', 'unknown', 'n/a', 'null', 'undefined', 'test']);
 
@@ -32,7 +34,7 @@ export function sanitizeCandidateDisplayText(value) {
   return text;
 }
 
-export function formatCandidateDetailDate(value, language = 'vi') {
+export function formatCandidateDetailDate(value, language = getCurrentUiLocale()) {
   if (isInvalidCandidateDateValue(value)) return null;
   try {
     return new Date(value).toLocaleDateString(language === 'ja' ? 'ja-JP' : language === 'en' ? 'en-US' : 'vi-VN');
@@ -161,66 +163,74 @@ export function getScoutResidenceStatusLabel(value) {
 
 export function formatScoutGender(value) {
   const n = Number(value);
-  if (n === 1) return 'Nam';
-  if (n === 2) return 'Nữ';
-  if (n === 3) return 'Khác';
+  if (n === 1) return uiText('Nam', 'Male', '男性');
+  if (n === 2) return uiText('Nữ', 'Female', '女性');
+  if (n === 3) return uiText('Khác', 'Other', 'その他');
   return value || '—';
 }
 
 export function formatScoutYesNo(value) {
   const n = Number(value);
-  if (n === 1) return 'Có';
-  if (n === 0) return 'Không';
+  if (n === 1) return uiText('Có', 'Yes', 'あり');
+  if (n === 0) return uiText('Không', 'No', 'なし');
   return value == null || value === '' ? '—' : String(value);
 }
 
 export function formatScoutDate(value) {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleDateString('vi-VN');
+    return new Date(value).toLocaleDateString(uiText('vi-VN', 'en-US', 'ja-JP'));
   } catch {
     return String(value);
   }
 }
 
+/**
+ * Hiển thị thu nhập Scout theo đơn vị 万円.
+ * DB/convention lưu 万円 (vd. 450). Giá trị lớn (≥10_000) coi là yên → quy đổi /10000.
+ */
 export function formatScoutIncome(value) {
   if (value == null || value === '') return '—';
   const n = Number(value);
-  if (Number.isFinite(n)) return `${n}万円`;
-  return String(value);
+  if (!Number.isFinite(n) || n <= 0) return String(value);
+  const manYen = n >= 10000 ? n / 10000 : n;
+  const formatted = Number.isInteger(manYen)
+    ? String(manYen)
+    : manYen.toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+  return `${formatted}万円`;
 }
 
 export const SCOUT_PERFORMANCE_REQUEST_STATUS_LABELS = {
-  pending: 'Chờ duyệt',
-  approved: 'Đã duyệt',
-  rejected: 'Từ chối',
-  cancelled: 'Đã hủy',
+  get pending() { return uiText('Chờ duyệt', 'Pending approval', '承認待ち'); },
+  get approved() { return uiText('Đã duyệt', 'Approved', '承認済み'); },
+  get rejected() { return uiText('Từ chối', 'Rejected', '却下'); },
+  get cancelled() { return uiText('Đã hủy', 'Cancelled', 'キャンセル済み'); },
 };
 
 export const SCOUT_PIPELINE_LABELS = {
-  new: { label: 'Mới', color: '#10b981', bg: '#d1fae5' },
-  processing: { label: 'Đang xử lý', color: '#ea580c', bg: '#fed7aa' },
-  interview: { label: 'Phỏng vấn', color: '#f59e0b', bg: '#fef3c7' },
-  hired: { label: 'Đã tuyển', color: '#059669', bg: '#d1fae5' },
-  rejected: { label: 'Không phù hợp', color: '#b45309', bg: '#fef3c7' },
-  contact: { label: 'Liên hệ', color: '#4f46e5', bg: '#e0e7ff' },
+  new: { get label() { return uiText('Mới', 'New', '新規'); }, color: '#10b981', bg: '#d1fae5' },
+  processing: { get label() { return uiText('Đang xử lý', 'Processing', '対応中'); }, color: '#ea580c', bg: '#fed7aa' },
+  interview: { get label() { return uiText('Phỏng vấn', 'Interview', '面接'); }, color: '#f59e0b', bg: '#fef3c7' },
+  hired: { get label() { return uiText('Đã tuyển', 'Hired', '採用済み'); }, color: '#059669', bg: '#d1fae5' },
+  rejected: { get label() { return uiText('Không phù hợp', 'Not a fit', '不適合'); }, color: '#b45309', bg: '#fef3c7' },
+  contact: { get label() { return uiText('Liên hệ', 'Contact', '連絡'); }, color: '#4f46e5', bg: '#e0e7ff' },
 };
 
 export const SCOUT_UNLOCK_SOURCE_LABELS = {
-  scout_credit: { label: 'Scout Trực Tiếp', color: '#3b82f6' },
-  scout_performance: { label: 'Scout Ủy Thác', color: '#f59e0b' },
+  scout_credit: { get label() { return uiText('Scout Trực Tiếp', 'Direct Scout', 'ダイレクトスカウト'); }, color: '#3b82f6' },
+  scout_performance: { get label() { return uiText('Scout Ủy Thác', 'Entrusted Scout', '委託スカウト'); }, color: '#f59e0b' },
 };
 
 export const SCOUT_PERFORMANCE_REQUEST_STATUS_META = {
-  pending: { label: 'Chờ WS duyệt', color: '#d97706', bg: '#fef3c7' },
-  approved: { label: 'WS đã gửi gợi ý', color: '#059669', bg: '#d1fae5' },
-  rejected: { label: 'WS từ chối', color: '#dc2626', bg: '#fee2e2' },
-  cancelled: { label: 'Đã hủy', color: '#64748b', bg: '#f1f5f9' },
+  pending: { get label() { return uiText('Chờ WS duyệt', 'Waiting for WS approval', 'WSの承認待ち'); }, color: '#d97706', bg: '#fef3c7' },
+  approved: { get label() { return uiText('WS đã gửi gợi ý', 'WS sent suggestions', 'WSが提案を送信済み'); }, color: '#059669', bg: '#d1fae5' },
+  rejected: { get label() { return uiText('WS từ chối', 'Rejected by WS', 'WSが却下'); }, color: '#dc2626', bg: '#fee2e2' },
+  cancelled: { get label() { return uiText('Đã hủy', 'Cancelled', 'キャンセル済み'); }, color: '#64748b', bg: '#f1f5f9' },
 };
 
 export const SCOUT_PERFORMANCE_EXPLORE_META = {
-  interested: { label: 'Đang làm việc với WS', color: '#4f46e5', bg: '#e0e7ff' },
-  declined: { label: 'Không tìm hiểu thêm', color: '#64748b', bg: '#f1f5f9' },
+  interested: { get label() { return uiText('Đang làm việc với WS', 'Working with WS', 'WSと対応中'); }, color: '#4f46e5', bg: '#e0e7ff' },
+  declined: { get label() { return uiText('Không tìm hiểu thêm', 'Not exploring further', 'これ以上の確認なし'); }, color: '#64748b', bg: '#f1f5f9' },
 };
 
 export function getScoutPerformanceRequestMeta(status) {
@@ -238,7 +248,7 @@ export function getScoutPipelineMeta(status) {
 
 export const SCOUT_APPROACH_STATUS_OPTIONS = Object.entries(SCOUT_PIPELINE_LABELS).map(([value, meta]) => ({
   value,
-  label: meta.label,
+  get label() { return meta.label; },
 }));
 
 export function getScoutUnlockSourceMeta(unlockType) {
@@ -248,7 +258,7 @@ export function getScoutUnlockSourceMeta(unlockType) {
 const SCOUT_CONVERSATION_LEVEL_LABELS = {
   1: 'Native',
   2: 'Business',
-  3: 'Hội thoại',
+  get 3() { return uiText('Hội thoại', 'Conversational', '日常会話'); },
 };
 
 export function isScoutEmptyDisplayValue(value) {
@@ -273,13 +283,13 @@ export function formatScoutExperienceSeniority(years) {
   let level = 'Junior';
   if (n >= 6) level = 'Senior';
   else if (n >= 3) level = 'Mid';
-  return `${level} · ${n} năm`;
+  return uiText(`${level} · ${n} năm`, `${level} · ${n} yrs`, `${level} · ${n}年`);
 }
 
 export function formatScoutExperienceYears(years) {
   const n = Number(years);
   if (!Number.isFinite(n) || n <= 0) return '—';
-  return `${n} năm`;
+  return uiText(`${n} năm`, `${n} yrs`, `${n}年`);
 }
 
 export function formatScoutConversationLevel(value) {
@@ -398,7 +408,7 @@ export function getScoutListSkillExcerpt(candidate, maxLen = 96) {
   return '';
 }
 
-export function getScoutDisplayName(candidate, language = 'vi') {
+export function getScoutDisplayName(candidate, language = getCurrentUiLocale()) {
   return getLocalizedScoutDisplayName(candidate, language);
 }
 

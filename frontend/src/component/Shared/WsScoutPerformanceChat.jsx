@@ -19,6 +19,7 @@ import {
   formatCreditPanelNumber,
   getWsChatLocale,
 } from '../../i18n/businessApp/messages.js'
+import { uiText } from '../../utils/uiText.js';
 
 const ICON_SM = { width: 10, height: 10 }
 const bd = '1px solid #e2e8f0'
@@ -49,7 +50,7 @@ const WsLogo = ({ size = 28 }) => (
 
 function CvAttachmentCard({ cv, mode, onOpen, kind = 'recommendation', wsCopy = null }) {
   const th = wsChatTheme(mode)
-  const code = cv.code || (cv.cvId ? `CV #${cv.cvId}` : (wsCopy?.cvProfile || 'Hồ sơ'))
+  const code = cv.code || (cv.cvId ? `CV #${cv.cvId}` : (wsCopy?.cvProfile || uiText('Hồ sơ', 'Profile', 'プロフィール')))
   const name = cv.name || null
   const sub = [
     name,
@@ -57,8 +58,8 @@ function CvAttachmentCard({ cv, mode, onOpen, kind = 'recommendation', wsCopy = 
     cv.jobCategory?.name,
   ].filter(Boolean).join(' · ')
   const footer = mode === 'admin'
-    ? (kind === 'request' ? (wsCopy?.cvClickDetail || 'Bấm để xem chi tiết hồ sơ →') : 'Đã gửi vào danh sách Scout DN')
-    : (wsCopy?.cvClickDetail || 'Bấm để xem chi tiết hồ sơ →')
+    ? (kind === 'request' ? (wsCopy?.cvClickDetail || uiText('Bấm để xem chi tiết hồ sơ →', 'Click to view profile details →', 'クリックしてプロフィール詳細を見る →')) : uiText('Đã gửi vào danh sách Scout DN', 'Added to the business Scout list', '企業のScoutリストに追加しました'))
+    : (wsCopy?.cvClickDetail || uiText('Bấm để xem chi tiết hồ sơ →', 'Click to view profile details →', 'クリックしてプロフィール詳細を見る →'))
   const canOpen = !!onOpen && !!cv.cvId
   return (
     <button
@@ -102,7 +103,7 @@ function JobAttachmentCard({ jobId, jobTitle, jobCode, mode, onOpen, wsCopy = nu
       {canOpen ? (
         <div style={{ fontSize: th.fs.micro, color: '#0077B6', marginTop: 4, display: 'flex', alignItems: 'center', gap: 3 }}>
           <ExternalLink width={9} height={9} />
-          {wsCopy?.jobClickDetail || 'Bấm để xem chi tiết JD →'}
+          {wsCopy?.jobClickDetail || uiText('Bấm để xem chi tiết JD →', 'Click to view JD details →', 'クリックしてJD詳細を見る →')}
         </div>
       ) : null}
     </button>
@@ -125,23 +126,23 @@ function getRequestedCvFromMessage(message) {
 }
 
 const PAYMENT_METHOD_LABELS = {
-  bank_transfer: 'Chuyển khoản ngân hàng',
-  other: 'Khác / Liên hệ WS',
+  get bank_transfer() { return uiText('Chuyển khoản ngân hàng', 'Bank transfer', '銀行振込'); },
+  get other() { return uiText('Khác / Liên hệ WS', 'Other / Contact WS', 'その他 / WSへ連絡'); },
 }
 
 const CREDIT_STATUS_STYLES = {
-  pending: { label: 'Chờ WS duyệt', color: '#2563eb', bg: '#dbeafe' },
-  approved: { label: 'Đã duyệt', color: '#16a34a', bg: '#dcfce7' },
-  rejected: { label: 'Từ chối', color: '#dc2626', bg: '#fee2e2' },
-  cancelled: { label: 'Đã hủy', color: '#64748b', bg: '#f1f5f9' },
+  pending: { get label() { return uiText('Chờ WS duyệt', 'Awaiting WS approval', 'WS承認待ち'); }, color: '#2563eb', bg: '#dbeafe' },
+  approved: { get label() { return uiText('Đã duyệt', 'Approved', '承認済み'); }, color: '#16a34a', bg: '#dcfce7' },
+  rejected: { get label() { return uiText('Từ chối', 'Rejected', '却下'); }, color: '#dc2626', bg: '#fee2e2' },
+  cancelled: { get label() { return uiText('Đã hủy', 'Cancelled', 'キャンセル済み'); }, color: '#64748b', bg: '#f1f5f9' },
 }
 
 const SERVICE_REQUEST_STATUS_STYLES = {
-  pending: { label: 'Chờ WS', color: '#2563eb', bg: '#dbeafe' },
-  approved: { label: 'Hoàn thành', color: '#16a34a', bg: '#dcfce7' },
-  done: { label: 'Hoàn thành', color: '#16a34a', bg: '#dcfce7' },
-  rejected: { label: 'Từ chối', color: '#dc2626', bg: '#fee2e2' },
-  cancelled: { label: 'Đã hủy', color: '#64748b', bg: '#f1f5f9' },
+  pending: { get label() { return uiText('Chờ WS', 'Awaiting WS', 'WS対応待ち'); }, color: '#2563eb', bg: '#dbeafe' },
+  approved: { get label() { return uiText('Hoàn thành', 'Completed', '完了'); }, color: '#16a34a', bg: '#dcfce7' },
+  done: { get label() { return uiText('Hoàn thành', 'Completed', '完了'); }, color: '#16a34a', bg: '#dcfce7' },
+  rejected: { get label() { return uiText('Từ chối', 'Rejected', '却下'); }, color: '#dc2626', bg: '#fee2e2' },
+  cancelled: { get label() { return uiText('Đã hủy', 'Cancelled', 'キャンセル済み'); }, color: '#64748b', bg: '#f1f5f9' },
 }
 
 function StructuredServiceNoteBody({ note, mode = 'admin' }) {
@@ -187,7 +188,7 @@ function ServiceRequestEventCard({ message, mode = 'admin', language = 'vi' }) {
   const th = wsChatTheme(mode)
   const payload = message.requestPayload || {}
   const wsCopy = mode === 'business' ? getMessagesCopy(language).wsChat : null
-  const title = payload.serviceTitle || wsCopy?.serviceRequestDefault || 'Yêu cầu dịch vụ'
+  const title = payload.serviceTitle || wsCopy?.serviceRequestDefault || uiText('Yêu cầu dịch vụ', 'Service request', 'サービスリクエスト')
   const status = payload.status || 'pending'
   const statusStyle = SERVICE_REQUEST_STATUS_STYLES[status] || SERVICE_REQUEST_STATUS_STYLES.pending
 
@@ -197,7 +198,7 @@ function ServiceRequestEventCard({ message, mode = 'admin', language = 'vi' }) {
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(0,119,182,0.1)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#0077B6' }}>Yêu cầu dịch vụ</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#0077B6' }}>{uiText('Yêu cầu dịch vụ', 'Service request', 'サービス依頼')}</div>
         <span style={{
           fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99,
           color: statusStyle.color, background: statusStyle.bg,
@@ -206,8 +207,8 @@ function ServiceRequestEventCard({ message, mode = 'admin', language = 'vi' }) {
         </span>
       </div>
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65 }}>
-        {payload.requestCode ? <div style={{ marginBottom: 4 }}><strong>Mã yêu cầu:</strong> {payload.requestCode}</div> : null}
-        <div><strong>Dịch vụ:</strong> {title}</div>
+        {payload.requestCode ? <div style={{ marginBottom: 4 }}><strong>{uiText('Mã yêu cầu:', 'Request code:', '依頼コード:')}</strong> {payload.requestCode}</div> : null}
+        <div><strong>{uiText('Dịch vụ:', 'Service:', 'サービス:')}</strong> {title}</div>
       </div>
       {payload.note ? <StructuredServiceNoteBody note={payload.note} mode={mode} /> : null}
     </div>
@@ -218,7 +219,7 @@ function SaiyoBrandingRequestEventCard({ message, mode = 'admin', language = 'vi
   const th = wsChatTheme(mode)
   const payload = message.requestPayload || {}
   const wsCopy = mode === 'business' ? getMessagesCopy(language).wsChat : null
-  const title = payload.serviceTitle || 'Dịch vụ Saiyo Branding'
+  const title = payload.serviceTitle || uiText('Dịch vụ Saiyo Branding', 'Saiyo Branding service', 'Saiyo Brandingサービス')
 
   return (
     <div style={{
@@ -226,13 +227,13 @@ function SaiyoBrandingRequestEventCard({ message, mode = 'admin', language = 'vi
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(139,92,246,0.12)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#5b21b6' }}>{wsCopy?.brandingTitle || 'Yêu cầu Saiyo Branding'}</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#5b21b6' }}>{wsCopy?.brandingTitle || uiText('Yêu cầu Saiyo Branding', 'Saiyo Branding request', 'Saiyo Branding依頼')}</div>
         <span style={{ fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99, color: '#7c3aed', background: '#ede9fe' }}>
-          Chờ WS
+          {uiText('Chờ WS', 'Waiting for WS', 'WS待ち')}
         </span>
       </div>
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65 }}>
-        <div><strong>Dịch vụ:</strong> {title}</div>
+        <div><strong>{uiText('Dịch vụ:', 'Service:', 'サービス:')}</strong> {title}</div>
       </div>
       {payload.note ? <StructuredServiceNoteBody note={payload.note} mode={mode} /> : null}
     </div>
@@ -267,7 +268,7 @@ function CreditRequestEventCard({
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(234,179,8,0.12)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#92400e' }}>{wsCopy?.creditRequestTitle || 'Yêu cầu nạp credit'}</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#92400e' }}>{wsCopy?.creditRequestTitle || uiText('Yêu cầu nạp credit', 'Credit top-up request', 'クレジットチャージ依頼')}</div>
         <span style={{ fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99, color: statusStyle.color, background: statusStyle.bg }}>
           {statusStyle.label}
         </span>
@@ -276,8 +277,8 @@ function CreditRequestEventCard({
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65, marginBottom: 8 }}>
         <div><strong>{cp.labelCode}</strong> {payload.requestCode || `#${payload.requestId}`}</div>
         <div><strong>{cp.labelCredits}</strong> {formatCreditPanelNumber(payload.amount, language)}</div>
-        <div><strong>{wsCopy?.labelPayment || 'Thanh toán:'}</strong> {paymentLabels[payload.paymentMethod] || payload.paymentMethod || '—'}</div>
-        {payload.note && <div><strong>{wsCopy?.noteCompany || 'Ghi chú DN:'}</strong> {payload.note}</div>}
+        <div><strong>{wsCopy?.labelPayment || uiText('Thanh toán:', 'Payment:', '支払い:')}</strong> {paymentLabels[payload.paymentMethod] || payload.paymentMethod || '—'}</div>
+        {payload.note && <div><strong>{wsCopy?.noteCompany || uiText('Ghi chú DN:', 'Business note:', '企業メモ:')}</strong> {payload.note}</div>}
         {payload.adminNote && <div><strong>{cp.labelAdminNote}</strong> {payload.adminNote}</div>}
       </div>
 
@@ -294,7 +295,7 @@ function CreditRequestEventCard({
                   background: actionRequestId === payload.requestId ? '#bbf7d0' : '#16a34a', color: '#fff', cursor: 'pointer',
                 }}
               >
-                {actionRequestId === payload.requestId ? 'Đang duyệt...' : 'Duyệt'}
+                {actionRequestId === payload.requestId ? uiText('Đang duyệt...', 'Approving...', '承認中...') : uiText('Duyệt', 'Approve', '承認')}
               </button>
               <button
                 type="button"
@@ -305,7 +306,7 @@ function CreditRequestEventCard({
                   background: '#fff', color: '#dc2626', cursor: 'pointer',
                 }}
               >
-                Từ chối
+                {uiText('Từ chối', 'Reject', '却下')}
               </button>
             </div>
           ) : (
@@ -314,7 +315,7 @@ function CreditRequestEventCard({
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}
                 rows={2}
-                placeholder="Lý do từ chối (tuỳ chọn)..."
+                placeholder={uiText('Lý do từ chối (tuỳ chọn)...', 'Reason for rejection (optional)...', '却下理由（任意）...')}
                 style={{ border: bd, borderRadius: 6, padding: '6px 8px', fontSize: 8, resize: 'none', outline: 'none' }}
               />
               <div style={{ display: 'flex', gap: 6 }}>
@@ -323,7 +324,7 @@ function CreditRequestEventCard({
                   onClick={() => { setShowReject(false); setRejectNote('') }}
                   style={{ flex: 1, border: bd, borderRadius: 6, padding: '6px 8px', fontSize: 8, background: '#fff', cursor: 'pointer' }}
                 >
-                  Huỷ
+                  {uiText('Huỷ', 'Cancel', 'キャンセル')}
                 </button>
                 <button
                   type="button"
@@ -334,7 +335,7 @@ function CreditRequestEventCard({
                     background: '#dc2626', color: '#fff', cursor: 'pointer',
                   }}
                 >
-                  Xác nhận từ chối
+                  {uiText('Xác nhận từ chối', 'Confirm rejection', '却下を確定')}
                 </button>
               </div>
             </div>
@@ -344,7 +345,7 @@ function CreditRequestEventCard({
 
       {mode === 'business' && isPending && (
         <div style={{ fontSize: th.fs.caption, color: '#92400e', background: '#fffbeb', borderRadius: 6, padding: th.pad.cardSm }}>
-          {wsCopy?.creditPendingHint || 'WS sẽ xem xét và phản hồi trong cuộc trò chuyện này.'}
+          {wsCopy?.creditPendingHint || uiText('WS sẽ xem xét và phản hồi trong cuộc trò chuyện này.', 'WS will review and reply in this conversation.', 'WSが確認し、このチャットで返信します。')}
         </div>
       )}
     </div>
@@ -364,8 +365,8 @@ function CreditDecisionEventCard({ message, mode = 'admin', language = 'vi' }) {
     }}>
       <div style={{ fontSize: th.fs.section, fontWeight: 700, color: accepted ? '#166534' : '#991b1b', marginBottom: 4 }}>
         {accepted
-          ? (wsCopy?.creditApproved || 'WS đã duyệt yêu cầu nạp credit')
-          : (wsCopy?.creditRejected || 'WS đã từ chối yêu cầu nạp credit')}
+          ? (wsCopy?.creditApproved || uiText('WS đã duyệt yêu cầu nạp credit', 'WS approved the credit top-up request', 'WSがクレジットチャージ依頼を承認しました'))
+          : (wsCopy?.creditRejected || uiText('WS đã từ chối yêu cầu nạp credit', 'WS rejected the credit top-up request', 'WSがクレジットチャージ依頼を却下しました'))}
       </div>
       {message.content && (
         <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.55 }}>{message.content}</div>
@@ -378,9 +379,9 @@ function formatListingReferralFee(payload) {
   if (!payload) return '—'
   const type = payload.referralFeeType
   const value = Number(payload.referralFeeValue || 0)
-  if (type === 'percent') return `${value}% thu nhập năm đầu`
-  if (type === 'fixed') return `${value.toLocaleString('vi-VN')} (cố định)`
-  if (type === 'monthly') return `${value} tháng lương`
+  if (type === 'percent') return uiText(`${value}% thu nhập năm đầu`, `${value}% of first-year income`, `初年度年収の${value}%`)
+  if (type === 'fixed') return uiText(`${value.toLocaleString('vi-VN')} (cố định)`, `${value.toLocaleString('vi-VN')} (fixed)`, `${value.toLocaleString('vi-VN')}（固定）`)
+  if (type === 'monthly') return uiText(`${value} tháng lương`, `${value} month(s) of salary`, `月給${value}か月分`)
   return value ? String(value) : '—'
 }
 
@@ -410,7 +411,7 @@ function ListingRequestEventCard({
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(0,119,182,0.12)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#0077B6' }}>Đăng job lên Sàn CTV</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#0077B6' }}>{uiText('Đăng job lên Sàn CTV', 'Post job to CTV marketplace', '求人をCTVマーケットに掲載')}</div>
         <span style={{ fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99, color: statusStyle.color, background: statusStyle.bg }}>
           {statusStyle.label}
         </span>
@@ -418,11 +419,11 @@ function ListingRequestEventCard({
 
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65, marginBottom: 8 }}>
         <div><strong>Job:</strong> {payload.jobTitle || '—'}{payload.jobCode ? ` (${payload.jobCode})` : ''}</div>
-        <div><strong>Phí CTV:</strong> {formatListingReferralFee(payload)}</div>
+        <div><strong>{uiText('Phí CTV:', 'CTV fee:', 'CTV手数料:')}</strong> {formatListingReferralFee(payload)}</div>
         {payload.platformFeePercent != null && status !== 'pending' && (
-          <div><strong>Phí dịch vụ WS:</strong> {Number(payload.platformFeePercent)}%</div>
+          <div><strong>{uiText('Phí dịch vụ WS:', 'WS service fee:', 'WSサービス手数料:')}</strong> {Number(payload.platformFeePercent)}%</div>
         )}
-        {payload.adminNote && <div><strong>Phản hồi WS:</strong> {payload.adminNote}</div>}
+        {payload.adminNote && <div><strong>{uiText('Phản hồi WS:', 'WS response:', 'WSの返信:')}</strong> {payload.adminNote}</div>}
       </div>
 
       {mode === 'admin' && isPending && onApprove && onReject && (
@@ -430,7 +431,7 @@ function ListingRequestEventCard({
           {!showReject ? (
             <>
               <label style={{ display: 'block', fontSize: 8, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
-                Phí sử dụng dịch vụ (%)
+                {uiText('Phí sử dụng dịch vụ (%)', 'Service usage fee (%)', 'サービス利用手数料（%）')}
               </label>
               <input
                 type="number"
@@ -445,7 +446,7 @@ function ListingRequestEventCard({
                 type="text"
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
-                placeholder="Ghi chú cho DN (tuỳ chọn)..."
+                placeholder={uiText('Ghi chú cho DN (tuỳ chọn)...', 'Note for the business (optional)...', '企業へのメモ（任意）...')}
                 style={{ width: '100%', border: bd, borderRadius: 6, padding: '6px 8px', fontSize: 8, marginBottom: 8, outline: 'none' }}
               />
               <div style={{ display: 'flex', gap: 6 }}>
@@ -458,7 +459,7 @@ function ListingRequestEventCard({
                     background: actionListingId === listingId ? '#7dd3fc' : '#0077B6', color: '#fff', cursor: 'pointer',
                   }}
                 >
-                  {actionListingId === listingId ? 'Đang duyệt...' : 'Duyệt & publish'}
+                  {actionListingId === listingId ? uiText('Đang duyệt...', 'Approving...', '承認中...') : uiText('Duyệt & publish', 'Approve & publish', '承認して公開')}
                 </button>
                 <button
                   type="button"
@@ -469,7 +470,7 @@ function ListingRequestEventCard({
                     background: '#fff', color: '#dc2626', cursor: 'pointer',
                   }}
                 >
-                  Từ chối
+                  {uiText('Từ chối', 'Reject', '却下')}
                 </button>
               </div>
             </>
@@ -479,7 +480,7 @@ function ListingRequestEventCard({
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}
                 rows={2}
-                placeholder="Lý do từ chối (tuỳ chọn)..."
+                placeholder={uiText('Lý do từ chối (tuỳ chọn)...', 'Reason for rejection (optional)...', '却下理由（任意）...')}
                 style={{ border: bd, borderRadius: 6, padding: '6px 8px', fontSize: 8, resize: 'none', outline: 'none' }}
               />
               <div style={{ display: 'flex', gap: 6 }}>
@@ -488,7 +489,7 @@ function ListingRequestEventCard({
                   onClick={() => { setShowReject(false); setRejectNote('') }}
                   style={{ flex: 1, border: bd, borderRadius: 6, padding: '6px 8px', fontSize: 8, background: '#fff', cursor: 'pointer' }}
                 >
-                  Huỷ
+                  {uiText('Huỷ', 'Cancel', 'キャンセル')}
                 </button>
                 <button
                   type="button"
@@ -499,7 +500,7 @@ function ListingRequestEventCard({
                     background: '#dc2626', color: '#fff', cursor: 'pointer',
                   }}
                 >
-                  Xác nhận từ chối
+                  {uiText('Xác nhận từ chối', 'Confirm rejection', '却下を確定')}
                 </button>
               </div>
             </div>
@@ -509,7 +510,7 @@ function ListingRequestEventCard({
 
       {mode === 'business' && isPending && (
         <div style={{ fontSize: th.fs.caption, color: '#0369a1', background: '#f0f9ff', borderRadius: 6, padding: th.pad.cardSm }}>
-          WS sẽ xem xét, thiết lập phí dịch vụ và phản hồi trong cuộc trò chuyện này.
+          {uiText('WS sẽ xem xét, thiết lập phí dịch vụ và phản hồi trong cuộc trò chuyện này.', 'WS will review, set the service fee and reply in this conversation.', 'WSが確認し、サービス手数料を設定して、このチャットで返信します。')}
         </div>
       )}
     </div>
@@ -527,7 +528,7 @@ function ListingDecisionEventCard({ message, mode = 'admin' }) {
       borderRadius: 10, padding: th.pad.card,
     }}>
       <div style={{ fontSize: th.fs.section, fontWeight: 700, color: accepted ? '#166534' : '#991b1b', marginBottom: 4 }}>
-        {accepted ? 'WS đã duyệt đăng Sàn CTV' : 'WS đã từ chối đăng Sàn CTV'}
+        {accepted ? uiText('WS đã duyệt đăng Sàn CTV', 'WS approved posting to the CTV marketplace', 'WSがCTVマーケットへの掲載を承認しました') : uiText('WS đã từ chối đăng Sàn CTV', 'WS rejected posting to the CTV marketplace', 'WSがCTVマーケットへの掲載を却下しました')}
       </div>
       {message.content && (
         <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.55 }}>{message.content}</div>
@@ -537,11 +538,11 @@ function ListingDecisionEventCard({ message, mode = 'admin' }) {
 }
 
 const REFERRAL_PAYMENT_STATUS_STYLES = {
-  pending_amount: { label: 'Chờ nhập số tiền', color: '#1d4ed8', bg: '#dbeafe' },
-  submitted: { label: 'Đã gửi yêu cầu TT', color: '#166534', bg: '#dcfce7' },
-  unpaid: { label: 'Chưa thanh toán', color: '#dc2626', bg: '#fee2e2' },
-  processing: { label: 'Đang xác nhận', color: '#ea580c', bg: '#ffedd5' },
-  paid: { label: 'Đã thanh toán', color: '#166534', bg: '#dcfce7' },
+  pending_amount: { get label() { return uiText('Chờ nhập số tiền', 'Awaiting amount', '金額入力待ち'); }, color: '#1d4ed8', bg: '#dbeafe' },
+  submitted: { get label() { return uiText('Đã gửi yêu cầu TT', 'Payment request sent', '支払い依頼送信済み'); }, color: '#166534', bg: '#dcfce7' },
+  unpaid: { get label() { return uiText('Chưa thanh toán', 'Unpaid', '未払い'); }, color: '#dc2626', bg: '#fee2e2' },
+  processing: { get label() { return uiText('Đang xác nhận', 'Confirming', '確認中'); }, color: '#ea580c', bg: '#ffedd5' },
+  paid: { get label() { return uiText('Đã thanh toán', 'Paid', '支払い済み'); }, color: '#166534', bg: '#dcfce7' },
 }
 
 function ReferralPaymentDraftEventCard({
@@ -564,21 +565,21 @@ function ReferralPaymentDraftEventCard({
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(37,99,235,0.12)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#1d4ed8' }}>Yêu cầu thanh toán phí giới thiệu</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#1d4ed8' }}>{uiText('Yêu cầu thanh toán phí giới thiệu', 'Referral fee payment request', '紹介手数料の支払い依頼')}</div>
         <span style={{ fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99, color: statusStyle.color, background: statusStyle.bg }}>
           {statusStyle.label}
         </span>
       </div>
 
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65, marginBottom: 8 }}>
-        <div><strong>Doanh nghiệp:</strong> {payload.businessName || '—'}</div>
-        <div><strong>Ứng viên:</strong> {payload.candidateName || '—'}</div>
-        <div><strong>Đơn tiến cử:</strong> {payload.jobCode || `#${jobApplicationId || '—'}`}</div>
+        <div><strong>{uiText('Doanh nghiệp:', 'Business:', '企業:')}</strong> {payload.businessName || '—'}</div>
+        <div><strong>{uiText('Ứng viên:', 'Candidate:', '候補者:')}</strong> {payload.candidateName || '—'}</div>
+        <div><strong>{uiText('Đơn tiến cử:', 'Nomination:', '推薦:')}</strong> {payload.jobCode || `#${jobApplicationId || '—'}`}</div>
         {!isPending && payload.amount != null && (
-          <div><strong>Số tiền:</strong> {Number(payload.amount).toLocaleString('vi-VN')} VNĐ</div>
+          <div><strong>{uiText('Số tiền:', 'Amount:', '金額:')}</strong> {Number(payload.amount).toLocaleString('vi-VN')} VNĐ</div>
         )}
         {!isPending && payload.invoiceCode && (
-          <div><strong>Mã hóa đơn:</strong> {payload.invoiceCode}</div>
+          <div><strong>{uiText('Mã hóa đơn:', 'Invoice code:', '請求書コード:')}</strong> {payload.invoiceCode}</div>
         )}
       </div>
 
@@ -591,7 +592,7 @@ function ReferralPaymentDraftEventCard({
           style={{ borderTop: '1px solid #dbeafe', paddingTop: 8 }}
         >
           <label style={{ display: 'block', fontSize: 8, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
-            Số tiền thanh toán (VNĐ)
+            {uiText('Số tiền thanh toán (VNĐ)', 'Payment amount (VND)', '支払金額（VND）')}
           </label>
           <input
             type="number"
@@ -610,7 +611,7 @@ function ReferralPaymentDraftEventCard({
               background: actionJobApplicationId === jobApplicationId ? '#93c5fd' : '#2563eb', color: '#fff', cursor: 'pointer',
             }}
           >
-            {actionJobApplicationId === jobApplicationId ? 'Đang gửi...' : 'Gửi yêu cầu TT cho DN'}
+            {actionJobApplicationId === jobApplicationId ? uiText('Đang gửi...', 'Sending...', '送信中...') : uiText('Gửi yêu cầu TT cho DN', 'Send payment request to business', '企業に支払い依頼を送信')}
           </button>
         </form>
       )}
@@ -633,16 +634,16 @@ function ReferralPaymentInvoiceEventCard({ message, mode }) {
       borderRadius: 10, padding: th.pad.card, boxShadow: '0 2px 8px rgba(37,99,235,0.12)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#1d4ed8' }}>Yêu cầu thanh toán phí giới thiệu</div>
+        <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#1d4ed8' }}>{uiText('Yêu cầu thanh toán phí giới thiệu', 'Referral fee payment request', '紹介手数料の支払い依頼')}</div>
         <span style={{ fontSize: th.fs.micro, fontWeight: 600, padding: '2px 6px', borderRadius: 99, color: statusStyle.color, background: statusStyle.bg }}>
           {statusStyle.label}
         </span>
       </div>
       <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65, marginBottom: 8 }}>
-        <div><strong>Ứng viên:</strong> {payload.candidateName || '—'}</div>
-        <div><strong>Đơn tiến cử:</strong> {payload.jobCode || '—'}</div>
-        <div><strong>Mã hóa đơn:</strong> {payload.invoiceCode || '—'}</div>
-        <div><strong>Số tiền:</strong> {Number(payload.amount || 0).toLocaleString('vi-VN')} VNĐ</div>
+        <div><strong>{uiText('Ứng viên:', 'Candidate:', '候補者:')}</strong> {payload.candidateName || '—'}</div>
+        <div><strong>{uiText('Đơn tiến cử:', 'Nomination:', '推薦:')}</strong> {payload.jobCode || '—'}</div>
+        <div><strong>{uiText('Mã hóa đơn:', 'Invoice code:', '請求書コード:')}</strong> {payload.invoiceCode || '—'}</div>
+        <div><strong>{uiText('Số tiền:', 'Amount:', '金額:')}</strong> {Number(payload.amount || 0).toLocaleString('vi-VN')} VNĐ</div>
       </div>
       {mode === 'business' && (
         <a
@@ -674,7 +675,7 @@ function ApproachStatusUpdateEventCard({ message, mode, onOpenCv }) {
       borderRadius: 10, padding: th.pad.card,
     }}>
       <div style={{ fontSize: th.fs.section, fontWeight: 700, color: '#166534', marginBottom: 6 }}>
-        Cập nhật trạng thái tiếp cận
+        {uiText('Cập nhật trạng thái tiếp cận', 'Update outreach status', 'アプローチ状況を更新')}
       </div>
       {message.content && (
         <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.55, marginBottom: 8 }}>
@@ -724,12 +725,12 @@ function WsAdminScoutPerformanceCandidatesPanel({
         setCandidates(res.data?.candidates || [])
       } else {
         setCandidates([])
-        setError(res?.message || 'Không tải được danh sách')
+        setError(res?.message || uiText('Không tải được danh sách', 'Could not load the list', '一覧を読み込めませんでした'))
       }
     } catch (e) {
       console.error(e)
       setCandidates([])
-      setError('Không tải được danh sách Scout Performance')
+      setError(uiText('Không tải được danh sách Scout Performance', 'Failed to load the Scout Performance list', 'Scout Performance一覧の読み込みに失敗しました'))
     } finally {
       setLoading(false)
     }
@@ -761,11 +762,11 @@ function WsAdminScoutPerformanceCandidatesPanel({
         )))
         onStatusUpdated?.(res.data?.message)
       } else {
-        alert(res?.message || 'Cập nhật thất bại')
+        alert(res?.message || uiText('Cập nhật thất bại', 'Update failed', '更新に失敗しました'))
       }
     } catch (e) {
       console.error(e)
-      alert('Cập nhật thất bại')
+      alert(uiText('Cập nhật thất bại', 'Update failed', '更新に失敗しました'))
     } finally {
       setUpdatingCvId(null)
     }
@@ -786,9 +787,9 @@ function WsAdminScoutPerformanceCandidatesPanel({
         >
           <Users style={{ width: 14, height: 14, color: '#0077B6' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: '#1e293b' }}>Ứng viên Scout Performance</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: '#1e293b' }}>{uiText('Ứng viên Scout Performance', 'Scout Performance candidates', 'Scout Performance候補者')}</div>
             {!embedded && (
-              <div style={{ fontSize: 8, color: '#64748b' }}>Cập nhật trạng thái tiếp cận — DN nhận tin nhắn tự động</div>
+              <div style={{ fontSize: 8, color: '#64748b' }}>{uiText('Cập nhật trạng thái tiếp cận — DN nhận tin nhắn tự động', 'Update outreach status — the business receives an automatic message', 'アプローチ状況を更新 — 企業に自動メッセージが届きます')}</div>
             )}
           </div>
           {!embedded && onClose && (
@@ -807,7 +808,7 @@ function WsAdminScoutPerformanceCandidatesPanel({
               }}
             >
               <Plus style={{ width: 10, height: 10 }} />
-              Thêm
+              {uiText('Thêm', 'Add', '追加')}
             </button>
           )}
         </div>
@@ -815,13 +816,13 @@ function WsAdminScoutPerformanceCandidatesPanel({
         <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px', minHeight: 0 }}>
           {!sessionId && (
             <div style={{ fontSize: 9, color: '#94a3b8', padding: 12, lineHeight: 1.5 }}>
-              Chọn cuộc trò chuyện để xem ứng viên Scout Performance.
+              {uiText('Chọn cuộc trò chuyện để xem ứng viên Scout Performance.', 'Select a conversation to view Scout Performance candidates.', '会話を選択してScout Performance候補者を表示します。')}
             </div>
           )}
           {sessionId && loading && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 9, color: '#64748b', padding: 12 }}>
               <Loader2 style={{ width: 12, height: 12 }} className="animate-spin" />
-              Đang tải...
+              {uiText('Đang tải...', 'Loading...', '読み込み中...')}
             </div>
           )}
           {sessionId && error && !loading && (
@@ -829,7 +830,7 @@ function WsAdminScoutPerformanceCandidatesPanel({
           )}
           {sessionId && !loading && !error && candidates.length === 0 && (
             <div style={{ fontSize: 9, color: '#94a3b8', padding: 12, lineHeight: 1.5 }}>
-              Doanh nghiệp chưa có ứng viên Scout Performance nào.
+              {uiText('Doanh nghiệp chưa có ứng viên Scout Performance nào.', 'This business has no Scout Performance candidates yet.', 'この企業にはまだScout Performance候補者がいません。')}
             </div>
           )}
           {sessionId && !loading && candidates.map((c) => {
@@ -850,7 +851,7 @@ function WsAdminScoutPerformanceCandidatesPanel({
                 </div>
                 <div style={{ marginTop: 6 }}>
                   <label style={{ fontSize: 7, color: '#94a3b8', display: 'block', marginBottom: 3 }}>
-                    Trạng thái tiếp cận
+                    {uiText('Trạng thái tiếp cận', 'Outreach status', 'アプローチ状況')}
                   </label>
                   <select
                     value={c.pipelineStatus || 'new'}
@@ -921,17 +922,17 @@ function ScoutPerformanceEventCard({ message, mode, onOpenCv, onOpenJob, languag
 
   const meta = type === 'similar_candidates_request'
     ? {
-      label: wsCopy?.perfSimilarLabel || 'Tìm tương tự',
+      label: wsCopy?.perfSimilarLabel || uiText('Tìm tương tự', 'Find similar', '類似を検索'),
       color: '#4338ca',
       bg: '#e8f4fa',
-      title: wsCopy?.perfSimilarTitle || 'Yêu cầu tìm thêm ứng viên tương tự',
+      title: wsCopy?.perfSimilarTitle || uiText('Yêu cầu tìm thêm ứng viên tương tự', 'Request to find more similar candidates', '類似候補者の追加検索を依頼'),
     }
     : type === 'performance_opened'
       ? {
-        label: wsCopy?.perfOpenedLabel || 'Scout Ủy Thác',
+        label: wsCopy?.perfOpenedLabel || uiText('Scout Ủy Thác', 'Entrusted Scout', '委託スカウト'),
         color: '#059669',
         bg: '#d1fae5',
-        title: wsCopy?.perfOpenedTitle || 'Mở hồ sơ & hearing JD',
+        title: wsCopy?.perfOpenedTitle || uiText('Mở hồ sơ & hearing JD', 'Open profile & JD hearing', 'プロフィールを開く＆JDヒアリング'),
       }
       : {
         label: wsCopy?.scoutPerformance || 'Scout Performance',
@@ -957,22 +958,22 @@ function ScoutPerformanceEventCard({ message, mode, onOpenCv, onOpenJob, languag
       {type === 'performance_opened' ? (
         <div style={{ fontSize: th.fs.caption, color: '#475569', lineHeight: 1.65, marginBottom: 8 }}>
           {payload.businessCompanyName ? (
-            <div><strong>{wsCopy?.labelCompany || 'Doanh nghiệp:'}</strong> {payload.businessCompanyName}</div>
+            <div><strong>{wsCopy?.labelCompany || uiText('Doanh nghiệp:', 'Business:', '企業:')}</strong> {payload.businessCompanyName}</div>
           ) : null}
           <div>
-            <strong>{wsCopy?.labelCandidate || 'Ứng viên:'}</strong>{' '}
+            <strong>{wsCopy?.labelCandidate || uiText('Ứng viên:', 'Candidate:', '候補者:')}</strong>{' '}
             {payload.cvCode || (payload.cvId ? `CV #${payload.cvId}` : '—')}
             {payload.cvName ? ` · ${payload.cvName}` : ''}
           </div>
           {payload.desiredPosition ? (
-            <div><strong>{wsCopy?.labelDesiredRole || 'Vị trí mong muốn:'}</strong> {payload.desiredPosition}</div>
+            <div><strong>{wsCopy?.labelDesiredRole || uiText('Vị trí mong muốn:', 'Desired position:', '希望職種:')}</strong> {payload.desiredPosition}</div>
           ) : null}
           {payload.collaboratorName ? (
-            <div><strong>{wsCopy?.labelCtvOwner || 'Thuộc CTV:'}</strong> {payload.collaboratorName}</div>
+            <div><strong>{wsCopy?.labelCtvOwner || uiText('Thuộc CTV:', 'Belongs to collaborator:', '所属協力者:')}</strong> {payload.collaboratorName}</div>
           ) : null}
           {!payload.jobId ? (
             <div style={{ color: '#b45309' }}>
-              <strong>{wsCopy?.jdHearing || 'JD hearing'}:</strong> {wsCopy?.jdHearingMissing || 'Chưa chọn — WS cần hearing yêu cầu tuyển dụng'}
+              <strong>{wsCopy?.jdHearing || 'JD hearing'}:</strong> {wsCopy?.jdHearingMissing || uiText('Chưa chọn — WS cần hearing yêu cầu tuyển dụng', 'Not selected — WS needs to hear the recruitment requirements', '未選択 — WSが採用要件をヒアリングする必要があります')}
             </div>
           ) : null}
         </div>
@@ -1005,7 +1006,7 @@ function ScoutPerformanceEventCard({ message, mode, onOpenCv, onOpenJob, languag
 
       {note ? (
         <div style={{ fontSize: th.fs.caption, color: '#475569', padding: th.pad.cardSm, background: '#f8fafc', borderRadius: 6, marginTop: note ? 0 : undefined }}>
-          <strong>{wsCopy?.noteCompany || 'Ghi chú DN:'}</strong> {note}
+          <strong>{wsCopy?.noteCompany || uiText('Ghi chú DN:', 'Business note:', '企業メモ:')}</strong> {note}
         </div>
       ) : null}
     </div>
@@ -1253,8 +1254,8 @@ function ChatBubble({ message, mode, onOpenCv, onOpenJob, onApproveCredit, onRej
 export function WsSessionListItem({ session, active, onClick, mode = 'business' }) {
   const th = wsChatTheme(mode)
   const title = mode === 'admin'
-    ? (session.business?.companyName || session.title || 'Doanh nghiệp')
-    : 'WS Team – Tuyển dụng'
+    ? (session.business?.companyName || session.title || uiText('Doanh nghiệp', 'Business', '企業'))
+    : uiText('WS Team – Tuyển dụng', 'WS Team – Recruitment', 'WSチーム – 採用')
   const subtitle = mode === 'admin'
     ? 'Scout Performance'
     : (session.lastMessagePreview || 'Scout Performance')
@@ -1270,7 +1271,7 @@ export function WsSessionListItem({ session, active, onClick, mode = 'business' 
         <div style={{ fontSize: wsChatTheme(mode).fs.body, fontWeight: 600, color: '#1e293b', lineHeight: 1.4 }}>{title}</div>
         <div style={{ fontSize: wsChatTheme(mode).fs.caption, color: '#64748b', lineHeight: 1.45 }}>{subtitle}</div>
         <div style={{ fontSize: wsChatTheme(mode).fs.caption, color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {session.lastMessagePreview || 'Chưa có tin nhắn'}
+          {session.lastMessagePreview || uiText('Chưa có tin nhắn', 'No messages yet', 'メッセージはまだありません')}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, flexShrink: 0 }}>
@@ -1282,7 +1283,7 @@ export function WsSessionListItem({ session, active, onClick, mode = 'business' 
         )}
         {mode === 'admin' && session.performanceRequest?.wantsSimilarCandidates && (
           <span style={{ background: '#e8f4fa', color: '#4338ca', borderRadius: 99, fontSize: 7, fontWeight: 700, padding: '2px 6px', whiteSpace: 'nowrap' }}>
-            Tìm tương tự
+            {uiText('Tìm tương tự', 'Find similar', '類似を検索')}
           </span>
         )}
       </div>
@@ -1295,7 +1296,7 @@ export function WsMentionInput({
   onChange,
   onSubmit,
   sending,
-  placeholder = 'Nhập tin nhắn... Gõ @ để gắn hồ sơ ứng viên',
+  placeholder = uiText('Nhập tin nhắn... Gõ @ để gắn hồ sơ ứng viên', 'Type a message... Type @ to tag a candidate profile', 'メッセージを入力... @で候補者プロフィールをタグ付け'),
   searchCandidates,
 }) {
   const [mentions, setMentions] = useState([])
@@ -1607,17 +1608,17 @@ export function WsChatThread({
 
   const handleApproveCredit = async (requestId) => {
     if (!activeSessionId || !requestId) return
-    if (!window.confirm('Duyệt yêu cầu nạp credit này? Credit sẽ được cộng vào tài khoản doanh nghiệp.')) return
+    if (!window.confirm(uiText('Duyệt yêu cầu nạp credit này? Credit sẽ được cộng vào tài khoản doanh nghiệp.', 'Approve this credit top-up request? The credit will be added to the business account.', 'このクレジットチャージ依頼を承認しますか？クレジットは企業アカウントに加算されます。'))) return
     setCreditActionId(requestId)
     try {
       const res = await apiService.acceptAdminWsChatCreditRequest(activeSessionId, { requestId })
       if (res?.success) {
         await chat.reloadMessages?.()
       } else {
-        alert(res?.message || 'Không thể duyệt yêu cầu')
+        alert(res?.message || uiText('Không thể duyệt yêu cầu', 'Could not approve the request', '依頼を承認できませんでした'))
       }
     } catch (e) {
-      alert(e?.message || 'Không thể duyệt yêu cầu')
+      alert(e?.message || uiText('Không thể duyệt yêu cầu', 'Could not approve the request', '依頼を承認できませんでした'))
     } finally {
       setCreditActionId(null)
     }
@@ -1634,10 +1635,10 @@ export function WsChatThread({
       if (res?.success) {
         await chat.reloadMessages?.()
       } else {
-        alert(res?.message || 'Không thể từ chối yêu cầu')
+        alert(res?.message || uiText('Không thể từ chối yêu cầu', 'Could not reject the request', '依頼を却下できませんでした'))
       }
     } catch (e) {
-      alert(e?.message || 'Không thể từ chối yêu cầu')
+      alert(e?.message || uiText('Không thể từ chối yêu cầu', 'Could not reject the request', '依頼を却下できませんでした'))
     } finally {
       setCreditActionId(null)
     }
@@ -1647,10 +1648,10 @@ export function WsChatThread({
     if (!activeSessionId || !listingId) return
     const fee = parseFloat(String(platformFeePercent).replace(',', '.'))
     if (!Number.isFinite(fee) || fee < 0 || fee > 100) {
-      alert('Phí dịch vụ phải từ 0 đến 100%')
+      alert(uiText('Phí dịch vụ phải từ 0 đến 100%', 'The service fee must be between 0 and 100%', 'サービス手数料は0〜100%で指定してください'))
       return
     }
-    if (!window.confirm(`Duyệt và publish job lên Sàn CTV với phí dịch vụ ${fee}%?`)) return
+    if (!window.confirm(uiText(`Duyệt và publish job lên Sàn CTV với phí dịch vụ ${fee}%?`, `Approve and publish the job to the CTV marketplace with a ${fee}% service fee?`, `サービス手数料${fee}%でCTVマーケットに求人を承認・公開しますか？`))) return
     setListingActionId(listingId)
     try {
       const res = await apiService.acceptAdminWsChatListingRequest(activeSessionId, {
@@ -1661,10 +1662,10 @@ export function WsChatThread({
       if (res?.success) {
         await chat.reloadMessages?.()
       } else {
-        alert(res?.message || 'Không thể duyệt listing')
+        alert(res?.message || uiText('Không thể duyệt listing', 'Could not approve the listing', '掲載を承認できませんでした'))
       }
     } catch (e) {
-      alert(e?.message || 'Không thể duyệt listing')
+      alert(e?.message || uiText('Không thể duyệt listing', 'Could not approve the listing', '掲載を承認できませんでした'))
     } finally {
       setListingActionId(null)
     }
@@ -1682,10 +1683,10 @@ export function WsChatThread({
       if (res?.success) {
         await chat.reloadMessages?.()
       } else {
-        alert(res?.message || 'Không thể từ chối yêu cầu')
+        alert(res?.message || uiText('Không thể từ chối yêu cầu', 'Could not reject the request', '依頼を却下できませんでした'))
       }
     } catch (e) {
-      alert(e?.message || 'Không thể từ chối yêu cầu')
+      alert(e?.message || uiText('Không thể từ chối yêu cầu', 'Could not reject the request', '依頼を却下できませんでした'))
     } finally {
       setListingActionId(null)
     }
@@ -1695,10 +1696,10 @@ export function WsChatThread({
     if (!activeSessionId || !jobApplicationId) return
     const amount = parseFloat(amountRaw)
     if (!Number.isFinite(amount) || amount <= 0) {
-      alert('Vui lòng nhập số tiền hợp lệ')
+      alert(uiText('Vui lòng nhập số tiền hợp lệ', 'Please enter a valid amount', '有効な金額を入力してください'))
       return
     }
-    if (!window.confirm(`Gửi yêu cầu thanh toán ${amount.toLocaleString('vi-VN')} VNĐ cho doanh nghiệp?`)) return
+    if (!window.confirm(uiText(`Gửi yêu cầu thanh toán ${amount.toLocaleString('vi-VN')} VNĐ cho doanh nghiệp?`, `Send a payment request of ${amount.toLocaleString('vi-VN')} VND to the business?`, `企業に${amount.toLocaleString('vi-VN')} VNDの支払い依頼を送信しますか？`))) return
     setReferralPaymentActionId(jobApplicationId)
     try {
       const res = await apiService.submitAdminWsChatReferralPayment(activeSessionId, {
@@ -1708,21 +1709,21 @@ export function WsChatThread({
       if (res?.success) {
         await chat.reloadMessages?.()
       } else {
-        alert(res?.message || 'Không thể gửi yêu cầu thanh toán')
+        alert(res?.message || uiText('Không thể gửi yêu cầu thanh toán', 'Could not send the payment request', '支払い依頼を送信できませんでした'))
       }
     } catch (e) {
-      alert(e?.message || 'Không thể gửi yêu cầu thanh toán')
+      alert(e?.message || uiText('Không thể gửi yêu cầu thanh toán', 'Could not send the payment request', '支払い依頼を送信できませんでした'))
     } finally {
       setReferralPaymentActionId(null)
     }
   }
 
   const headerTitle = mode === 'admin'
-    ? (activeSession?.business?.companyName || 'Doanh nghiệp')
-    : 'WS Team – Tuyển dụng'
+    ? (activeSession?.business?.companyName || uiText('Doanh nghiệp', 'Business', '企業'))
+    : uiText('WS Team – Tuyển dụng', 'WS Team – Recruitment', 'WSチーム – 採用')
 
   const requestStatusLabel = activeSession?.performanceRequest?.wantsSimilarCandidates
-    ? 'Đang tìm ứng viên tương tự'
+    ? uiText('Đang tìm ứng viên tương tự', 'Finding similar candidates', '類似候補者を検索中')
     : 'Scout Performance'
 
   const biz = mode === 'business'
@@ -1774,7 +1775,7 @@ export function WsChatThread({
                 style={{ fontSize: th.fs.body }}
               >
                 <Users style={{ width: 14, height: 14 }} />
-                Danh sách UV
+                {uiText('Danh sách UV', 'Candidate list', '候補者一覧')}
               </button>
             )}
             {mode === 'business' && activeSession?.triggerCv?.id && (
@@ -1784,7 +1785,7 @@ export function WsChatThread({
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50"
                 style={{ fontSize: th.fs.body }}
               >
-                <ExternalLink width={14} height={14} /> Hồ sơ tham chiếu
+                <ExternalLink width={14} height={14} /> {uiText('Hồ sơ tham chiếu', 'Reference profile', '参照プロフィール')}
               </button>
             )}
           </div>
@@ -1794,15 +1795,15 @@ export function WsChatThread({
       <div style={{ flex: 1, overflowY: 'auto', padding: th.pad.thread, display: 'flex', flexDirection: 'column', gap: th.gap }}>
         {!activeSessionId && mode === 'admin' && (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: '#94a3b8' }}>
-            Chọn một cuộc trò chuyện để bắt đầu
+            {uiText('Chọn một cuộc trò chuyện để bắt đầu', 'Select a conversation to get started', '会話を選択して開始してください')}
           </div>
         )}
         {!activeSessionId && mode === 'business' && !loadingMessages && messages.length === 0 && (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: wsChatTheme(mode).fs.body, color: '#94a3b8', textAlign: 'center', padding: '0 16px' }}>
-            Nhắn tin cho WS Team — chúng tôi sẽ phản hồi sớm nhất có thể.
+            {uiText('Nhắn tin cho WS Team — chúng tôi sẽ phản hồi sớm nhất có thể.', 'Message the WS Team — we will reply as soon as possible.', 'WSチームにメッセージを送ってください。できるだけ早く返信します。')}
           </div>
         )}
-        {loadingMessages && <div style={{ fontSize: wsChatTheme(mode).fs.caption, color: '#94a3b8' }}>Đang tải tin nhắn...</div>}
+        {loadingMessages && <div style={{ fontSize: wsChatTheme(mode).fs.caption, color: '#94a3b8' }}>{uiText('Đang tải tin nhắn...', 'Loading messages...', 'メッセージを読み込み中...')}</div>}
         {messages.map((msg) => (
           <ChatBubble
             key={msg.id}
@@ -1830,7 +1831,7 @@ export function WsChatThread({
         >
           {mode === 'admin' && (
             <div style={{ fontSize: 8, color: '#64748b', marginBottom: 6 }}>
-              Gõ @ + tên/mã/kỹ năng để gợi ý hồ sơ phù hợp cho doanh nghiệp.
+              {uiText('Gõ @ + tên/mã/kỹ năng để gợi ý hồ sơ phù hợp cho doanh nghiệp.', 'Type @ + name/code/skill to suggest suitable profiles to the business.', '@ + 名前/コード/スキルを入力すると、企業に適したプロフィールを提案できます。')}
             </div>
           )}
           <div className={biz ? 'flex items-center gap-3' : undefined} style={biz ? undefined : { display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1840,7 +1841,7 @@ export function WsChatThread({
                 onChange={setInput}
                 sending={sending}
                 searchCandidates={searchCandidates}
-                placeholder="Nhập tin nhắn... Gõ @ để gợi ý thêm ứng viên phù hợp"
+                placeholder={uiText('Nhập tin nhắn... Gõ @ để gợi ý thêm ứng viên phù hợp', 'Type a message... Type @ to suggest more suitable candidates', 'メッセージを入力... @で適した候補者を追加提案')}
                 onSubmit={sendMessage}
               />
             ) : (
@@ -1849,7 +1850,7 @@ export function WsChatThread({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && !sending && activeSessionId && input.trim() && sendMessage({ content: input }).then(() => setInput(''))}
-                  placeholder={activeSessionId ? 'Nhập tin nhắn...' : 'Đang kết nối với WS...'}
+                  placeholder={activeSessionId ? uiText('Nhập tin nhắn...', 'Type a message...', 'メッセージを入力...') : uiText('Đang kết nối với WS...', 'Connecting to WS...', 'WSに接続中...')}
                   disabled={!activeSessionId || sending}
                   style={{ flex: 1, border: bd, borderRadius: 99, padding: th.pad.input, fontSize: th.fs.body, background: '#f8fafc', outline: 'none', opacity: activeSessionId ? 1 : 0.7, minHeight: biz ? 40 : undefined }}
                 />
@@ -1904,16 +1905,16 @@ export function WsChatPanel({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo tên, nội dung..."
+              placeholder={uiText('Tìm theo tên, nội dung...', 'Search by name, content...', '名前、内容で検索...')}
               style={{ flex: 1, border: 'none', background: 'transparent', fontSize: 8, outline: 'none' }}
             />
           </div>
         </div>
         <div style={{ overflowY: 'auto', flex: 1 }}>
-          {loadingSessions && <div style={{ padding: 12, fontSize: 8, color: '#94a3b8' }}>Đang tải...</div>}
+          {loadingSessions && <div style={{ padding: 12, fontSize: 8, color: '#94a3b8' }}>{uiText('Đang tải...', 'Loading...', '読み込み中...')}</div>}
           {!loadingSessions && sessions.length === 0 && (
             <div style={{ padding: 12, fontSize: 8, color: '#94a3b8', lineHeight: 1.5 }}>
-              {mode === 'admin' ? 'Chưa có cuộc trò chuyện với doanh nghiệp.' : 'Chưa có cuộc trò chuyện Scout Performance.'}
+              {mode === 'admin' ? uiText('Chưa có cuộc trò chuyện với doanh nghiệp.', 'No conversations with businesses yet.', '企業との会話はまだありません。') : uiText('Chưa có cuộc trò chuyện Scout Performance.', 'No Scout Performance conversations yet.', 'Scout Performanceの会話はまだありません。')}
             </div>
           )}
           {sessions.map((session) => (
@@ -1976,7 +1977,7 @@ export function AdminBusinessWsChatLayout({
       >
         <div className="flex min-h-0 flex-col overflow-hidden border-slate-200 lg:border-r">
           <div className="shrink-0 border-b border-slate-100 px-3 py-2">
-            <div className="text-xs font-bold text-slate-900">Danh sách phiên</div>
+            <div className="text-xs font-bold text-slate-900">{uiText('Danh sách phiên', 'Session list', 'セッション一覧')}</div>
           </div>
           <div className="shrink-0 border-b border-slate-100 p-2">
             <div className={searchWrapClass}>
@@ -1984,17 +1985,17 @@ export function AdminBusinessWsChatLayout({
               <input
                 value={chat.search}
                 onChange={(e) => chat.setSearch(e.target.value)}
-                placeholder="Tìm doanh nghiệp, nội dung chat..."
+                placeholder={uiText('Tìm doanh nghiệp, nội dung chat...', 'Search businesses, chat content...', '企業、チャット内容を検索...')}
                 className={searchInputClass}
               />
             </div>
           </div>
           <div className="msg-scrollbar min-h-0 flex-1 overflow-y-auto">
             {chat.loadingSessions && (
-              <p className="p-3 text-[11px] text-slate-400">Đang tải...</p>
+              <p className="p-3 text-[11px] text-slate-400">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</p>
             )}
             {!chat.loadingSessions && chat.sessions.length === 0 && (
-              <p className="p-3 text-[11px] leading-relaxed text-slate-400">Chưa có cuộc trò chuyện với doanh nghiệp.</p>
+              <p className="p-3 text-[11px] leading-relaxed text-slate-400">{uiText('Chưa có cuộc trò chuyện với doanh nghiệp.', 'No conversations with businesses yet.', '企業との会話はまだありません。')}</p>
             )}
             {chat.sessions.map((session) => (
               <WsSessionListItem

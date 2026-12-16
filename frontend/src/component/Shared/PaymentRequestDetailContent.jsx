@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const PaymentRequestDetailContent = ({ variant }) => {
   const navigate = useNavigate();
@@ -72,12 +73,12 @@ const PaymentRequestDetailContent = ({ variant }) => {
           rejectedReason: pr.rejectedReason || '',
         });
       } else {
-        alert(t.paymentRequestNotFound || 'Không tìm thấy đơn yêu cầu thanh toán');
+        alert(t.paymentRequestNotFound || uiText('Không tìm thấy đơn yêu cầu thanh toán', 'Payment request not found', '支払い依頼が見つかりません'));
         navigate(listUrl);
       }
     } catch (err) {
       console.error('Error loading payment request:', err);
-      alert(t.errorLoadPaymentRequest || 'Lỗi khi tải thông tin đơn yêu cầu thanh toán');
+      alert(t.errorLoadPaymentRequest || uiText('Lỗi khi tải thông tin đơn yêu cầu thanh toán', 'Error loading payment request information', '支払い依頼情報の読み込み中にエラーが発生しました'));
       navigate(listUrl);
     } finally {
       setLoading(false);
@@ -101,7 +102,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
       Object.keys(updateData).forEach(key => { if (updateData[key] === undefined) delete updateData[key]; });
       const response = await apiService.updateAdminPaymentRequest(id, updateData);
       if (response.success) {
-        alert(t.updatePaymentRequestSuccess || 'Cập nhật đơn yêu cầu thanh toán thành công!');
+        alert(t.updatePaymentRequestSuccess || uiText('Cập nhật đơn yêu cầu thanh toán thành công!', 'Payment request updated successfully!', '支払い依頼を更新しました！'));
         setIsEditing(false);
         await loadPaymentRequest();
       } else {
@@ -116,7 +117,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
   };
 
   const handleApprove = async () => {
-    if (!window.confirm(t.confirmApprovePayment || 'Bạn có chắc muốn duyệt yêu cầu thanh toán này?')) return;
+    if (!window.confirm(t.confirmApprovePayment || uiText('Bạn có chắc muốn duyệt yêu cầu thanh toán này?', 'Are you sure you want to approve this payment request?', 'この支払い依頼を承認してもよろしいですか？'))) return;
     try {
       setSaving(true);
       const amount = formData.amount ? parseFloat(formData.amount) : undefined;
@@ -140,7 +141,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
       alert(t.pleaseEnterRejectReason || 'Vui lòng nhập lý do từ chối');
       return;
     }
-    if (!window.confirm(t.confirmRejectPayment || 'Bạn có chắc muốn từ chối yêu cầu thanh toán này?')) return;
+    if (!window.confirm(t.confirmRejectPayment || uiText('Bạn có chắc muốn từ chối yêu cầu thanh toán này?', 'Are you sure you want to reject this payment request?', 'この支払い依頼を却下してもよろしいですか？'))) return;
     try {
       setSaving(true);
       const response = await apiService.rejectPaymentRequest(id, formData.rejectedReason.trim(), formData.note);
@@ -159,7 +160,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
   };
 
   const handleMarkAsPaid = async () => {
-    if (!window.confirm(t.confirmMarkAsPaid || 'Bạn có chắc muốn đánh dấu đã thanh toán cho yêu cầu này?')) return;
+    if (!window.confirm(t.confirmMarkAsPaid || uiText('Bạn có chắc muốn đánh dấu đã thanh toán cho yêu cầu này?', 'Are you sure you want to mark this request as paid?', 'この依頼を支払い済みにしてもよろしいですか？'))) return;
     try {
       setSaving(true);
       const amount = formData.amount ? parseFloat(formData.amount) : undefined;
@@ -213,7 +214,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
             <ArrowLeft className="w-4 h-4" style={{ color: '#4b5563' }} />
           </button>
           <div>
-            <h1 className="text-lg font-bold" style={{ color: '#111827' }}>{t.paymentRequestDetailTitle || 'Chi tiết đơn yêu cầu thanh toán'}</h1>
+            <h1 className="text-lg font-bold" style={{ color: '#111827' }}>{t.paymentRequestDetailTitle || uiText('Chi tiết đơn yêu cầu thanh toán', 'Payment request details', '支払い依頼の詳細')}</h1>
             <p className="text-xs mt-1" style={{ color: '#6b7280' }}>ID: {id}</p>
           </div>
         </div>
@@ -233,7 +234,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
                 </button>
                 <button onClick={handleSave} disabled={saving} onMouseEnter={() => !saving && setHoveredSaveButton(true)} onMouseLeave={() => setHoveredSaveButton(false)}
                   className="px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5" style={{ backgroundColor: saving ? '#9ca3af' : (hoveredSaveButton ? '#1d4ed8' : '#2563eb'), color: 'white', opacity: saving ? 0.5 : 1, cursor: saving ? 'not-allowed' : 'pointer' }}>
-                  <Save className="w-3.5 h-3.5" />{saving ? (t.saving || 'Đang lưu...') : (t.saveChanges || 'Lưu thay đổi')}
+                  <Save className="w-3.5 h-3.5" />{saving ? (t.saving || 'Đang lưu...') : (t.saveChanges || uiText('Lưu thay đổi', 'Save changes', '変更を保存'))}
                 </button>
               </>
             )}
@@ -245,7 +246,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
         <div className="space-y-3">
           <div className="rounded-lg p-4 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
-              <DollarSign className="w-4 h-4" style={{ color: '#2563eb' }} />{t.paymentRequestInfoBlock || 'Thông tin đơn yêu cầu'}
+              <DollarSign className="w-4 h-4" style={{ color: '#2563eb' }} />{t.paymentRequestInfoBlock || uiText('Thông tin đơn yêu cầu', 'Request information', '依頼情報')}
             </h2>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -325,7 +326,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
               </h2>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{t.collaboratorName || 'Tên CTV'}</label>
+                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{t.collaboratorName || uiText('Tên CTV', 'Collaborator name', '協力者名')}</label>
                   <button onClick={() => navigate(`${basePath}/collaborators/${paymentRequest.collaboratorId}`)} onMouseEnter={() => setHoveredCollaboratorLink(true)} onMouseLeave={() => setHoveredCollaboratorLink(false)}
                     className="text-xs font-semibold flex items-center gap-1" style={{ color: hoveredCollaboratorLink ? '#1e40af' : '#2563eb' }}>
                     <User className="w-3.5 h-3.5" />{paymentRequest.collaborator.name || '—'}
@@ -341,11 +342,11 @@ const PaymentRequestDetailContent = ({ variant }) => {
           {jobApp && (
             <div className="rounded-lg p-4 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
-                <Briefcase className="w-4 h-4" style={{ color: '#2563eb' }} />{t.jobApplicationInfo || 'Thông tin đơn ứng tuyển'}
+                <Briefcase className="w-4 h-4" style={{ color: '#2563eb' }} />{t.jobApplicationInfo || uiText('Thông tin đơn ứng tuyển', 'Application information', '応募情報')}
               </h2>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{t.nominationId || 'ID đơn ứng tuyển'}</label>
+                  <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{t.nominationId || uiText('ID đơn ứng tuyển', 'Application ID', '応募ID')}</label>
                   <button onClick={() => navigate(`${basePath}/nominations/${paymentRequest.jobApplicationId}`)} onMouseEnter={() => setHoveredJobApplicationLink(true)} onMouseLeave={() => setHoveredJobApplicationLink(false)}
                     className="text-xs font-semibold" style={{ color: hoveredJobApplicationLink ? '#1e40af' : '#2563eb' }}>{paymentRequest.jobApplicationId}</button>
                 </div>
@@ -369,7 +370,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
                     <label className="block text-xs font-semibold mb-1" style={{ color: '#6b7280' }}>{t.candidateInfo || 'Ứng viên'}</label>
                     <button onClick={() => navigate(`${basePath}/candidates/${jobApp.cvId || jobApp.cv?.id}`)} onMouseEnter={() => setHoveredCandidateLink(true)} onMouseLeave={() => setHoveredCandidateLink(false)}
                       className="text-xs font-semibold" style={{ color: hoveredCandidateLink ? '#2563eb' : '#111827' }}>{jobApp.cv.name || jobApp.cv.fullName || '—'}</button>
-                    {jobApp.cv.code && <p className="text-[10px] mt-1" style={{ color: '#6b7280' }}>Mã CV: {jobApp.cv.code}</p>}
+                    {jobApp.cv.code && <p className="text-[10px] mt-1" style={{ color: '#6b7280' }}>{uiText('Mã CV:', 'CV code:', 'CVコード:')} {jobApp.cv.code}</p>}
                   </div>
                 )}
               </div>
@@ -379,7 +380,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
           {isAdmin && !isEditing && (
             <div className="rounded-lg p-4 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
               <h2 className="text-sm font-bold mb-4 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>{t.actions || 'Thao tác'}</h2>
-              <p className="text-xs mb-3" style={{ color: '#6b7280' }}>{t.paymentAmountNote || 'Số tiền không được tính tự động. Vui lòng nhập số tiền cần thanh toán trước khi duyệt hoặc đánh dấu đã thanh toán.'}</p>
+              <p className="text-xs mb-3" style={{ color: '#6b7280' }}>{t.paymentAmountNote || uiText('Số tiền không được tính tự động. Vui lòng nhập số tiền cần thanh toán trước khi duyệt hoặc đánh dấu đã thanh toán.', 'The amount is not calculated automatically. Please enter the amount to be paid before approving or marking as paid.', '金額は自動計算されません。承認または支払い済みにする前に、支払う金額を入力してください。')}</p>
               {(paymentRequest.status === 0 || paymentRequest.status === 1) && (
                 <div className="mb-4">
                   <label className="block text-xs font-semibold mb-1" style={{ color: '#111827' }}>{t.amountToPayLabel || 'Số tiền cần thanh toán (VNĐ)'}</label>
@@ -403,7 +404,7 @@ const PaymentRequestDetailContent = ({ variant }) => {
                 {paymentRequest.status === 1 && (
                   <button onClick={handleMarkAsPaid} disabled={saving} onMouseEnter={() => !saving && setHoveredMarkAsPaidButton(true)} onMouseLeave={() => setHoveredMarkAsPaidButton(false)}
                     className="w-full px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-2" style={{ backgroundColor: saving ? '#9ca3af' : (hoveredMarkAsPaidButton ? '#15803d' : '#16a34a'), color: 'white', opacity: saving ? 0.5 : 1, cursor: saving ? 'not-allowed' : 'pointer' }}>
-                    <DollarSign className="w-3.5 h-3.5" />{t.markAsPaidButton || 'Đánh dấu đã thanh toán'}
+                    <DollarSign className="w-3.5 h-3.5" />{t.markAsPaidButton || uiText('Đánh dấu đã thanh toán', 'Mark as paid', '支払い済みにする')}
                   </button>
                 )}
               </div>

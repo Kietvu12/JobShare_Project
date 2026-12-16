@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Landing page builder / editor UI — VI / EN / JA */
 
 function resolveLang(language) {
@@ -750,6 +751,6 @@ const copy = {
   },
 };
 
-export function getLandingPageBuilderCopy(language = 'vi') {
+export function getLandingPageBuilderCopy(language = getCurrentUiLocale()) {
   return copy[resolveLang(language)];
 }

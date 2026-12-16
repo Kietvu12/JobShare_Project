@@ -18,6 +18,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { getJobApplicationStatus } from '../../utils/jobApplicationStatus';
+import { uiText } from '../../utils/uiText.js';
 
 const formatDate = (dateString, language = 'vi') => {
   if (!dateString) return '—';
@@ -85,6 +86,22 @@ const NominationDetailMetaPanels = ({
     referralFee: pickByLanguage('Phí giới thiệu', 'Referral fee', '紹介料'),
     salaryYear: pickByLanguage('万円/năm', '万円/year', '万円/年'),
     salaryMonth: pickByLanguage('万円/tháng', '万円/month', '万円/月'),
+    marketplacePayout: pickByLanguage('Thanh toán Sàn CTV', 'Marketplace payout', '紹介料の受取'),
+    ctvReceivable: pickByLanguage('Bạn nhận được', 'Your receivable', '最終受取額'),
+    platformFee: pickByLanguage('Phí dịch vụ WS', 'WS platform fee', 'JobShare手数料'),
+    dnFee: pickByLanguage('Phí DN trả', 'Client fee', '企業からの紹介料'),
+    dueDate: pickByLanguage('Ngày đến hạn', 'Due date', '支払予定日'),
+    payoutStatus: pickByLanguage('Trạng thái chi trả', 'Payout status', '支払ステータス'),
+    estimated: pickByLanguage('ước tính', 'estimated', '概算'),
+    joinDate: pickByLanguage('Ngày vào công ty', 'Join date', '入社日'),
+  };
+
+  const marketplacePayout = nomination.marketplacePayout || null;
+  const locale = language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN';
+  const formatMoney = (n) => {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return '—';
+    return `${v.toLocaleString(locale)}đ`;
   };
 
   const candidateName = cv.fullName || cv.name || nomination.name || '—';
@@ -164,8 +181,67 @@ const NominationDetailMetaPanels = ({
           <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colNominationDate}</label><p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}><Calendar className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{formatDate(nomination.appliedAt, language)}</p></div>
           <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colInterviewDate}</label><p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}><Calendar className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{formatDate(nomination.interviewDate, language)}</p></div>
           {nomination.referralFee && <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colReferralFee || labels.referralFee}</label><p className="flex items-center gap-0.5 text-[11px] font-semibold" style={{ color: '#111827' }}><DollarSign className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{nomination.referralFee.toLocaleString(language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN')} VNĐ</p></div>}
-          {(nomination.annualSalary || nomination.monthlySalary) && <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.salaryLabel}</label><p className="text-[11px]" style={{ color: '#111827' }}>{nomination.annualSalary ? `${nomination.annualSalary.toLocaleString(language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN')}${labels.salaryYear}` : `${nomination.monthlySalary.toLocaleString(language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN')}${labels.salaryMonth}`}</p></div>}
+          {(nomination.annualSalary || nomination.monthlySalary || nomination.yearlySalary) && <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.salaryLabel}</label><p className="text-[11px]" style={{ color: '#111827' }}>{(nomination.annualSalary || nomination.yearlySalary) ? `${Number(nomination.annualSalary || nomination.yearlySalary).toLocaleString(language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN')}${labels.salaryYear}` : `${nomination.monthlySalary.toLocaleString(language === 'en' ? 'en-US' : language === 'ja' ? 'ja-JP' : 'vi-VN')}${labels.salaryMonth}`}</p></div>}
+          {nomination.nyushaDate && <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.joinDate}</label><p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}><Calendar className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{formatDate(nomination.nyushaDate, language)}</p></div>}
           {nomination.notes && <div className="sm:col-span-2"><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.notesLabel}</label><p className="whitespace-pre-wrap break-words text-[11px]" style={{ color: '#111827' }}>{nomination.notes}</p></div>}
+        </div>
+      )}
+
+      {!isAdmin && !isApplicant && marketplacePayout && infoCard(
+        labels.marketplacePayout,
+        <DollarSign className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#6b7280' }} />,
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.ctvReceivable}</label>
+            <p className="text-[13px] font-bold" style={{ color: '#16a34a' }}>
+              {Number(marketplacePayout.ctvPayoutAmount) > 0
+                ? formatMoney(marketplacePayout.ctvPayoutAmount)
+                : (marketplacePayout.referralFeeType === 'percent' && marketplacePayout.referralFeeValue
+                  ? `${(
+                      Number(marketplacePayout.referralFeeValue)
+                      * (Number(marketplacePayout.ctvSharePercentOfFee ?? 70) / 100)
+                    ).toLocaleString(locale, { maximumFractionDigits: 2 })}% ${pickByLanguage('thu nhập năm', 'of annual', '（年収）')}`
+                  : formatMoney(0))}
+              {marketplacePayout.estimated ? (
+                <span className="ml-1 text-[10px] font-medium" style={{ color: '#ca8a04' }}>({labels.estimated})</span>
+              ) : null}
+            </p>
+            {marketplacePayout.ctvSharePercentOfFee != null && (
+              <p className="mt-0.5 text-[10px]" style={{ color: '#6b7280' }}>
+                {marketplacePayout.ctvSharePercentOfFee}% × {labels.dnFee.toLowerCase()}
+                {marketplacePayout.referralFeeType === 'percent' && marketplacePayout.referralFeeValue
+                  ? ` · DN ${marketplacePayout.referralFeeValue}%`
+                  : ''}
+                {marketplacePayout.platformFeePercent != null
+                  ? ` · WS ${marketplacePayout.platformFeePercent}%`
+                  : ''}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.dnFee}</label>
+            <p className="text-[11px] font-semibold" style={{ color: '#111827' }}>{formatMoney(marketplacePayout.totalAmountBusiness)}</p>
+          </div>
+          <div>
+            <label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.platformFee}</label>
+            <p className="text-[11px]" style={{ color: '#111827' }}>
+              {formatMoney(marketplacePayout.platformFeeAmount)}
+              {marketplacePayout.platformFeePercent != null ? ` (${marketplacePayout.platformFeePercent}%)` : ''}
+            </p>
+          </div>
+          <div>
+            <label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.dueDate}</label>
+            <p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}>
+              <Calendar className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />
+              {formatDate(marketplacePayout.dueDate || marketplacePayout.expectedPaymentDate, language)}
+            </p>
+          </div>
+          <div>
+            <label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{labels.payoutStatus}</label>
+            <p className="text-[11px] font-semibold" style={{ color: '#111827' }}>
+              {marketplacePayout.payoutStatusLabel || marketplacePayout.payoutStatus || '—'}
+            </p>
+          </div>
         </div>
       )}
 
@@ -192,7 +268,7 @@ const NominationDetailMetaPanels = ({
           </div>
           <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>Email</label><p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}><Mail className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{candidateEmail}</p></div>
           <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colPhone || 'Số điện thoại'}</label><p className="flex items-center gap-0.5 text-[11px]" style={{ color: '#111827' }}><Phone className="h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{candidatePhone}</p></div>
-          <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colAddress || 'Địa chỉ'}</label><p className="flex items-start gap-0.5 text-[11px]" style={{ color: '#111827' }}><MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{candidateAddress}</p></div>
+          <div><label className="mb-0.5 block text-[10px] font-semibold" style={{ color: '#6b7280' }}>{t.colAddress || uiText('Địa chỉ', 'Address', '住所')}</label><p className="flex items-start gap-0.5 text-[11px]" style={{ color: '#111827' }}><MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" style={{ color: '#6b7280' }} />{candidateAddress}</p></div>
         </div>
       )}
 

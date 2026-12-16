@@ -30,6 +30,7 @@ import { getRecruitmentLocationLabel } from '../../utils/recruitmentLocationLabe
 import { hasActiveAgentJobSearchCriteria, hasAdminJobsToolbarListContext } from '../../utils/agentJobSearchCriteria';
 import { JOB_HIGHLIGHT_OPTIONS } from '../../utils/jobHighlightOptions';
 import { JAPANESE_LEVEL_FILTER_OPTIONS } from '../../utils/requirementPresetOptions';
+import { uiText } from '../../utils/uiText.js';
 
 
 // Mock data for static options
@@ -192,11 +193,11 @@ export const readJobSearchSession = (useAdminAPI) => {
 };
 
 const mockEmploymentTypes = [
-  { value: '1', label: 'Nhân viên chính thức' },
-  { value: '2', label: 'Nhân viên hợp đồng' },
-  { value: '3', label: 'Bán thời gian / Thời vụ' },
-  { value: '4', label: 'Nhân viên tạm thời' },
-  { value: '5', label: 'Ủy thác công việc' },
+  { value: '1', get label() { return uiText('Nhân viên chính thức', 'Full-time employee', '正社員'); } },
+  { value: '2', get label() { return uiText('Nhân viên hợp đồng', 'Contract employee', '契約社員'); } },
+  { value: '3', get label() { return uiText('Bán thời gian / Thời vụ', 'Part-time / Seasonal', 'パート・季節雇用'); } },
+  { value: '4', get label() { return uiText('Nhân viên tạm thời', 'Temporary employee', '派遣社員'); } },
+  { value: '5', get label() { return uiText('Ủy thác công việc', 'Entrusted work', '業務委託'); } },
 ];
 
 
@@ -364,6 +365,8 @@ const AgentJobsPageSession1 = ({
   hideCtvPersonalNav = false,
   /** JobsListPage admin: reset công ty nguồn / campaign / trạng thái khi «Xóa điều kiện» */
   onClearAdminToolbar,
+  /** Số job đã biết từ Session2 (list thực tế) — đồng bộ header, tránh 0/sai lệch */
+  knownResultCount = undefined,
 }) => {
   const { language } = useLanguage();
   const t = translations[language] || translations.vi;
@@ -478,11 +481,15 @@ const AgentJobsPageSession1 = ({
   const [categoryTree, setCategoryTree] = useState([]); // Full category tree for nested display
   const [selectedFields, setSelectedFields] = useState([]); // Selected fields for dual modal
   const [resultCount, setResultCount] = useState(() => {
-    if (hideCtvPersonalNav) return 0;
+    if (hideCtvPersonalNav) return null;
     const snap = readJobSearchSession(useAdminAPI);
-    return typeof snap?.resultCount === 'number' ? snap.resultCount : 0;
+    return typeof snap?.resultCount === 'number' ? snap.resultCount : null;
   });
   const [displayCount, setDisplayCount] = useState(0);
+  const countReady = typeof resultCount === 'number' && resultCount >= 0;
+  const countLabelVi = countReady ? displayCount.toLocaleString('vi-VN') : '…';
+  const countLabelEn = countReady ? displayCount.toLocaleString() : '…';
+  const countLabelJa = countReady ? displayCount.toLocaleString('ja-JP') : '…';
   const [locations, setLocations] = useState([]); // Địa điểm làm việc
   const [loading, setLoading] = useState(false);
   
@@ -823,8 +830,7 @@ const AgentJobsPageSession1 = ({
         if (!hasMore || !cursor) break;
       }
       if (jobsAcc.length > 0) {
-        setResultCount(jobsAcc.length);
-
+        // Không ghi resultCount từ scrape locations — Session2 / knownResultCount là nguồn đúng
         const locationSet = new Set();
         jobsAcc.forEach((job) => {
           if (job.workingLocations && job.workingLocations.length > 0) {
@@ -843,13 +849,22 @@ const AgentJobsPageSession1 = ({
       }
     } catch (error) {
       console.error('Error loading locations:', error);
-      // Fallback: dùng mockLocations cho UI, giữ nguyên resultCount (0)
       setLocations(mockLocations);
     }
   };
 
+  // Đồng bộ header count từ danh sách Session2 (tránh 0 khi list đang có job)
+  useEffect(() => {
+    if (typeof knownResultCount !== 'number' || knownResultCount < 0) return;
+    setResultCount(knownResultCount);
+  }, [knownResultCount]);
+
   // Animate displayCount from 0 -> resultCount mỗi khi resultCount thay đổi
   useEffect(() => {
+    if (typeof resultCount !== 'number' || resultCount < 0) {
+      setDisplayCount(0);
+      return undefined;
+    }
     let frameId;
     const duration = 600; // ms
     const start = performance.now();
@@ -1173,7 +1188,7 @@ const AgentJobsPageSession1 = ({
 
   const handleClearAll = () => {
     setFilters(getDefaultJobSearchFilters());
-    setResultCount(0);
+    // Giữ count cũ / không ép 0 — Session2 sẽ báo lại sau khi load danh sách mặc định
     try {
       if (!hideCtvPersonalNav) {
         sessionStorage.removeItem(`${JOB_SEARCH_SESSION_KEY_PREFIX}_${useAdminAPI ? 'admin' : 'ctv'}`);
@@ -1819,10 +1834,10 @@ const AgentJobsPageSession1 = ({
               )}
               <span className="text-xs font-semibold" style={{ color: '#1f2937' }}>
                 {language === 'vi'
-                  ? `Tìm ${displayCount.toLocaleString('vi-VN')} job`
+                  ? uiText(`Tìm ${countLabelVi} job`, `Search ${countLabelVi} jobs`, `${countLabelVi}件の求人を検索`)
                   : language === 'en'
-                  ? `Search ${displayCount.toLocaleString()} jobs`
-                  : `${displayCount.toLocaleString('ja-JP')} 件検索`}
+                  ? `Search ${countLabelEn} jobs`
+                  : `${countLabelJa} 件検索`}
               </span>
             </button>
           </div>
@@ -2063,19 +2078,19 @@ const AgentJobsPageSession1 = ({
                 )}
                 <span className="text-[9px] font-semibold" style={{ color: '#1f2937' }}>
                   {language === 'vi'
-                    ? `Tìm ${displayCount.toLocaleString('vi-VN')} job`
+                    ? uiText(`Tìm ${countLabelVi} job`, `Search ${countLabelVi} jobs`, `${countLabelVi}件の求人を検索`)
                     : language === 'en'
-                    ? `Search ${displayCount.toLocaleString()} jobs`
-                    : `${displayCount.toLocaleString('ja-JP')} 件の求人を検索`}
+                    ? `Search ${countLabelEn} jobs`
+                    : `${countLabelJa} 件の求人を検索`}
                 </span>
               </button>
             </div>
             <p className="text-center text-[9px] text-gray-600">
               {language === 'vi' 
-                ? `Đang hiển thị ${displayCount.toLocaleString('vi-VN')} việc phù hợp với điều kiện lọc`
+                ? uiText(`Đang hiển thị ${countLabelVi} việc phù hợp với điều kiện lọc`, `Showing ${countLabelVi} jobs matching your filters`, `フィルター条件に合う${countLabelVi}件を表示中`)
                 : language === 'en'
-                ? `Showing ${displayCount.toLocaleString()} jobs matching your filters`
-                : `${displayCount.toLocaleString('ja-JP')} 件の条件に合う求人を表示中`}
+                ? `Showing ${countLabelEn} jobs matching your filters`
+                : `${countLabelJa} 件の条件に合う求人を表示中`}
             </p>
             <div className="flex justify-center">
               <button
@@ -2335,10 +2350,10 @@ const AgentJobsPageSession1 = ({
               </div>
               <p className="text-center text-[10px] text-gray-500">
                 {language === 'vi' 
-                  ? `${displayCount.toLocaleString('vi-VN')} việc phù hợp`
+                  ? uiText(`${countLabelVi} việc phù hợp`, `${countLabelVi} matching jobs`, `該当${countLabelVi}件`)
                   : language === 'en'
-                  ? `${displayCount.toLocaleString()} matching jobs`
-                  : `${displayCount.toLocaleString('ja-JP')} 件該当`}
+                  ? `${countLabelEn} matching jobs`
+                  : `${countLabelJa} 件該当`}
               </p>
             </div>
           </div>
@@ -2404,7 +2419,7 @@ const AgentJobsPageSession1 = ({
               <div className="flex h-11 items-center justify-between px-4 border-b border-gray-200 bg-white">
                 <h3 className="text-base font-semibold text-gray-900">
                   {language === 'vi'
-                    ? 'Chọn địa điểm làm việc'
+                    ? uiText('Chọn địa điểm làm việc', 'Select work location', '勤務地を選択')
                     : language === 'en'
                     ? 'Select work location'
                     : '勤務地を選択'}
@@ -2414,7 +2429,7 @@ const AgentJobsPageSession1 = ({
                 {selectedCountries.length === 0 ? (
                   <div className="text-center py-8 text-gray-500 text-sm">
                     {language === 'vi'
-                      ? 'Vui lòng chọn quốc gia trước'
+                      ? uiText('Vui lòng chọn quốc gia trước', 'Please select a country first', '先に国を選択してください')
                       : language === 'en'
                       ? 'Please select a country first'
                       : 'まず国を選択してください'}
@@ -2428,7 +2443,7 @@ const AgentJobsPageSession1 = ({
                         </h4>
                         <p className="text-[11px] text-gray-500 mb-2">
                           {language === 'vi'
-                            ? 'Chọn một hoặc nhiều tỉnh/thành'
+                            ? uiText('Chọn một hoặc nhiều tỉnh/thành', 'Select one or more prefectures/provinces', '都道府県を1つ以上選択')
                             : language === 'en'
                             ? 'Select one or more provinces/cities'
                             : '都道府県・都市を選択'}
@@ -2491,7 +2506,7 @@ const AgentJobsPageSession1 = ({
                         </h4>
                         <p className="text-[11px] text-gray-500 mb-2">
                           {language === 'vi'
-                            ? 'Chọn vùng → tỉnh/thành → phường/quận (có thể chọn nhiều)'
+                            ? uiText('Chọn vùng → tỉnh/thành → phường/quận (có thể chọn nhiều)', 'Select region → prefecture/province → city/ward (multiple allowed)', '地域 → 都道府県 → 市区町村を選択（複数可）')
                             : language === 'en'
                             ? 'Region → prefecture → city/ward (multi-select)'
                             : '地域 → 都道府県 → 市区町村'}
@@ -2554,7 +2569,7 @@ const AgentJobsPageSession1 = ({
                               {getJapanPrefectureCodesForPanel().length === 0 && (
                                 <div className="text-xs text-gray-400 p-2">
                                   {language === 'vi'
-                                    ? 'Chọn vùng trước'
+                                    ? uiText('Chọn vùng trước', 'Select a region first', '先に地域を選択してください')
                                     : language === 'en'
                                     ? 'Select a region'
                                     : '地域を選んでください'}
@@ -2652,7 +2667,7 @@ const AgentJobsPageSession1 = ({
                                   return (
                                     <div className="text-xs text-gray-400 p-2">
                                       {language === 'vi'
-                                        ? 'Không có dữ liệu'
+                                        ? uiText('Không có dữ liệu', 'No data', 'データがありません')
                                         : language === 'en'
                                         ? 'No data'
                                         : 'データがありません'}
@@ -2754,7 +2769,7 @@ const AgentJobsPageSession1 = ({
                                 getJapanTargetPrefectureCodesForWardPanel().length === 0 && (
                                 <div className="text-xs text-gray-400 p-2">
                                   {language === 'vi'
-                                    ? 'Chọn tỉnh/thành'
+                                    ? uiText('Chọn tỉnh/thành', 'Select prefecture/province', '都道府県を選択')
                                     : language === 'en'
                                     ? 'Select prefecture'
                                     : '都道府県を選んでください'}
@@ -2763,7 +2778,7 @@ const AgentJobsPageSession1 = ({
                               {!japanFilterLoading && getJapanPrefectureCodesForPanel().length === 0 && (
                                 <div className="text-xs text-gray-400 p-2">
                                   {language === 'vi'
-                                    ? 'Chọn vùng và tỉnh'
+                                    ? uiText('Chọn vùng và tỉnh', 'Select region and prefecture', '地域と都道府県を選択')
                                     : language === 'en'
                                     ? 'Select region & prefecture'
                                     : '地域と都道府県を選んでください'}
@@ -3673,8 +3688,8 @@ const SavedListContent = ({ isOpen, language, onTotalJobsChange }) => {
                           <div className="flex-1 space-y-2 min-w-0">
                             <h3 className="font-medium text-gray-900 truncate">{job.title || '—'}</h3>
                             <div className="text-xs text-gray-600">
-                              {job.jobCode && <span>Mã: {job.jobCode}</span>}
-                              {job.deadline && <span className="ml-2">Hạn: {job.deadline}</span>}
+                              {job.jobCode && <span>{uiText('Mã:', 'Code:', 'コード:')} {job.jobCode}</span>}
+                              {job.deadline && <span className="ml-2">{uiText('Hạn:', 'Deadline:', '期限:')} {job.deadline}</span>}
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">

@@ -185,6 +185,16 @@ export async function createBusinessReferralInvoice({ jobApplicationId, amount, 
     console.error('[adminBusinessReferralInvoice] notify business:', notifyErr?.message || notifyErr);
   }
 
+  try {
+    const { syncMarketplacePayoutFromBusinessAmount } = await import('./marketplaceCtvPayoutService.js');
+    await syncMarketplacePayoutFromBusinessAmount({
+      jobApplicationId,
+      businessAmount: parsedAmount,
+    });
+  } catch (mktErr) {
+    console.error('[adminBusinessReferralInvoice] marketplace CTV payout sync:', mktErr?.message || mktErr);
+  }
+
   return {
     invoice: formatInvoiceRow(invoice),
     adminId,
@@ -332,6 +342,16 @@ export async function confirmAdminReferralInvoicePaid({ invoiceId, adminId = nul
       }
     } catch (appErr) {
       console.error('[adminBusinessReferralInvoice] update job application paid:', appErr?.message || appErr);
+    }
+
+    try {
+      const { approveMarketplaceCtvPayoutAfterBusinessPaid } = await import('./marketplaceCtvPayoutService.js');
+      await approveMarketplaceCtvPayoutAfterBusinessPaid({
+        jobApplicationId,
+        businessAmount: formatted.amount,
+      });
+    } catch (mktErr) {
+      console.error('[adminBusinessReferralInvoice] marketplace CTV payout approve:', mktErr?.message || mktErr);
     }
   }
 

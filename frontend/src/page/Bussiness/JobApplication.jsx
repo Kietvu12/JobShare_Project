@@ -46,6 +46,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 const BRAND = '#0077B6'
 const BRAND_LIGHT = '#e8f4fa'
@@ -544,7 +545,7 @@ const JobApplication = () => {
       )
       if (result.skipped) return
       if (!result.success) {
-        window.alert(result.message || 'Không thể cập nhật trạng thái')
+        window.alert(result.message || uiText('Không thể cập nhật trạng thái', 'Could not update the status', 'ステータスを更新できません'))
         return
       }
       const patch = result.patch || buildApplicationStatusPatch(
@@ -555,7 +556,7 @@ const JobApplication = () => {
       setSelectedApp((prev) => (prev?.id === app.id ? { ...prev, ...patch } : prev))
       loadStats()
     } catch (e) {
-      window.alert(e?.message || 'Không thể cập nhật trạng thái')
+      window.alert(e?.message || uiText('Không thể cập nhật trạng thái', 'Could not update the status', 'ステータスを更新できません'))
     } finally {
       setStatusUpdatingId(null)
     }

@@ -9,6 +9,7 @@ import {
   formatAdminUnreadPopupTitle,
   isSupportChatToastDismissed,
 } from '../../utils/publicCtvChatUnread';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Toast trượt vào khi admin/CTV vào hệ thống và có tin hỗ trợ chưa đọc.
@@ -112,7 +113,7 @@ export default function PublicSupportChatUnreadNotice({ role }) {
   const title =
     role === 'admin'
       ? formatAdminUnreadPopupTitle(payload?.senderLabels, payload?.totalSenders)
-      : `Admin đã gửi ${payload?.count || 0} tin nhắn mới`;
+      : uiText(`Admin đã gửi ${payload?.count || 0} tin nhắn mới`, `Admin sent ${payload?.count || 0} new message(s)`, `管理者から新着メッセージが${payload?.count || 0}件届いています`);
 
   const messageParts = [];
   if (role === 'admin' && payload?.senders?.length) {
@@ -122,17 +123,17 @@ export default function PublicSupportChatUnreadNotice({ role }) {
       .map((s) => `${s.label} (${s.unreadCount})`)
       .join(', ');
     if (summary) {
-      messageParts.push(`Chưa đọc: ${summary}`);
+      messageParts.push(uiText(`Chưa đọc: ${summary}`, `Unread: ${summary}`, `未読: ${summary}`));
     }
   }
   if (role === 'admin' && payload?.preview) {
     messageParts.push(payload.preview);
   } else if (role === 'admin' && payload?.count) {
-    messageParts.push(`${payload.count} tin nhắn đang chờ phản hồi.`);
+    messageParts.push(uiText(`${payload.count} tin nhắn đang chờ phản hồi.`, `${payload.count} message(s) awaiting reply.`, `返信待ちのメッセージが${payload.count}件あります。`));
   } else if (role === 'ctv' && payload?.preview) {
     messageParts.push(payload.preview);
   } else {
-    messageParts.push('Nhấn để mở hộp tin và trả lời.');
+    messageParts.push(uiText('Nhấn để mở hộp tin và trả lời.', 'Click to open the inbox and reply.', 'クリックして受信箱を開き、返信してください。'));
   }
 
   return (
@@ -141,7 +142,7 @@ export default function PublicSupportChatUnreadNotice({ role }) {
       onClose={close}
       title={title}
       message={messageParts.join(' — ')}
-      actionLabel={role === 'admin' ? 'Xem tin nhắn' : 'Mở chat hỗ trợ'}
+      actionLabel={role === 'admin' ? uiText('Xem tin nhắn', 'View messages', 'メッセージを見る') : uiText('Mở chat hỗ trợ', 'Open support chat', 'サポートチャットを開く')}
       onAction={handleAction}
     />
   );

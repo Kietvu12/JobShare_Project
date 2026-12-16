@@ -1,6 +1,7 @@
 import { normalizePostImageUrl } from '../services/api';
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
-export function formatKnowledgePostDate(iso, lang = 'vi') {
+export function formatKnowledgePostDate(iso, lang = getCurrentUiLocale()) {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';

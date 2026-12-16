@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Calendar as CalendarIcon, MapPin, CheckCircle2 } from 'lucide-react';
 import apiService, { normalizePostImageUrl } from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const formatDateTime = (dateStr, locale = 'vi-VN') => {
   if (!dateStr) return '-';
@@ -79,7 +80,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
           setEvent(evtRes.data?.event || null);
         } else {
           setEvent(null);
-          setError(evtRes.message || 'Không tải được sự kiện');
+          setError(evtRes.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
         }
         if (meRes.success) {
           const ctv = meRes.data?.collaborator || meRes.data?.user || meRes.data?.ctv || meRes.data || null;
@@ -93,7 +94,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
       } catch (e) {
         if (!cancelled) {
           setEvent(null);
-          setError(e.message || 'Không tải được sự kiện');
+          setError(e.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -126,15 +127,15 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
       setToast('');
       const res = await apiService.registerCTVEvent(eventId, form);
       if (res.success) {
-        setToast(res.message || 'Đăng ký thành công');
+        setToast(res.message || uiText('Đăng ký thành công', 'Registration successful', '登録しました'));
         const evtRes = await apiService.getCTVEventById(eventId);
         if (evtRes.success) setEvent(evtRes.data?.event || null);
         onRegistered?.();
       } else {
-        setToast(res.message || 'Đăng ký thất bại');
+        setToast(res.message || uiText('Đăng ký thất bại', 'Registration failed', '登録に失敗しました'));
       }
     } catch (err) {
-      setToast(err.message || 'Đăng ký thất bại');
+      setToast(err.message || uiText('Đăng ký thất bại', 'Registration failed', '登録に失敗しました'));
     } finally {
       setSubmitting(false);
       setTimeout(() => setToast(''), 2500);
@@ -153,7 +154,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
         }`}
         style={{ transitionDuration: `${SLIDE_MS}ms` }}
         onClick={onClose}
-        aria-label="Đóng"
+        aria-label={uiText('Đóng', 'Close', '閉じる')}
       />
       <aside
         className={`relative h-full w-full max-w-lg sm:max-w-xl bg-white shadow-[0_0_40px_rgba(0,0,0,0.12)] flex flex-col border-l rounded-l-2xl sm:rounded-l-3xl pointer-events-auto will-change-transform ease-out ${
@@ -169,13 +170,13 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
       >
         <div className="flex-shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#e5e7eb' }}>
           <span className="text-xs font-semibold text-gray-800 truncate pr-2">
-            {event?.title || 'Sự kiện'}
+            {event?.title || uiText('Sự kiện', 'Event', 'イベント')}
           </span>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 flex-shrink-0"
-            aria-label="Đóng"
+            aria-label={uiText('Đóng', 'Close', '閉じる')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -183,10 +184,10 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
 
         <div className="flex-1 overflow-y-auto min-h-0 p-3 sm:p-4 space-y-3">
           {loading && (
-            <div className="text-xs text-gray-500 py-6 text-center">Đang tải...</div>
+            <div className="text-xs text-gray-500 py-6 text-center">{uiText('Đang tải...', 'Loading...', '読み込み中...')}</div>
           )}
           {!loading && !event && (
-            <div className="text-sm text-gray-600 text-center py-6">{error || 'Không tìm thấy sự kiện'}</div>
+            <div className="text-sm text-gray-600 text-center py-6">{error || uiText('Không tìm thấy sự kiện', 'Event not found', 'イベントが見つかりません')}</div>
           )}
           {!loading && event && (
             <>
@@ -211,22 +212,22 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
               <div className="bg-white rounded-xl border p-3" style={{ borderColor: '#e5e7eb' }}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-gray-900">Đăng ký tham gia</h2>
+                    <h2 className="text-sm font-semibold text-gray-900">{uiText('Đăng ký tham gia', 'Register to attend', '参加登録')}</h2>
                     <p className="mt-1 text-[11px] text-gray-500">
-                      Thông tin sẽ được tự động điền từ tài khoản CTV đang đăng nhập.
+                      {uiText('Thông tin sẽ được tự động điền từ tài khoản CTV đang đăng nhập.', 'Information will be filled in automatically from the logged-in collaborator account.', 'ログイン中の協力者アカウントから情報が自動入力されます。')}
                     </p>
                   </div>
                   {isRegistered && (
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                       <CheckCircle2 className="w-4 h-4" />
-                      Đã đăng ký
+                      {uiText('Đã đăng ký', 'Registered', '登録済み')}
                     </div>
                   )}
                 </div>
 
                 <form onSubmit={submit} className="mt-3 grid grid-cols-1 gap-2.5">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[11px] font-semibold text-gray-700">Họ tên</span>
+                    <span className="text-[11px] font-semibold text-gray-700">{uiText('Họ tên', 'Full name', '氏名')}</span>
                     <input
                       value={form.name}
                       onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -246,7 +247,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[11px] font-semibold text-gray-700">Số điện thoại</span>
+                    <span className="text-[11px] font-semibold text-gray-700">{uiText('Số điện thoại', 'Phone number', '電話番号')}</span>
                     <input
                       value={form.phone}
                       onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -256,7 +257,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
                     />
                   </label>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <div className="text-[11px] text-gray-500">{profile?.code ? `Mã CTV: ${profile.code}` : ''}</div>
+                    <div className="text-[11px] text-gray-500">{profile?.code ? uiText(`Mã CTV: ${profile.code}`, `CTV code: ${profile.code}`, `CTVコード: ${profile.code}`) : ''}</div>
                     <button
                       type="submit"
                       disabled={submitting || isRegistered}
@@ -266,7 +267,7 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
                         cursor: submitting || isRegistered ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {isRegistered ? 'Đã đăng ký' : submitting ? 'Đang gửi...' : 'Đăng ký'}
+                      {isRegistered ? uiText('Đã đăng ký', 'Registered', '登録済み') : submitting ? uiText('Đang gửi...', 'Sending...', '送信中...') : uiText('Đăng ký', 'Register', '登録')}
                     </button>
                   </div>
                 </form>
@@ -279,11 +280,11 @@ const AgentEventSlideOver = ({ open, eventId, onClose, onRegistered }) => {
 
               <div className="bg-white rounded-xl border p-3" style={{ borderColor: '#e5e7eb' }}>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-gray-900">Bài viết liên quan</h2>
-                  <span className="text-[11px] text-gray-500">{posts.length} bài</span>
+                  <h2 className="text-sm font-semibold text-gray-900">{uiText('Bài viết liên quan', 'Related posts', '関連記事')}</h2>
+                  <span className="text-[11px] text-gray-500">{posts.length} {uiText('bài', 'posts', '件')}</span>
                 </div>
                 {posts.length === 0 ? (
-                  <div className="mt-3 text-xs text-gray-500">Chưa có bài viết gắn với sự kiện này.</div>
+                  <div className="mt-3 text-xs text-gray-500">{uiText('Chưa có bài viết gắn với sự kiện này.', 'No posts linked to this event yet.', 'このイベントに関連する記事はまだありません。')}</div>
                 ) : (
                   <div className="mt-3 grid grid-cols-1 gap-2.5">
                     {posts.map((p) => {

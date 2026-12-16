@@ -75,9 +75,16 @@ const Header = () => {
     if (!isCTV) return;
 
     fetchUnreadNotificationCount();
-    const interval = setInterval(fetchUnreadNotificationCount, 60000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      fetchUnreadNotificationCount();
+    }, 60000);
     const onFocus = () => fetchUnreadNotificationCount();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchUnreadNotificationCount();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
 
     const onExternalUpdate = () => fetchUnreadNotificationCount();
     window.addEventListener('notifications:updated', onExternalUpdate);
@@ -85,6 +92,7 @@ const Header = () => {
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('notifications:updated', onExternalUpdate);
     };
   }, [isCTV]);
@@ -93,7 +101,7 @@ const Header = () => {
     if (!isCTV) return;
 
     let mounted = true;
-    const controller = new AbortController();
+    let controller = new AbortController();
     notificationStreamAbortRef.current = controller;
 
     const patchLocalOnIncoming = (payload) => {
@@ -110,52 +118,91 @@ const Header = () => {
       window.dispatchEvent(new Event('notifications:updated'));
     };
 
-    const start = async () => {
-      let response = null;
-      try {
-        response = await apiService.streamCTVNotifications();
-      } catch {
+    const waitIfHidden = () => new Promise((resolve) => {
+      if (document.visibilityState !== 'hidden') {
+        resolve();
         return;
       }
-      if (!mounted || !response || !response.ok || !response.body) return;
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      const processEventBlock = (block) => {
-        const lines = block.split('\n').map((l) => l.trimEnd());
-        let eventName = null;
-        let dataStr = null;
-        for (const line of lines) {
-          if (line.startsWith('event:')) eventName = line.slice('event:'.length).trim();
-          if (line.startsWith('data:')) dataStr = line.slice('data:'.length).trim();
-        }
-        if (eventName === 'notification' && dataStr) {
-          try {
-            const payload = JSON.parse(dataStr);
-            patchLocalOnIncoming(payload);
-          } catch {
-            // ignore malformed payload
-          }
+      const onVis = () => {
+        if (document.visibilityState === 'visible') {
+          document.removeEventListener('visibilitychange', onVis);
+          resolve();
         }
       };
+      document.addEventListener('visibilitychange', onVis);
+    });
 
-      try {
-        while (mounted) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const parts = buffer.split('\n\n');
-          buffer = parts.pop() || '';
-          for (const part of parts) {
-            const trimmed = part.trim();
-            if (!trimmed) continue;
-            processEventBlock(trimmed);
+    const start = async () => {
+      while (mounted) {
+        await waitIfHidden();
+        if (!mounted) return;
+        controller = new AbortController();
+        notificationStreamAbortRef.current = controller;
+        let response = null;
+        try {
+          response = await apiService.streamCTVNotifications({ signal: controller.signal });
+        } catch {
+          if (!mounted) return;
+          if (document.visibilityState === 'hidden') {
+            await waitIfHidden();
+            continue;
           }
+          await new Promise((r) => setTimeout(r, 5000));
+          continue;
         }
-      } catch {
-        // stream closed
+        if (!mounted || !response || !response.ok || !response.body) {
+          await new Promise((r) => setTimeout(r, 5000));
+          continue;
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        const processEventBlock = (block) => {
+          const lines = block.split('\n').map((l) => l.trimEnd());
+          let eventName = null;
+          let dataStr = null;
+          for (const line of lines) {
+            if (line.startsWith('event:')) eventName = line.slice('event:'.length).trim();
+            if (line.startsWith('data:')) dataStr = line.slice('data:'.length).trim();
+          }
+          if (eventName === 'notification' && dataStr) {
+            try {
+              const payload = JSON.parse(dataStr);
+              patchLocalOnIncoming(payload);
+            } catch {
+              // ignore malformed payload
+            }
+          }
+        };
+
+        try {
+          while (mounted) {
+            if (document.visibilityState === 'hidden') {
+              controller.abort();
+              break;
+            }
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split('\n\n');
+            buffer = parts.pop() || '';
+            for (const part of parts) {
+              const trimmed = part.trim();
+              if (!trimmed) continue;
+              processEventBlock(trimmed);
+            }
+          }
+        } catch {
+          // stream closed / aborted
+        }
+        if (!mounted) return;
+        if (document.visibilityState === 'hidden') {
+          await waitIfHidden();
+        } else {
+          await new Promise((r) => setTimeout(r, 1500));
+        }
       }
     };
 

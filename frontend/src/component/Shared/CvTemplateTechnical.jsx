@@ -29,6 +29,7 @@ import {
   TECH_TOOLS_GRID_ROW_COUNT,
 } from '../../constants/technicalToolsGrid.js';
 import { CV_TPL_BODY_STYLE, CV_TPL_FONT_TITLE, CV_TPL_TABLE_STYLE } from '../../utils/cvTemplateTypography.js';
+import { uiText } from '../../utils/uiText.js';
 
 const RESIDENCE_STATUS_LABELS = {
   '3': '留学',
@@ -315,12 +316,12 @@ const CvTemplateTechnical = ({
   const normalizePart = (value, maxLen) => String(value || '').replace(/\D/g, '').slice(0, maxLen);
   const validateParts = (y, mo, d) => {
     if (!y && !mo && !d) return { ok: true, normalized: '', message: '' };
-    if (y.length !== 4 || mo.length === 0 || d.length === 0) return { ok: false, message: 'Vui lòng nhập đủ năm, tháng, ngày.' };
+    if (y.length !== 4 || mo.length === 0 || d.length === 0) return { ok: false, message: uiText('Vui lòng nhập đủ năm, tháng, ngày.', 'Please enter the full year, month and day.', '年・月・日をすべて入力してください。') };
     const yy = parseInt(y, 10), mm = parseInt(mo, 10), dd = parseInt(d, 10);
-    if (Number.isNaN(yy) || Number.isNaN(mm) || Number.isNaN(dd) || mm < 1 || mm > 12 || dd < 1 || dd > 31) return { ok: false, message: 'Ngày tháng không hợp lệ.' };
+    if (Number.isNaN(yy) || Number.isNaN(mm) || Number.isNaN(dd) || mm < 1 || mm > 12 || dd < 1 || dd > 31) return { ok: false, message: uiText('Ngày tháng không hợp lệ.', 'Invalid date.', '日付が正しくありません。') };
     const normalized = `${String(yy).padStart(4, '0')}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
     const chk = new Date(`${normalized}T00:00:00`);
-    if (Number.isNaN(chk.getTime()) || chk.getFullYear() !== yy || chk.getMonth() + 1 !== mm || chk.getDate() !== dd) return { ok: false, message: 'Ngày tháng không hợp lệ.' };
+    if (Number.isNaN(chk.getTime()) || chk.getFullYear() !== yy || chk.getMonth() + 1 !== mm || chk.getDate() !== dd) return { ok: false, message: uiText('Ngày tháng không hợp lệ.', 'Invalid date.', '日付が正しくありません。') };
     return { ok: true, normalized, message: '' };
   };
   const clearDateError = (field) => setDateFieldErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
@@ -650,7 +651,7 @@ const CvTemplateTechnical = ({
                     <tr key={`gakureki-${i}`} onMouseEnter={() => setHoveredEducationIndex(i)} onMouseLeave={() => setHoveredEducationIndex(null)}>
                       <td className="border p-1.5 bg-white relative min-w-0 max-w-0" style={eduWrapTdStyle}>
                         {hoveredEducationIndex === i ? (
-                          <button type="button" onMouseDown={(e) => { e.preventDefault(); setFormData((prev) => ({ ...prev, educations: (prev.educations || []).filter((_, idx) => idx !== i) })); }} className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50" title="Xóa 学歴" aria-label="Xóa 学歴"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button type="button" onMouseDown={(e) => { e.preventDefault(); setFormData((prev) => ({ ...prev, educations: (prev.educations || []).filter((_, idx) => idx !== i) })); }} className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50" title={uiText('Xóa 学歴', 'Delete education (学歴)', '学歴を削除')} aria-label={uiText('Xóa 学歴', 'Delete education (学歴)', '学歴を削除')}><Trash2 className="w-3.5 h-3.5" /></button>
                         ) : null}
                         <span {...cvEditableArray('educations', i, 'school_name', eduTextCellClass, eduTextCellStyle)} />
                       </td>
@@ -1005,8 +1006,8 @@ const CvTemplateTechnical = ({
                                 onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); removeCustomToolExtraRow(extraIndex); }}
                                 className="shrink-0 rounded-full bg-white p-0.5 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50"
                                 style={{ zIndex: 40 }}
-                                title="Xóa hàng"
-                                aria-label="Xóa hàng"
+                                title={uiText('Xóa hàng', 'Delete row', '行を削除')}
+                                aria-label={uiText('Xóa hàng', 'Delete row', '行を削除')}
                               >
                                 <Trash2 className="w-3 h-3" />
                               </button>
@@ -1488,7 +1489,7 @@ const CvTemplateTechnical = ({
                               <td className="py-2 px-1.5 text-center align-middle relative" style={headerGrayStyle}>
                                 <SupplementTplText fieldKey={`tpl-tech-shokumu-block-label-${i}`} text={`【職歴${i + 1}】`} supplementMarking={supplementMarking} linkedFieldKeys={[`workExperiences-${i}-period`]} className="select-text inline text-xs" />
                                 {showDelete ? (
-                                  <button type="button" onMouseDown={(e) => { e.preventDefault(); deleteWorkRow(i); }} className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50" title="Xóa 職務経歴" aria-label="Xóa 職務経歴">
+                                  <button type="button" onMouseDown={(e) => { e.preventDefault(); deleteWorkRow(i); }} className="absolute -right-2 -top-2 z-10 rounded-full bg-white p-1 text-rose-500 shadow border border-rose-200 hover:text-rose-700 hover:bg-rose-50" title={uiText('Xóa 職務経歴', 'Delete work history (職務経歴)', '職務経歴を削除')} aria-label={uiText('Xóa 職務経歴', 'Delete work history (職務経歴)', '職務経歴を削除')}>
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 ) : null}

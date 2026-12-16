@@ -3,6 +3,7 @@
 import { getLocalizedJobTitle } from './jdBuilder.js';
 import { getDateLocale } from './jobs.js';
 import { getScoutSkillTags } from '../../utils/scoutCandidateDisplay.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 export const scoutWorkspaceI18n = {
   vi: {
@@ -85,15 +86,15 @@ export const scoutWorkspaceI18n = {
         pricingPackages: {
           basic: {
             description: 'Dành cho doanh nghiệp mới làm quen Scout Trực Tiếp',
-            features: ['1.000 credit', 'Tương đương ~10 lần mở hồ sơ', 'Credit không hết hạn'],
+            features: ['1.000 credit', 'Tương đương ~200 lần mở hồ sơ', 'Credit không hết hạn'],
           },
           standard: {
             description: 'Phù hợp doanh nghiệp tuyển dụng thường xuyên',
-            features: ['3.000 credit', 'Tương đương ~30 lần mở hồ sơ', 'Tiết kiệm 10% so với nạp lẻ'],
+            features: ['3.000 credit', 'Tương đương ~600 lần mở hồ sơ', 'Tiết kiệm 10% so với nạp lẻ'],
           },
           premium: {
             description: 'Gói tiết kiệm nhất cho nhu cầu volume lớn',
-            features: ['5.000 credit', 'Tương đương ~50 lần mở hồ sơ', 'Tiết kiệm 15% so với nạp lẻ'],
+            features: ['5.000 credit', 'Tương đương ~1.000 lần mở hồ sơ', 'Tiết kiệm 15% so với nạp lẻ'],
           },
         },
       },
@@ -262,7 +263,7 @@ export const scoutWorkspaceI18n = {
         nominationCreated: (title) => `Đã tạo đơn tiến cử cho hồ sơ này vào JD "${title}".`,
         nominationExists: (title) => `Ứng viên đã có đơn tiến cử cho JD "${title}".`,
         requestCode: 'Mã yêu cầu',
-        trackApplications: 'Theo dõi tại Quản lý tiến cử',
+        trackApplications: 'Theo dõi tại Quản lý ứng viên',
         openWsChat: 'Mở chat WS',
       },
       attachJob: {
@@ -330,7 +331,7 @@ export const scoutWorkspaceI18n = {
         createNomination: 'Tạo đơn tiến cử cho hồ sơ này',
         downloadCv: 'Tải CV gốc',
         downloading: 'Đang tải...',
-        viewApplications: 'Xem Quản lý tiến cử',
+        viewApplications: 'Xem Quản lý ứng viên',
       },
       unlockedPerformance: {
         title: 'Scout Ủy Thác — đang theo dõi tiến độ',
@@ -452,15 +453,15 @@ export const scoutWorkspaceI18n = {
         pricingPackages: {
           basic: {
             description: 'For companies new to Direct Scout',
-            features: ['1,000 credits', '~10 profile unlocks', 'Credits never expire'],
+            features: ['1,000 credits', '~200 profile unlocks', 'Credits never expire'],
           },
           standard: {
             description: 'Best for teams hiring on a regular basis',
-            features: ['3,000 credits', '~30 profile unlocks', 'Save 10% vs. pay-as-you-go'],
+            features: ['3,000 credits', '~600 profile unlocks', 'Save 10% vs. pay-as-you-go'],
           },
           premium: {
             description: 'Best value for high-volume hiring',
-            features: ['5,000 credits', '~50 profile unlocks', 'Save 15% vs. pay-as-you-go'],
+            features: ['5,000 credits', '~1,000 profile unlocks', 'Save 15% vs. pay-as-you-go'],
           },
         },
       },
@@ -819,15 +820,15 @@ export const scoutWorkspaceI18n = {
         pricingPackages: {
           basic: {
             description: 'ダイレクトスカウトを初めて使う企業向け',
-            features: ['1,000クレジット', '約10回のプロフィール開示', 'クレジットに有効期限なし'],
+            features: ['1,000クレジット', '約200回のプロフィール開示', 'クレジットに有効期限なし'],
           },
           standard: {
             description: '継続的に採用する企業に最適',
-            features: ['3,000クレジット', '約30回のプロフィール開示', '都度チャージより10%お得'],
+            features: ['3,000クレジット', '約600回のプロフィール開示', '都度チャージより10%お得'],
           },
           premium: {
             description: '大量採用向けの最もお得なプラン',
-            features: ['5,000クレジット', '約50回のプロフィール開示', '都度チャージより15%お得'],
+            features: ['5,000クレジット', '約1,000回のプロフィール開示', '都度チャージより15%お得'],
           },
         },
       },
@@ -996,7 +997,7 @@ export const scoutWorkspaceI18n = {
         nominationCreated: (title) => `このプロフィールのJD「${title}」への推薦を作成しました。`,
         nominationExists: (title) => `この候補者はJD「${title}」に既に推薦があります。`,
         requestCode: '依頼コード',
-        trackApplications: '推薦管理で追跡',
+        trackApplications: '選考管理で追跡',
         openWsChat: 'WSチャットを開く',
       },
       attachJob: {
@@ -1127,21 +1128,21 @@ function deepMerge(base, override) {
   return out;
 }
 
-export function getScoutWorkspaceCopy(language = 'vi') {
+export function getScoutWorkspaceCopy(language = getCurrentUiLocale()) {
   const lang = resolveLang(language);
   if (lang === 'vi') return scoutWorkspaceI18n.vi;
   return deepMerge(scoutWorkspaceI18n.vi, scoutWorkspaceI18n[lang]);
 }
 
-export function getScoutCompareTableRows(language = 'vi') {
+export function getScoutCompareTableRows(language = getCurrentUiLocale()) {
   return getScoutWorkspaceCopy(language).compareTable.rows;
 }
 
-export function getScoutPerformanceFeeTiers(language = 'vi') {
+export function getScoutPerformanceFeeTiers(language = getCurrentUiLocale()) {
   return getScoutWorkspaceCopy(language).feeTiers;
 }
 
-export function getPerformanceRequestContextLabel(candidate, language = 'vi') {
+export function getPerformanceRequestContextLabel(candidate, language = getCurrentUiLocale()) {
   const ctx = getScoutWorkspaceCopy(language).performanceContext;
   const position = candidate?.desiredPosition || candidate?.jobCategory?.name;
   const skills = getScoutSkillTags(candidate).slice(0, 3).join(', ');
@@ -1151,12 +1152,12 @@ export function getPerformanceRequestContextLabel(candidate, language = 'vi') {
   return ctx.fallback;
 }
 
-export function getScoutJobOptionLabel(job, language = 'vi') {
+export function getScoutJobOptionLabel(job, language = getCurrentUiLocale()) {
   if (!job) return '';
   const base = getLocalizedJobTitle(job, language) || `JD #${job.id}`;
   return job.jobCode ? `${job.jobCode} · ${base}` : base;
 }
 
-export function formatScoutLocaleNumber(n, language = 'vi') {
+export function formatScoutLocaleNumber(n, language = getCurrentUiLocale()) {
   return Number(n || 0).toLocaleString(getDateLocale(language));
 }

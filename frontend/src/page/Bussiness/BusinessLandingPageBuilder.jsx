@@ -323,15 +323,25 @@ function BusinessLandingPageBuilderPage() {
   const registryPage = htmlMode && activePage?.templatePageId
     ? getTemplatePage(templateKey, activePage.templatePageId)
     : null;
-  const displaySections = htmlMode && activePage
-    ? mergePageSections(activePage, templateKey)
-    : (activePage?.sections || []);
-  const visibleSections = htmlMode
-    ? displaySections.filter((s) => s.visible !== false && !s.decorative)
-    : displaySections;
-  const hiddenSections = htmlMode
-    ? displaySections.filter((s) => s.visible === false)
-    : [];
+  // Memo để tránh tạo mảng mới mỗi render (setPublishing/saving) → iframe reinject treo tab
+  const displaySections = useMemo(
+    () => (htmlMode && activePage
+      ? mergePageSections(activePage, templateKey)
+      : (activePage?.sections || [])),
+    [htmlMode, activePage, templateKey],
+  );
+  const visibleSections = useMemo(
+    () => (htmlMode
+      ? displaySections.filter((s) => s.visible !== false && !s.decorative)
+      : displaySections),
+    [htmlMode, displaySections],
+  );
+  const hiddenSections = useMemo(
+    () => (htmlMode
+      ? displaySections.filter((s) => s.visible === false)
+      : []),
+    [htmlMode, displaySections],
+  );
   const isHeaderSelected = selectedSectionId === '__header__';
   const selectedSection = isHeaderSelected
     ? null

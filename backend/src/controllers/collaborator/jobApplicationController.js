@@ -6,7 +6,8 @@ import {
   JobRecruitingCompany,
   CVStorage,
   Message,
-  Collaborator
+  Collaborator,
+  Business,
 } from '../../models/index.js';
 import { Op, QueryTypes } from 'sequelize';
 import {
@@ -18,6 +19,8 @@ import {
 } from '../../constants/jobApplicationStatus.js';
 import { canCVBeNominated } from '../../constants/cvStatus.js';
 import { formatJobApplicationSummary } from '../../utils/jobApplicationPresentation.js';
+import { isJobListedOnCtvMarketplace } from '../../utils/ctvMarketplaceVisibility.js';
+import { getSourceAwareStatusLabel } from '../../utils/businessApplicationStatusLabel.js';
 import { collaboratorNotificationService } from '../../services/collaboratorNotificationService.js';
 import { nominationEmailService } from '../../services/nominationEmailService.js';
 import { createNominationIntroMessages } from '../../services/nominationIntroMessageService.js';
@@ -34,6 +37,26 @@ const mapOrderField = (fieldName) => {
   };
   return fieldMap[fieldName] || fieldName;
 };
+
+/**
+ * Gắn sourceType + statusLabel DN cho đơn CTV (Sàn / tiến cử DN).
+ * Cùng hàng job_applications.status — không cache WS-only view.
+ */
+function attachCtvSourceAwareStatus(row) {
+  if (!row) return row;
+  const json = typeof row.toJSON === 'function' ? row.toJSON() : row;
+  const businessId = json.job?.businessId ?? json.job?.business_id ?? null;
+  const collaboratorId = json.collaboratorId ?? json.collaborator_id ?? null;
+  let sourceType = json.sourceType || null;
+  if (!sourceType && collaboratorId != null && businessId != null) {
+    sourceType = 'ctv_marketplace';
+  }
+  if (sourceType) {
+    json.sourceType = sourceType;
+    json.statusLabel = getSourceAwareStatusLabel(json.status, sourceType);
+  }
+  return json;
+}
 
 /**
  * Job Application Management Controller (CTV)
@@ -56,12 +79,16 @@ export const jobApplicationController = {
       const sql = `
         SELECT m.job_application_id AS jobApplicationId, COUNT(*) AS unreadCount
         FROM messages m
+        INNER JOIN job_applications ja
+          ON ja.id = m.job_application_id
+         AND ja.deleted_at IS NULL
+         AND ja.collaborator_id = :collaboratorId
         LEFT JOIN message_reads mr
           ON mr.message_id = m.id
          AND mr.reader_type = 'collaborator'
          AND mr.collaborator_id = :collaboratorId
         WHERE m.deleted_at IS NULL
-          AND m.sender_type = 1
+          AND m.sender_type IN (1, 5)
           AND mr.id IS NULL
         GROUP BY m.job_application_id
       `;
@@ -122,9 +149,17 @@ export const jobApplicationController = {
         collaboratorId: req.collaborator.id // Chỉ lấy đơn của CTV này
       };
 
-      // Filter by status
-      if (status !== undefined) {
-        where.status = parseInt(status);
+      // Filter by status (single hoặc nhóm DN "5,3")
+      if (status !== undefined && status !== '') {
+        const statusParts = String(status)
+          .split(',')
+          .map((s) => parseInt(String(s).trim(), 10))
+          .filter((n) => !Number.isNaN(n));
+        if (statusParts.length === 1) {
+          where.status = statusParts[0];
+        } else if (statusParts.length > 1) {
+          where.status = { [Op.in]: statusParts };
+        }
       }
 
       // Filter by job
@@ -265,7 +300,7 @@ export const jobApplicationController = {
             model: Job,
             as: 'job',
             required: false,
-            attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'status'],
+            attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'status', 'businessId'],
             include: [
               {
                 model: JobCategory,
@@ -284,6 +319,12 @@ export const jobApplicationController = {
                 as: 'recruitingCompany',
                 required: false,
                 attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp', 'company_name', 'company_name_en', 'company_name_jp']
+              },
+              {
+                model: Business,
+                as: 'business',
+                required: false,
+                attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp', 'contactName', 'contactPhone']
               }
             ]
           },
@@ -315,7 +356,7 @@ export const jobApplicationController = {
       res.json({
         success: true,
         data: {
-          jobApplications: rows,
+          jobApplications: rows.map(attachCtvSourceAwareStatus),
           pagination: {
             total: count,
             page: parseInt(page),
@@ -362,6 +403,12 @@ export const jobApplicationController = {
                 model: JobRecruitingCompany,
                 as: 'recruitingCompany',
                 required: false
+              },
+              {
+                model: Business,
+                as: 'business',
+                required: false,
+                attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp', 'contactName', 'contactPhone']
               }
             ]
           },
@@ -380,9 +427,24 @@ export const jobApplicationController = {
         });
       }
 
+      const payload = attachCtvSourceAwareStatus(jobApplication);
+      try {
+        const { getCtvMarketplacePayoutSummary } = await import('../../services/marketplaceCtvPayoutService.js');
+        const marketplacePayout = await getCtvMarketplacePayoutSummary({
+          jobApplicationId: jobApplication.id,
+          collaboratorId: req.collaborator.id,
+          ensureIfJoined: true,
+        });
+        if (marketplacePayout) {
+          payload.marketplacePayout = marketplacePayout;
+        }
+      } catch (mktErr) {
+        console.error('[CTV getJobApplicationById] marketplace payout:', mktErr?.message || mktErr);
+      }
+
       res.json({
         success: true,
-        data: { jobApplication }
+        data: { jobApplication: payload }
       });
     } catch (error) {
       next(error);
@@ -574,6 +636,10 @@ export const jobApplicationController = {
         }
       }
 
+      // Sàn CTV (job DN + listing): vẫn dùng status 2 làm bước đầu DN ("Hồ sơ mới được tiến cử").
+      // sourceType = ctv_marketplace được resolve khi đọc qua businessJobApplicationService (marketplace listing maps).
+      const isCtvMarketplaceNomination = await isJobListedOnCtvMarketplace(job);
+
       // Trùng hồ sơ: đã có đơn cùng ứng viên + cùng job mà đơn đó chưa kết thúc (4,6,10,13,16) → tạo đơn với status 1 (Hồ sơ trùng)
       let initialStatus = STATUS_WAITING_WS;
       if (codeForDedup) {
@@ -587,6 +653,10 @@ export const jobApplicationController = {
         if (existing) {
           initialStatus = STATUS_DUPLICATE; // 1 - Hồ sơ trùng
         }
+      }
+      // Marketplace: giữ STATUS_WAITING_WS (2) — không đổi mã; chỉ khác nhãn UI theo nguồn
+      if (isCtvMarketplaceNomination && initialStatus !== STATUS_DUPLICATE) {
+        initialStatus = STATUS_WAITING_WS;
       }
 
       // Create job application – đơn hợp lệ (hoặc Hồ sơ trùng nếu tiến cử lần 2)
@@ -642,94 +712,97 @@ export const jobApplicationController = {
         ]
       });
 
-      // Tạo 3 tin nhắn intro (vi/en/ja) sau khi tạo đơn tiến cử
-      try {
-        await createNominationIntroMessages({
-          jobApplicationId: jobApplication.id,
-          collaboratorId: req.collaborator.id,
-          cv: jobApplication.cv,
-          job: jobApplication.job || job,
-        });
-      } catch (messageError) {
-        console.error('[CTV createJobApplication] Error creating intro messages:', messageError);
-      }
+      // Trả 201 ngay — intro/email/notification chạy nền để UI CTV không treo chờ S3/SMTP
+      res.status(201).json({
+        success: true,
+        message: 'Tạo đơn ứng tuyển thành công',
+        data: { jobApplication: attachCtvSourceAwareStatus(jobApplication) }
+      });
 
-      try {
-        await collaboratorNotificationService.notifyNominationCreated({
-          collaboratorId: req.collaborator.id,
-          candidateName: jobApplication.cv?.name || null,
-          jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
-          jobId: jobApplication.jobId || null,
-          jobApplicationId: jobApplication.id,
-          createdByAdmin: false
-        });
-        const businessId = jobApplication.job?.businessId || job?.businessId;
-        if (businessId) {
-          await collaboratorNotificationService.notifyBusinessNominationCreated({
-            businessId,
+      const sideEffects = async () => {
+        try {
+          await createNominationIntroMessages({
+            jobApplicationId: jobApplication.id,
+            collaboratorId: req.collaborator.id,
+            cv: jobApplication.cv,
+            job: jobApplication.job || job,
+          });
+        } catch (messageError) {
+          console.error('[CTV createJobApplication] Error creating intro messages:', messageError);
+        }
+
+        try {
+          await collaboratorNotificationService.notifyNominationCreated({
+            collaboratorId: req.collaborator.id,
             candidateName: jobApplication.cv?.name || null,
             jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
             jobId: jobApplication.jobId || null,
             jobApplicationId: jobApplication.id,
-            ctvName: req.collaborator?.name || null,
+            createdByAdmin: false
           });
+          const businessId = jobApplication.job?.businessId || job?.businessId;
+          if (businessId) {
+            await collaboratorNotificationService.notifyBusinessNominationCreated({
+              businessId,
+              candidateName: jobApplication.cv?.name || null,
+              jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
+              jobId: jobApplication.jobId || null,
+              jobApplicationId: jobApplication.id,
+              ctvName: req.collaborator?.name || null,
+            });
+          }
+        } catch (notificationError) {
+          console.error('[CTV createJobApplication] Error creating notification:', notificationError);
         }
-      } catch (notificationError) {
-        console.error('[CTV createJobApplication] Error creating notification:', notificationError);
-      }
 
-      try {
-        let recipientEmail = req.collaborator?.email || null;
-        if (!recipientEmail) {
-          const collaborator = await Collaborator.findByPk(req.collaborator.id, { attributes: ['email'] });
-          recipientEmail = collaborator?.email || null;
+        try {
+          let recipientEmail = req.collaborator?.email || null;
+          if (!recipientEmail) {
+            const collaborator = await Collaborator.findByPk(req.collaborator.id, { attributes: ['email'] });
+            recipientEmail = collaborator?.email || null;
+          }
+          await nominationEmailService.sendNominationSubmittedEmail({
+            to: recipientEmail,
+            jobApplicationId: jobApplication.id,
+            jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || job.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null
+          });
+        } catch (emailError) {
+          console.error('[CTV createJobApplication] Error sending nomination email:', emailError);
         }
-        await nominationEmailService.sendNominationSubmittedEmail({
-          to: recipientEmail,
-          jobApplicationId: jobApplication.id,
-          jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || job.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null
-        });
-      } catch (emailError) {
-        console.error('[CTV createJobApplication] Error sending nomination email:', emailError);
-      }
 
-      try {
-        await nominationEmailService.sendNewNominationAdminNotification({
-          jobApplicationId: jobApplication.id,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || job.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || job.titleEn || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || job.titleJp || null,
-          appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
-          collaboratorLabel: req.collaborator?.name || null
-        });
-      } catch (adminNotifyErr) {
-        console.error('[CTV createJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
-      }
+        try {
+          await nominationEmailService.sendNewNominationAdminNotification({
+            jobApplicationId: jobApplication.id,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || job.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || job.titleEn || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || job.titleJp || null,
+            appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
+            collaboratorLabel: req.collaborator?.name || null
+          });
+        } catch (adminNotifyErr) {
+          console.error('[CTV createJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
+        }
 
-      try {
-        await sendBusinessNewApplicationWithCv({
-          jobApplicationId: jobApplication.id,
-          jobId: jobApplication.jobId || job?.id,
-          businessId: jobApplication.job?.businessId || job?.businessId,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || job.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || job.titleEn || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || job.titleJp || null,
-        });
-      } catch (bizMailErr) {
-        console.error('[CTV createJobApplication] Error sending business application email:', bizMailErr);
-      }
-
-      res.status(201).json({
-        success: true,
-        message: 'Tạo đơn ứng tuyển thành công',
-        data: { jobApplication }
-      });
+        try {
+          await sendBusinessNewApplicationWithCv({
+            jobApplicationId: jobApplication.id,
+            jobId: jobApplication.jobId || job?.id,
+            businessId: jobApplication.job?.businessId || job?.businessId,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || job.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || job.titleEn || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || job.titleJp || null,
+          });
+        } catch (bizMailErr) {
+          console.error('[CTV createJobApplication] Error sending business application email:', bizMailErr);
+        }
+      };
+      void sideEffects();
     } catch (error) {
       next(error);
     }
@@ -855,7 +928,7 @@ export const jobApplicationController = {
       res.json({
         success: true,
         message: 'Cập nhật đơn ứng tuyển thành công',
-        data: { jobApplication }
+        data: { jobApplication: attachCtvSourceAwareStatus(jobApplication) }
       });
     } catch (error) {
       next(error);
@@ -953,7 +1026,7 @@ export const jobApplicationController = {
             model: Job,
             as: 'job',
             required: false,
-            attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'status'],
+            attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'status', 'businessId'],
             include: [
               {
                 model: JobCategory,
@@ -984,7 +1057,7 @@ export const jobApplicationController = {
       res.json({
         success: true,
         data: {
-          applications: rows,
+          applications: rows.map(attachCtvSourceAwareStatus),
           pagination: {
             total: count,
             page: parseInt(page),

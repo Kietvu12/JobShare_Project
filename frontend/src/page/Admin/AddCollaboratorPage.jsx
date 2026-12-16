@@ -17,6 +17,7 @@ import {
   Upload,
   Trash2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 
 const AddCollaboratorPage = () => {
@@ -29,7 +30,7 @@ const AddCollaboratorPage = () => {
     name: '',
     email: '',
     phone: '',
-    collaboratorType: 'individual', // 'individual' -> CN, 'business' -> DN (để sinh mã CTV)
+    collaboratorType: 'individual', // 'individual' -> CN, 'business' -> {uiText('DN (để sinh mã CTV)', 'Business (to generate the CTV code)', '企業（CTVコード生成用）')}
     password: '',
     confirmPassword: '',
     address: '',
@@ -154,10 +155,10 @@ const AddCollaboratorPage = () => {
         };
         const response = await apiService.updateCollaborator(collaboratorId, submitData);
         if (response.success) {
-          alert(response.message || 'Cập nhật CTV thành công');
+          alert(response.message || uiText('Cập nhật CTV thành công', 'Collaborator updated successfully', '協力者を更新しました'));
           navigate('/admin/collaborators');
         } else {
-          alert(response.message || 'Có lỗi xảy ra khi cập nhật CTV');
+          alert(response.message || uiText('Có lỗi xảy ra khi cập nhật CTV', 'An error occurred while updating the collaborator', '協力者の更新中にエラーが発生しました'));
         }
       } else {
         const submitData = {
@@ -185,7 +186,7 @@ const AddCollaboratorPage = () => {
       }
     } catch (error) {
       console.error('Error creating/updating collaborator:', error);
-      alert(error.message || (isEditMode ? 'Có lỗi xảy ra khi cập nhật CTV' : t.addCtvCreateErrorGeneric));
+      alert(error.message || (isEditMode ? uiText('Có lỗi xảy ra khi cập nhật CTV', 'An error occurred while updating the collaborator', '協力者の更新中にエラーが発生しました') : t.addCtvCreateErrorGeneric));
     } finally {
       setLoading(false);
     }
@@ -221,7 +222,7 @@ const AddCollaboratorPage = () => {
         if (cancelled) return;
         const collaborator = response?.success ? response?.data?.collaborator : null;
         if (!collaborator) {
-          alert(response?.message || 'Không tìm thấy CTV');
+          alert(response?.message || uiText('Không tìm thấy CTV', 'Collaborator not found', '協力者が見つかりません'));
           navigate('/admin/collaborators');
           return;
         }
@@ -248,7 +249,7 @@ const AddCollaboratorPage = () => {
         setBusinessLicensePreviewUrl(collaborator.businessLicenseUrl || '');
       } catch (error) {
         console.error('Error loading collaborator for edit:', error);
-        alert(error.message || 'Lỗi khi tải thông tin CTV');
+        alert(error.message || uiText('Lỗi khi tải thông tin CTV', 'Error loading collaborator information', '協力者情報の読み込みエラー'));
         navigate('/admin/collaborators');
       } finally {
         if (!cancelled) {
@@ -588,24 +589,24 @@ const AddCollaboratorPage = () => {
           <div className="rounded-lg border p-4" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pb-3 border-b" style={{ color: '#111827', borderColor: '#e5e7eb' }}>
               <FileText className="w-4 h-4" style={{ color: '#2563eb' }} />
-              Giấy phép kinh doanh
+              {uiText('Giấy phép kinh doanh', 'Business license', '事業許可証')}
             </h2>
             <div className="rounded-lg border border-dashed p-4" style={{ borderColor: '#d1d5db', backgroundColor: '#f9fafb' }}>
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold" style={{ color: '#374151' }}>
-                    File hiện tại
+                    {uiText('File hiện tại', 'Current file', '現在のファイル')}
                   </p>
                   <div className="mt-2 text-sm" style={{ color: '#111827' }}>
                     {businessLicensePreviewUrl ? (
                       <a href={businessLicensePreviewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline">
                         <FileText className="w-3.5 h-3.5" />
-                        Xem file hiện tại
+                        {uiText('Xem file hiện tại', 'View current file', '現在のファイルを見る')}
                       </a>
                     ) : existingBusinessLicense ? (
                       <span>{existingBusinessLicense}</span>
                     ) : (
-                      <span style={{ color: '#6b7280' }}>Chưa có file giấy phép kinh doanh</span>
+                      <span style={{ color: '#6b7280' }}>{uiText('Chưa có file giấy phép kinh doanh', 'No business license file yet', '事業許可証のファイルがありません')}</span>
                     )}
                   </div>
                 </div>
@@ -620,18 +621,18 @@ const AddCollaboratorPage = () => {
                     style={{ borderColor: '#fecaca', color: '#dc2626', backgroundColor: '#fff1f2' }}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Xóa file hiện tại
+                    {uiText('Xóa file hiện tại', 'Delete current file', '現在のファイルを削除')}
                   </button>
                 )}
               </div>
               <div className="mt-4">
                 <label className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer" style={{ borderColor: '#d1d5db', color: '#374151', backgroundColor: 'white' }}>
                   <Upload className="w-3.5 h-3.5" />
-                  Tải lên file mới
+                  {uiText('Tải lên file mới', 'Upload new file', '新しいファイルをアップロード')}
                   <input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" className="hidden" onChange={handleBusinessLicenseChange} />
                 </label>
                 {businessLicenseFile && (
-                  <p className="mt-2 text-xs" style={{ color: '#6b7280' }}>File đã chọn: {businessLicenseFile.name}</p>
+                  <p className="mt-2 text-xs" style={{ color: '#6b7280' }}>{uiText('File đã chọn:', 'Selected file:', '選択したファイル:')} {businessLicenseFile.name}</p>
                 )}
                 {errors.businessLicenseFile && (
                   <p className="mt-2 text-xs" style={{ color: '#dc2626' }}>{errors.businessLicenseFile}</p>

@@ -132,6 +132,7 @@ import {
   LegacyLocalePublicJobsRedirect,
 } from './component/LocaleRoute';
 import { purgeLandingPersonaStyles } from './landing/shared/landingPersonaStyles';
+import { uiText } from './utils/uiText.js';
 
 /** Landing CTV/UV + template styles.css — lazy để không inject CSS global vào bundle Admin/Agent. */
 const CollaboratorPublicLayout = lazy(() => import('./landing/collaborators/layout/CollaboratorPublicLayout'));
@@ -250,8 +251,8 @@ const GroupJobsListWrapper = () => {
     <div className="flex flex-col h-full overflow-hidden">
       {groupInfo && (
         <div className="flex-shrink-0 mb-4 rounded-lg p-4 mx-4 mt-4" style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', border: '1px solid' }}>
-          <h2 className="text-lg font-semibold mb-1" style={{ color: '#1e3a8a' }}>Nhóm: {groupInfo.name}</h2>
-          <p className="text-sm" style={{ color: '#1d4ed8' }}>Mã nhóm: {groupInfo.code} | Số admin: {groupInfo.admins?.length || 0}</p>
+          <h2 className="text-lg font-semibold mb-1" style={{ color: '#1e3a8a' }}>{uiText('Nhóm:', 'Group:', 'グループ:')} {groupInfo.name}</h2>
+          <p className="text-sm" style={{ color: '#1d4ed8' }}>{uiText('Mã nhóm:', 'Group code:', 'グループコード:')} {groupInfo.code} {uiText('| Số admin:', '| Admins:', '| 管理者数:')} {groupInfo.admins?.length || 0}</p>
         </div>
       )}
       <div className="flex-1 min-h-0">

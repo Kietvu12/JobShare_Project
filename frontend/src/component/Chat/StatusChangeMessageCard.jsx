@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
-import { getJobApplicationStatusLabelByLanguage } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel } from '../../utils/businessApplicationStatusFlow';
 import LinkifiedText from '../../utils/linkifyText.jsx';
 import {
   STATUS_CHANGE_THEME_MAP,
@@ -11,6 +11,7 @@ import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography';
 
 /**
  * Thẻ tin nhắn khi đổi trạng thái — nhãn theo ngôn ngữ, thẻ gọn gàng.
+ * Sàn CTV: dùng nhãn DN (không hiện WS書類審査待ち).
  */
 const StatusChangeMessageCard = ({
   statusName,
@@ -21,13 +22,14 @@ const StatusChangeMessageCard = ({
   createdAt,
   formatDate,
   variant = 'default',
+  statusLabelContext = null,
 }) => {
   const { language } = useLanguage();
   const t = translations[language] || translations.vi;
 
   const statusCode = statusCodeProp ?? resolveStatusCodeFromName(statusName);
   const localizedStatus = statusCode
-    ? getJobApplicationStatusLabelByLanguage(statusCode, language)
+    ? resolveApplicationStatusLabel(statusCode, language, statusLabelContext || {})
     : (statusName || t.chatStatusDefaultName);
 
   const isPaidStatus = statusCode === 15 || (

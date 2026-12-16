@@ -4,6 +4,7 @@ import { ArrowLeft, Coins, Loader2, Save, Trash2 } from 'lucide-react';
 import apiService from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const CREDIT_TYPE_LABELS = {
   admin_grant: 'Admin cấp',
@@ -81,7 +82,7 @@ export default function AdminBusinessDetailPage() {
         setHistories(b.creditHistories || []);
       }
     } catch (e) {
-      alert(e.message || 'Không tải được thông tin');
+      alert(e.message || uiText('Không tải được thông tin', 'Could not load the information', '情報を読み込めませんでした'));
       navigate('/admin/business-accounts');
     } finally {
       setLoading(false);
@@ -134,7 +135,7 @@ export default function AdminBusinessDetailPage() {
         if (res?.success) {
           alert(t.adminBusinessCreateSuccess || 'Tạo thành công');
           navigate(`/admin/business-accounts/${res.data.business.id}`);
-        } else alert(res?.message || 'Tạo thất bại');
+        } else alert(res?.message || uiText('Tạo thất bại', 'Creation failed', '作成に失敗しました'));
       } else {
         const res = await apiService.updateAdminBusiness(businessId, {
           companyName: form.companyName,
@@ -147,12 +148,12 @@ export default function AdminBusinessDetailPage() {
           status: parseInt(form.status, 10),
         });
         if (res?.success) {
-          alert(t.saved || 'Đã lưu');
+          alert(t.saved || uiText('Đã lưu', 'Saved', '保存しました'));
           loadBusiness();
-        } else alert(res?.message || 'Lưu thất bại');
+        } else alert(res?.message || uiText('Lưu thất bại', 'Save failed', '保存に失敗しました'));
       }
     } catch (err) {
-      alert(err.message || 'Có lỗi xảy ra');
+      alert(err.message || uiText('Có lỗi xảy ra', 'An error occurred', 'エラーが発生しました'));
     } finally {
       setSaving(false);
     }
@@ -162,7 +163,7 @@ export default function AdminBusinessDetailPage() {
     e.preventDefault();
     const amount = parseInt(creditForm.amount, 10);
     if (!amount || amount <= 0) {
-      alert('Nhập số credit hợp lệ');
+      alert(uiText('Nhập số credit hợp lệ', 'Enter a valid credit amount', '有効なクレジット数を入力してください'));
       return;
     }
     setCreditLoading(true);
@@ -178,23 +179,23 @@ export default function AdminBusinessDetailPage() {
         setBusiness((prev) => (prev ? { ...prev, credit: res.data?.credit } : prev));
         await loadHistory(1);
         setHistoryPage(1);
-        alert(res.message || 'Đã cập nhật credit');
-      } else alert(res?.message || 'Thất bại');
+        alert(res.message || uiText('Đã cập nhật credit', 'Credit updated', 'クレジットを更新しました'));
+      } else alert(res?.message || uiText('Thất bại', 'Failed', '失敗しました'));
     } catch (err) {
-      alert(err.message || 'Thất bại');
+      alert(err.message || uiText('Thất bại', 'Failed', '失敗しました'));
     } finally {
       setCreditLoading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Xóa tài khoản doanh nghiệp này?')) return;
+    if (!window.confirm(uiText('Xóa tài khoản doanh nghiệp này?', 'Delete this business account?', 'この企業アカウントを削除しますか？'))) return;
     try {
       const res = await apiService.deleteAdminBusiness(businessId);
       if (res?.success) navigate('/admin/business-accounts');
-      else alert(res?.message || 'Xóa thất bại');
+      else alert(res?.message || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
     } catch (e) {
-      alert(e.message || 'Xóa thất bại');
+      alert(e.message || uiText('Xóa thất bại', 'Delete failed', '削除に失敗しました'));
     }
   };
 
@@ -222,14 +223,14 @@ export default function AdminBusinessDetailPage() {
           {!isCreate && (
             <p className="text-sm text-violet-700 font-semibold mt-0.5 inline-flex items-center gap-1">
               <Coins className="w-4 h-4" />
-              Credit hiện tại: {(business?.credit ?? 0).toLocaleString()}
+              {uiText('Credit hiện tại:', 'Current credit:', '現在のクレジット:')} {(business?.credit ?? 0).toLocaleString()}
             </p>
           )}
         </div>
         {!isCreate && (
           <button type="button" onClick={handleDelete} className="inline-flex items-center gap-1 text-sm text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg border border-red-200">
             <Trash2 className="w-4 h-4" />
-            Xóa
+            {uiText('Xóa', 'Delete', '削除')}
           </button>
         )}
       </div>
@@ -241,11 +242,11 @@ export default function AdminBusinessDetailPage() {
             : 'border-amber-200 bg-amber-50 text-amber-900'
         }`}>
           {business.emailVerifiedAt
-            ? `Email đã xác thực (${new Date(business.emailVerifiedAt).toLocaleString('vi-VN')})`
-            : 'Email chưa xác thực — DN không thể đăng nhập cho đến khi xác thực email hoặc admin chọn trạng thái «Hoạt động» và lưu.'}
+            ? uiText(`Email đã xác thực (${new Date(business.emailVerifiedAt).toLocaleString('vi-VN')})`, `Email verified (${new Date(business.emailVerifiedAt).toLocaleString('vi-VN')})`, `メール認証済み（${new Date(business.emailVerifiedAt).toLocaleString('vi-VN')}）`)
+            : uiText('Email chưa xác thực — DN không thể đăng nhập cho đến khi xác thực email hoặc admin chọn trạng thái «Hoạt động» và lưu.', 'Email not verified — the business cannot sign in until the email is verified or an admin sets the status to “Active” and saves.', 'メール未認証 — メール認証が完了するか、管理者がステータスを「有効」にして保存するまで、企業はログインできません。')}
           {business.approvedAt && (
             <span className="block mt-1 text-xs opacity-80">
-              Duyệt lúc: {new Date(business.approvedAt).toLocaleString('vi-VN')}
+              {uiText('Duyệt lúc:', 'Approved at:', '承認日時:')} {new Date(business.approvedAt).toLocaleString('vi-VN')}
             </span>
           )}
         </div>
@@ -255,64 +256,64 @@ export default function AdminBusinessDetailPage() {
         <h2 className="font-semibold text-gray-900">{t.adminBusinessInfo || 'Thông tin doanh nghiệp'}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Tên doanh nghiệp *</span>
+            <span className="text-gray-700 font-medium">{uiText('Tên doanh nghiệp *', 'Business name *', '企業名 *')}</span>
             <input required value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Mã số thuế *</span>
+            <span className="text-gray-700 font-medium">{uiText('Mã số thuế *', 'Tax code *', '税番号 *')}</span>
             <input required value={form.taxCode} onChange={(e) => setForm({ ...form, taxCode: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Email đăng nhập *</span>
+            <span className="text-gray-700 font-medium">{uiText('Email đăng nhập *', 'Login email *', 'ログインメール *')}</span>
             <input required type="email" disabled={!isCreate} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 disabled:bg-gray-50" />
           </label>
           {isCreate && (
             <label className="block text-sm">
-              <span className="text-gray-700 font-medium">Mật khẩu *</span>
+              <span className="text-gray-700 font-medium">{uiText('Mật khẩu *', 'Password *', 'パスワード *')}</span>
               <input required type="password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
             </label>
           )}
           {isCreate && (
             <label className="block text-sm">
-              <span className="text-gray-700 font-medium">Credit khởi tạo</span>
+              <span className="text-gray-700 font-medium">{uiText('Credit khởi tạo', 'Initial credit', '初期クレジット')}</span>
               <input type="number" min={0} value={form.credit} onChange={(e) => setForm({ ...form, credit: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
             </label>
           )}
           {!isCreate && (
             <label className="block text-sm">
-              <span className="text-gray-700 font-medium">Trạng thái</span>
+              <span className="text-gray-700 font-medium">{uiText('Trạng thái', 'Status', 'ステータス')}</span>
               <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2">
-                <option value="0">Chờ duyệt</option>
-                <option value="1">Hoạt động</option>
-                <option value="2">Từ chối</option>
-                <option value="3">Tạm khóa</option>
+                <option value="0">{uiText('Chờ duyệt', 'Pending approval', '承認待ち')}</option>
+                <option value="1">{uiText('Hoạt động', 'Active', '有効')}</option>
+                <option value="2">{uiText('Từ chối', 'Rejected', '却下')}</option>
+                <option value="3">{uiText('Tạm khóa', 'Suspended', '停止中')}</option>
               </select>
             </label>
           )}
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Người liên hệ *</span>
+            <span className="text-gray-700 font-medium">{uiText('Người liên hệ *', 'Contact person *', '担当者 *')}</span>
             <input required value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Chức vụ</span>
+            <span className="text-gray-700 font-medium">{uiText('Chức vụ', 'Position', '役職')}</span>
             <input value={form.contactTitle} onChange={(e) => setForm({ ...form, contactTitle: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Email liên hệ</span>
+            <span className="text-gray-700 font-medium">{uiText('Email liên hệ', 'Contact email', '連絡先メール')}</span>
             <input type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm">
-            <span className="text-gray-700 font-medium">Số điện thoại *</span>
+            <span className="text-gray-700 font-medium">{uiText('Số điện thoại *', 'Phone number *', '電話番号 *')}</span>
             <input required value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
           <label className="block text-sm sm:col-span-2">
-            <span className="text-gray-700 font-medium">Địa chỉ</span>
+            <span className="text-gray-700 font-medium">{uiText('Địa chỉ', 'Address', '住所')}</span>
             <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
           </label>
         </div>
         <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50">
           <Save className="w-4 h-4" />
-          {saving ? 'Đang lưu...' : (isCreate ? 'Tạo tài khoản' : 'Lưu thay đổi')}
+          {saving ? uiText('Đang lưu...', 'Saving...', '保存中...') : (isCreate ? uiText('Tạo tài khoản', 'Create account', 'アカウントを作成') : uiText('Lưu thay đổi', 'Save changes', '変更を保存'))}
         </button>
       </form>
 
@@ -322,24 +323,24 @@ export default function AdminBusinessDetailPage() {
             <h2 className="font-semibold text-gray-900">{t.adminBusinessAdjustCredit || 'Cấp / khấu trừ credit'}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <label className="block text-sm">
-                <span className="text-gray-700 font-medium">Số credit</span>
+                <span className="text-gray-700 font-medium">{uiText('Số credit', 'Credit amount', 'クレジット数')}</span>
                 <input type="number" min={1} required value={creditForm.amount} onChange={(e) => setCreditForm({ ...creditForm, amount: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" />
               </label>
               <label className="block text-sm">
-                <span className="text-gray-700 font-medium">Loại</span>
+                <span className="text-gray-700 font-medium">{uiText('Loại', 'Type', '種類')}</span>
                 <select value={creditForm.action} onChange={(e) => setCreditForm({ ...creditForm, action: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2">
-                  <option value="grant">Cấp credit</option>
-                  <option value="deduct">Khấu trừ credit</option>
+                  <option value="grant">{uiText('Cấp credit', 'Grant credit', 'クレジット付与')}</option>
+                  <option value="deduct">{uiText('Khấu trừ credit', 'Deduct credit', 'クレジット差引')}</option>
                 </select>
               </label>
               <label className="block text-sm sm:col-span-1">
-                <span className="text-gray-700 font-medium">Ghi chú</span>
-                <input value={creditForm.note} onChange={(e) => setCreditForm({ ...creditForm, note: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" placeholder="Lý do điều chỉnh..." />
+                <span className="text-gray-700 font-medium">{uiText('Ghi chú', 'Note', 'メモ')}</span>
+                <input value={creditForm.note} onChange={(e) => setCreditForm({ ...creditForm, note: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2" placeholder={uiText('Lý do điều chỉnh...', 'Reason for adjustment...', '調整理由...')} />
               </label>
             </div>
             <button type="submit" disabled={creditLoading} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50">
               <Coins className="w-4 h-4" />
-              {creditLoading ? 'Đang xử lý...' : 'Áp dụng'}
+              {creditLoading ? uiText('Đang xử lý...', 'Processing...', '処理中...') : uiText('Áp dụng', 'Apply', '適用')}
             </button>
           </form>
 
@@ -348,18 +349,18 @@ export default function AdminBusinessDetailPage() {
               <h2 className="font-semibold text-gray-900">{t.adminBusinessCreditHistory || 'Lịch sử credit'}</h2>
             </div>
             {histories.length === 0 ? (
-              <div className="py-10 text-center text-sm text-gray-500">Chưa có giao dịch credit</div>
+              <div className="py-10 text-center text-sm text-gray-500">{uiText('Chưa có giao dịch credit', 'No credit transactions yet', 'クレジット取引はまだありません')}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="text-left px-4 py-2 font-medium text-gray-600">Thời gian</th>
-                      <th className="text-left px-4 py-2 font-medium text-gray-600">Loại</th>
-                      <th className="text-right px-4 py-2 font-medium text-gray-600">Thay đổi</th>
-                      <th className="text-right px-4 py-2 font-medium text-gray-600">Trước</th>
-                      <th className="text-right px-4 py-2 font-medium text-gray-600">Sau</th>
-                      <th className="text-left px-4 py-2 font-medium text-gray-600">Ghi chú</th>
+                      <th className="text-left px-4 py-2 font-medium text-gray-600">{uiText('Thời gian', 'Time', '日時')}</th>
+                      <th className="text-left px-4 py-2 font-medium text-gray-600">{uiText('Loại', 'Type', '種類')}</th>
+                      <th className="text-right px-4 py-2 font-medium text-gray-600">{uiText('Thay đổi', 'Change', '変動')}</th>
+                      <th className="text-right px-4 py-2 font-medium text-gray-600">{uiText('Trước', 'Before', '変更前')}</th>
+                      <th className="text-right px-4 py-2 font-medium text-gray-600">{uiText('Sau', 'After', '変更後')}</th>
+                      <th className="text-left px-4 py-2 font-medium text-gray-600">{uiText('Ghi chú', 'Note', 'メモ')}</th>
                       <th className="text-left px-4 py-2 font-medium text-gray-600">Admin</th>
                     </tr>
                   </thead>
@@ -383,9 +384,9 @@ export default function AdminBusinessDetailPage() {
             )}
             {historyPagination.totalPages > 1 && (
               <div className="flex justify-center gap-2 py-3 border-t">
-                <button type="button" disabled={historyPage <= 1} onClick={() => setHistoryPage((p) => p - 1)} className="px-3 py-1 text-sm border rounded disabled:opacity-40">Trước</button>
+                <button type="button" disabled={historyPage <= 1} onClick={() => setHistoryPage((p) => p - 1)} className="px-3 py-1 text-sm border rounded disabled:opacity-40">{uiText('Trước', 'Previous', '前へ')}</button>
                 <span className="text-sm text-gray-600 self-center">{historyPage} / {historyPagination.totalPages}</span>
-                <button type="button" disabled={historyPage >= historyPagination.totalPages} onClick={() => setHistoryPage((p) => p + 1)} className="px-3 py-1 text-sm border rounded disabled:opacity-40">Sau</button>
+                <button type="button" disabled={historyPage >= historyPagination.totalPages} onClick={() => setHistoryPage((p) => p + 1)} className="px-3 py-1 text-sm border rounded disabled:opacity-40">{uiText('Sau', 'Next', '次へ')}</button>
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import vi from 'date-fns/locale/vi';
 import 'react-datepicker/dist/react-datepicker.css';
+import { uiText } from '../../utils/uiText.js';
 
 registerLocale('vi', vi);
 import apiService from '../../services/api';
@@ -187,12 +188,12 @@ const EditCandidate = () => {
           setExistingCvFile(cv.cvFile);
         }
       } else {
-        alert('Không tìm thấy thông tin ứng viên');
+        alert(uiText('Không tìm thấy thông tin ứng viên', 'Candidate information not found', '候補者情報が見つかりません'));
         navigate('/agent/candidates');
       }
     } catch (error) {
       console.error('Error loading candidate:', error);
-      alert('Lỗi khi tải thông tin ứng viên');
+      alert(uiText('Lỗi khi tải thông tin ứng viên', 'Failed to load candidate information', '候補者情報の読み込みに失敗しました'));
       navigate('/agent/candidates');
     } finally {
       setLoading(false);
@@ -313,7 +314,7 @@ const EditCandidate = () => {
     // Filter PDF files only
     const pdfFiles = files.filter(f => f.type === 'application/pdf');
     if (pdfFiles.length === 0) {
-      setParseError('Vui lòng chọn file PDF');
+      setParseError(uiText('Vui lòng chọn file PDF', 'Please select a PDF file', 'PDFファイルを選択してください'));
       return;
     }
 
@@ -353,7 +354,7 @@ const EditCandidate = () => {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.detail || `Lỗi khi phân tích ${file.name}`);
+          throw new Error(errorData.detail || uiText(`Lỗi khi phân tích ${file.name}`, `Error while analyzing ${file.name}`, `${file.name}の解析中にエラーが発生しました`));
         }
 
         const resumeData = await response.json();
@@ -371,7 +372,7 @@ const EditCandidate = () => {
     setIsParsing(false);
 
     if (successCount > 0) {
-      setParseSuccess(`Đã trích xuất dữ liệu từ ${successCount}/${pdfFiles.length} file CV thành công!`);
+      setParseSuccess(uiText(`Đã trích xuất dữ liệu từ ${successCount}/${pdfFiles.length} file CV thành công!`, `Successfully extracted data from ${successCount}/${pdfFiles.length} CV file(s)!`, `${successCount}/${pdfFiles.length}件のCVファイルからデータを抽出しました！`));
     }
     if (errorMessages.length > 0) {
       setParseError(errorMessages.join('\n'));
@@ -570,21 +571,21 @@ const EditCandidate = () => {
       const response = await apiService.updateCVStorage(candidateId, formDataToSend);
 
       if (response.success) {
-        alert('Cập nhật thông tin ứng viên thành công!');
+        alert(uiText('Cập nhật thông tin ứng viên thành công!', 'Candidate information updated successfully!', '候補者情報を更新しました！'));
         navigate(`/agent/candidates/${candidateId}`);
       } else {
-        alert(response.message || 'Có lỗi xảy ra khi cập nhật thông tin');
+        alert(response.message || uiText('Có lỗi xảy ra khi cập nhật thông tin', 'An error occurred while updating the information', '情報の更新中にエラーが発生しました'));
       }
     } catch (error) {
       console.error('Error updating candidate:', error);
-      alert(error.message || 'Có lỗi xảy ra khi cập nhật thông tin');
+      alert(error.message || uiText('Có lỗi xảy ra khi cập nhật thông tin', 'An error occurred while updating the information', '情報の更新中にエラーが発生しました'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしますか？保存されていないデータは失われます。'))) {
       navigate(`/agent/candidates/${candidateId}`);
     }
   };
@@ -594,7 +595,7 @@ const EditCandidate = () => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4" style={{ borderColor: '#ef4444' }}></div>
-          <p style={{ color: '#4b5563' }}>Đang tải thông tin ứng viên...</p>
+          <p style={{ color: '#4b5563' }}>{uiText('Đang tải thông tin ứng viên...', 'Loading candidate information...', '候補者情報を読み込み中...')}</p>
         </div>
       </div>
     );
@@ -617,8 +618,8 @@ const EditCandidate = () => {
             <ArrowLeft className="w-5 h-5" style={{ color: '#374151' }} />
           </button>
           <div>
-            <h1 className="text-xl font-bold" style={{ color: '#111827' }}>Chỉnh sửa ứng viên</h1>
-            <p className="text-sm mt-1" style={{ color: '#4b5563' }}>Cập nhật thông tin ứng viên</p>
+            <h1 className="text-xl font-bold" style={{ color: '#111827' }}>{uiText('Chỉnh sửa ứng viên', 'Edit candidate', '候補者を編集')}</h1>
+            <p className="text-sm mt-1" style={{ color: '#4b5563' }}>{uiText('Cập nhật thông tin ứng viên', 'Update candidate information', '候補者情報を更新')}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -633,7 +634,7 @@ const EditCandidate = () => {
               color: '#374151'
             }}
           >
-            Hủy
+            {uiText('Hủy', 'Cancel', 'キャンセル')}
           </button>
           <button
             onClick={handleSubmit}
@@ -651,12 +652,12 @@ const EditCandidate = () => {
             {saving ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2" style={{ borderColor: 'white' }}></div>
-                Đang lưu...
+                {uiText('Đang lưu...', 'Saving...', '保存中...')}
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                Lưu thay đổi
+                {uiText('Lưu thay đổi', 'Save changes', '変更を保存')}
               </>
             )}
           </button>
@@ -671,13 +672,13 @@ const EditCandidate = () => {
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: '#111827' }}>
               <User className="w-5 h-5" style={{ color: '#ef4444' }} />
-              Thông tin cá nhân (個人情報)
+              {uiText('Thông tin cá nhân (個人情報)', 'Personal information (個人情報)', '個人情報')}
             </h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Họ tên (Kanji) - 氏名 *
+                    {uiText('Họ tên (Kanji) - 氏名 *', 'Full name (Kanji) - 氏名 *', '氏名（漢字）*')}
                   </label>
                   <input
                     type="text"
@@ -702,7 +703,7 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Họ tên (Kana) - ふりがな
+                    {uiText('Họ tên (Kana) - ふりがな', 'Full name (Kana) - ふりがな', 'ふりがな')}
                   </label>
                   <input
                     type="text"
@@ -728,7 +729,7 @@ const EditCandidate = () => {
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Ngày sinh - 生年月日
+                    {uiText('Ngày sinh - 生年月日', 'Date of birth - 生年月日', '生年月日')}
                   </label>
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 z-10 pointer-events-none" style={{ color: '#9ca3af' }} />
@@ -737,7 +738,7 @@ const EditCandidate = () => {
                       onChange={handleBirthDateChange}
                       dateFormat="yyyy-MM-dd"
                       maxDate={new Date()}
-                      placeholderText="Chọn ngày sinh"
+                      placeholderText={uiText('Chọn ngày sinh', 'Select date of birth', '生年月日を選択')}
                       className="w-full pl-10 pr-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
                         borderColor: '#d1d5db'
@@ -764,7 +765,7 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Tuổi - 満歳
+                    {uiText('Tuổi - 満歳', 'Age - 満歳', '満年齢')}
                   </label>
                   <input
                     type="text"
@@ -782,7 +783,7 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Giới tính - 性別
+                    {uiText('Giới tính - 性別', 'Gender - 性別', '性別')}
                   </label>
                   <select
                     name="gender"
@@ -801,9 +802,9 @@ const EditCandidate = () => {
                       e.target.style.boxShadow = 'none';
                     }}
                   >
-                    <option value="">Chọn</option>
+                    <option value="">{uiText('Chọn', 'Select', '選択')}</option>
                     <option value="男">Nam (男)</option>
-                    <option value="女">Nữ (女)</option>
+                    <option value="女">{uiText('Nữ (女)', 'Female (女)', '女性（女）')}</option>
                   </select>
                 </div>
               </div>
@@ -811,13 +812,13 @@ const EditCandidate = () => {
               {/* Contact Information */}
               <div className="border-t pt-4 mt-4" style={{ borderColor: '#e5e7eb' }}>
                 <h3 className="text-sm font-bold mb-3" style={{ color: '#374151' }}>
-                  Thông tin liên hệ (連絡先)
+                  {uiText('Thông tin liên hệ (連絡先)', 'Contact information (連絡先)', '連絡先')}
                 </h3>
                 <div className="space-y-3">
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Mã bưu điện - 〒
+                        {uiText('Mã bưu điện - 〒', 'Postal code - 〒', '郵便番号 〒')}
                       </label>
                       <input
                         type="text"
@@ -841,7 +842,7 @@ const EditCandidate = () => {
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Địa chỉ - 現住所
+                        {uiText('Địa chỉ - 現住所', 'Address - 現住所', '現住所')}
                       </label>
                       <div className="relative">
                         <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
@@ -870,7 +871,7 @@ const EditCandidate = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Điện thoại - 電話
+                        {uiText('Điện thoại - 電話', 'Phone - 電話', '電話')}
                       </label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: '#9ca3af' }} />
@@ -930,12 +931,12 @@ const EditCandidate = () => {
               {/* Residence & Visa Information */}
               <div className="border-t pt-4 mt-4" style={{ borderColor: '#e5e7eb' }}>
                 <h3 className="text-sm font-bold mb-3" style={{ color: '#374151' }}>
-                  Thông tin cư trú & Visa (在留情報)
+                  {uiText('Thông tin cư trú & Visa (在留情報)', 'Residence & Visa (在留情報)', '在留情報')}
                 </h3>
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                      Địa chỉ gốc - 出身地
+                      {uiText('Địa chỉ gốc - 出身地', 'Home address - 出身地', '出身地')}
                     </label>
                     <input
                       type="text"
@@ -979,14 +980,14 @@ const EditCandidate = () => {
                           e.target.style.boxShadow = 'none';
                         }}
                       >
-                        <option value="">Chọn</option>
-                        <option value="1">Có</option>
-                        <option value="0">Không</option>
+                        <option value="">{uiText('Chọn', 'Select', '選択')}</option>
+                        <option value="1">{uiText('Có', 'Yes', 'あり')}</option>
+                        <option value="0">{uiText('Không', 'No', 'なし')}</option>
                       </select>
                     </div>
                     <div>
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Nơi cư trú hiện tại - 現在の居住地
+                        {uiText('Nơi cư trú hiện tại - 現在の居住地', 'Current residence - 現在の居住地', '現在の居住地')}
                       </label>
                       <select
                         name="currentResidence"
@@ -1005,17 +1006,17 @@ const EditCandidate = () => {
                           e.target.style.boxShadow = 'none';
                         }}
                       >
-                        <option value="">Chọn</option>
-                        <option value="1">Nhật Bản</option>
-                        <option value="2">Việt Nam</option>
-                        <option value="3">Khác</option>
+                        <option value="">{uiText('Chọn', 'Select', '選択')}</option>
+                        <option value="1">{uiText('Nhật Bản', 'Japan', '日本')}</option>
+                        <option value="2">{uiText('Việt Nam', 'Vietnam', 'ベトナム')}</option>
+                        <option value="3">{uiText('Khác', 'Other', 'その他')}</option>
                       </select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Tư cách lưu trú - 在留資格
+                        {uiText('Tư cách lưu trú - 在留資格', 'Residence status - 在留資格', '在留資格')}
                       </label>
                       <select
                         name="jpResidenceStatus"
@@ -1034,7 +1035,7 @@ const EditCandidate = () => {
                           e.target.style.boxShadow = 'none';
                         }}
                       >
-                        <option value="">Chọn</option>
+                        <option value="">{uiText('Chọn', 'Select', '選択')}</option>
                         <option value="1">技術・人文知識・国際業務</option>
                         <option value="2">特定技能</option>
                         <option value="3">留学</option>
@@ -1046,7 +1047,7 @@ const EditCandidate = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                        Ngày hết hạn Visa - 在留期限
+                        {uiText('Ngày hết hạn Visa - 在留期限', 'Visa expiry date - 在留期限', '在留期限')}
                       </label>
                       <DatePicker
                         selected={parseDate(formData.visaExpirationDate)}
@@ -1064,7 +1065,7 @@ const EditCandidate = () => {
                           }
                         }}
                         dateFormat="yyyy-MM-dd"
-                        placeholderText="Chọn ngày hết hạn"
+                        placeholderText={uiText('Chọn ngày hết hạn', 'Select expiry date', '有効期限を選択')}
                         className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                         style={{
                           borderColor: '#d1d5db'
@@ -1083,7 +1084,7 @@ const EditCandidate = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                      Quốc gia khác - その他の国
+                      {uiText('Quốc gia khác - その他の国', 'Other country - その他の国', 'その他の国')}
                     </label>
                     <input
                       type="text"
@@ -1111,7 +1112,7 @@ const EditCandidate = () => {
               {/* Status */}
               <div className="border-t pt-4 mt-4">
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Trạng thái
+                  {uiText('Trạng thái', 'Status', 'ステータス')}
                 </label>
                 <select
                   name="status"
@@ -1142,7 +1143,7 @@ const EditCandidate = () => {
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: '#111827' }}>
               <GraduationCap className="w-5 h-5" style={{ color: '#ef4444' }} />
-              Học vấn (学歴)
+              {uiText('Học vấn (学歴)', 'Education (学歴)', '学歴')}
             </h2>
             <div className="space-y-3">
               {(Array.isArray(formData.educations) ? formData.educations : []).map((edu, index) => (
@@ -1167,7 +1168,7 @@ const EditCandidate = () => {
                       type="text"
                       value={edu.year}
                       onChange={(e) => updateEducation(index, 'year', e.target.value)}
-                      placeholder="Năm (年)"
+                      placeholder={uiText('Năm (年)', 'Year (年)', '年')}
                       className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1177,7 +1178,7 @@ const EditCandidate = () => {
                       type="text"
                       value={edu.month}
                       onChange={(e) => updateEducation(index, 'month', e.target.value)}
-                      placeholder="Tháng (月)"
+                      placeholder={uiText('Tháng (月)', 'Month (月)', '月')}
                       className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1187,7 +1188,7 @@ const EditCandidate = () => {
                       type="text"
                       value={edu.content}
                       onChange={(e) => updateEducation(index, 'content', e.target.value)}
-                      placeholder="Tên trường, ngành học..."
+                      placeholder={uiText('Tên trường, ngành học...', 'School name, major...', '学校名、専攻...')}
                       className="col-span-2 px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1208,7 +1209,7 @@ const EditCandidate = () => {
                 onMouseLeave={() => setHoveredAddEducationButton(false)}
               >
                 <Plus className="w-4 h-4" />
-                Thêm học vấn
+                {uiText('Thêm học vấn', 'Add education', '学歴を追加')}
               </button>
             </div>
           </div>
@@ -1217,7 +1218,7 @@ const EditCandidate = () => {
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: '#111827' }}>
               <Briefcase className="w-5 h-5" style={{ color: '#ef4444' }} />
-              Kinh nghiệm làm việc (職歴)
+              {uiText('Kinh nghiệm làm việc (職歴)', 'Work experience (職歴)', '職歴')}
             </h2>
             <div className="space-y-3">
               {(Array.isArray(formData.workExperiences) ? formData.workExperiences : []).map((emp, index) => (
@@ -1243,7 +1244,7 @@ const EditCandidate = () => {
                         type="text"
                         value={emp.period}
                         onChange={(e) => updateEmployment(index, 'period', e.target.value)}
-                        placeholder="Thời gian (YYYY/MM - YYYY/MM)"
+                        placeholder={uiText('Thời gian (YYYY/MM - YYYY/MM)', 'Period (YYYY/MM - YYYY/MM)', '期間（YYYY/MM - YYYY/MM）')}
                         className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1253,7 +1254,7 @@ const EditCandidate = () => {
                         type="text"
                         value={emp.company_name}
                         onChange={(e) => updateEmployment(index, 'company_name', e.target.value)}
-                        placeholder="Tên công ty"
+                        placeholder={uiText('Tên công ty', 'Company name', '会社名')}
                         className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1265,7 +1266,7 @@ const EditCandidate = () => {
                         type="text"
                         value={emp.business_purpose}
                         onChange={(e) => updateEmployment(index, 'business_purpose', e.target.value)}
-                        placeholder="Lĩnh vực kinh doanh (事業目的)"
+                        placeholder={uiText('Lĩnh vực kinh doanh (事業目的)', 'Business field (事業目的)', '事業内容')}
                         className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1275,7 +1276,7 @@ const EditCandidate = () => {
                         type="text"
                         value={emp.scale_role}
                         onChange={(e) => updateEmployment(index, 'scale_role', e.target.value)}
-                        placeholder="Quy mô / Vai trò (規模／役割)"
+                        placeholder={uiText('Quy mô / Vai trò (規模／役割)', 'Scale / Role (規模／役割)', '規模／役割')}
                         className="px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1285,7 +1286,7 @@ const EditCandidate = () => {
                     <textarea
                       value={emp.description}
                       onChange={(e) => updateEmployment(index, 'description', e.target.value)}
-                      placeholder="Mô tả công việc (業務内容)"
+                      placeholder={uiText('Mô tả công việc (業務内容)', 'Job description (業務内容)', '業務内容')}
                       rows={2}
                       className="w-full px-2 py-1.5 border rounded text-sm"
                       style={{
@@ -1296,7 +1297,7 @@ const EditCandidate = () => {
                       type="text"
                       value={emp.tools_tech}
                       onChange={(e) => updateEmployment(index, 'tools_tech', e.target.value)}
-                      placeholder="Công cụ, công nghệ (ツール)"
+                      placeholder={uiText('Công cụ, công nghệ (ツール)', 'Tools, technologies (ツール)', 'ツール')}
                       className="w-full px-2 py-1.5 border rounded text-sm"
                       style={{
                         borderColor: '#d1d5db'
@@ -1317,7 +1318,7 @@ const EditCandidate = () => {
                 onMouseLeave={() => setHoveredAddWorkExperienceButton(false)}
               >
                 <Plus className="w-4 h-4" />
-                Thêm kinh nghiệm
+                {uiText('Thêm kinh nghiệm', 'Add experience', '職歴を追加')}
               </button>
             </div>
           </div>
@@ -1333,7 +1334,7 @@ const EditCandidate = () => {
             </h2>
             {existingCvFile && cvFiles.length === 0 && (
               <div className="mb-4 p-3 rounded-lg" style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', borderWidth: '1px', borderStyle: 'solid' }}>
-                <p className="text-sm mb-2" style={{ color: '#1e3a8a' }}>File CV hiện tại:</p>
+                <p className="text-sm mb-2" style={{ color: '#1e3a8a' }}>{uiText('File CV hiện tại:', 'Current CV file:', '現在のCVファイル:')}</p>
                 <p className="text-xs" style={{ color: '#2563eb' }}>{existingCvFile}</p>
               </div>
             )}
@@ -1345,11 +1346,11 @@ const EditCandidate = () => {
                       <Upload className="w-8 h-8" style={{ color: '#9ca3af' }} />
                     </div>
                     <div>
-                      <p className="text-sm font-bold mb-1" style={{ color: '#111827' }}>Kéo thả file CV vào đây</p>
-                      <p className="text-xs" style={{ color: '#6b7280' }}>hoặc</p>
-                      <p className="text-sm font-medium mt-1" style={{ color: '#ef4444' }}>Chọn file từ máy tính</p>
+                      <p className="text-sm font-bold mb-1" style={{ color: '#111827' }}>{uiText('Kéo thả file CV vào đây', 'Drag and drop CV files here', 'CVファイルをここにドラッグ＆ドロップ')}</p>
+                      <p className="text-xs" style={{ color: '#6b7280' }}>{uiText('hoặc', 'or', 'または')}</p>
+                      <p className="text-sm font-medium mt-1" style={{ color: '#ef4444' }}>{uiText('Chọn file từ máy tính', 'Choose files from your computer', 'パソコンからファイルを選択')}</p>
                     </div>
-                    <p className="text-xs" style={{ color: '#6b7280' }}>Hỗ trợ nhiều file PDF - Tự động trích xuất dữ liệu</p>
+                    <p className="text-xs" style={{ color: '#6b7280' }}>{uiText('Hỗ trợ nhiều file PDF - Tự động trích xuất dữ liệu', 'Multiple PDF files supported - data is extracted automatically', '複数のPDFに対応 - データを自動抽出')}</p>
                   </div>
                   <input
                     id="cv-upload"
@@ -1405,7 +1406,7 @@ const EditCandidate = () => {
                     onMouseEnter={() => setHoveredAddMoreFilesButton(true)}
                     onMouseLeave={() => setHoveredAddMoreFilesButton(false)}
                   >
-                    <Plus className="w-4 h-4" /> Thêm file PDF
+                    <Plus className="w-4 h-4" /> {uiText('Thêm file PDF', 'Add PDF file', 'PDFファイルを追加')}
                   </div>
                   <input
                     id="cv-upload-more"
@@ -1466,7 +1467,7 @@ const EditCandidate = () => {
                     onMouseEnter={() => setHoveredClearAllFilesButton(true)}
                     onMouseLeave={() => setHoveredClearAllFilesButton(false)}
                   >
-                    Xóa tất cả file
+                    {uiText('Xóa tất cả file', 'Remove all files', 'すべてのファイルを削除')}
                   </button>
                 )}
               </div>
@@ -1477,7 +1478,7 @@ const EditCandidate = () => {
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: '#111827' }}>
               <Award className="w-5 h-5" style={{ color: '#ef4444' }} />
-              Kỹ năng & Chứng chỉ (資格)
+              {uiText('Kỹ năng & Chứng chỉ (資格)', 'Skills & certificates (資格)', 'スキル・資格')}
             </h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -1509,11 +1510,11 @@ const EditCandidate = () => {
                       }}
                     />
                   </div>
-                  <p className="text-[10px] mt-1" style={{ color: '#6b7280' }}>Nhập số từ 1 (N1) đến 5 (N5)</p>
+                  <p className="text-[10px] mt-1" style={{ color: '#6b7280' }}>{uiText('Nhập số từ 1 (N1) đến 5 (N5)', 'Enter a number from 1 (N1) to 5 (N5)', '1（N1）から5（N5）の数字を入力')}</p>
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Số năm kinh nghiệm - 経験年数
+                    {uiText('Số năm kinh nghiệm - 経験年数', 'Years of experience - 経験年数', '経験年数')}
                   </label>
                   <input
                     type="number"
@@ -1540,14 +1541,14 @@ const EditCandidate = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Chuyên ngành - 専門分野
+                    {uiText('Chuyên ngành - 専門分野', 'Specialty - 専門分野', '専門分野')}
                   </label>
                   <input
                     type="number"
                     name="specialization"
                     value={formData.specialization}
                     onChange={handleInputChange}
-                    placeholder="ID chuyên ngành"
+                    placeholder={uiText('ID chuyên ngành', 'Specialty ID', '専門分野ID')}
                     min="0"
                       className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
@@ -1565,14 +1566,14 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Bằng cấp - 資格
+                    {uiText('Bằng cấp - 資格', 'Qualification - 資格', '資格')}
                   </label>
                   <input
                     type="number"
                     name="qualification"
                     value={formData.qualification}
                     onChange={handleInputChange}
-                    placeholder="ID bằng cấp"
+                    placeholder={uiText('ID bằng cấp', 'Qualification ID', '資格ID')}
                     min="0"
                       className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
@@ -1591,7 +1592,7 @@ const EditCandidate = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Kỹ năng kỹ thuật (活かせる経験・知識・技術)
+                  {uiText('Kỹ năng kỹ thuật (活かせる経験・知識・技術)', 'Technical skills (活かせる経験・知識・技術)', '活かせる経験・知識・技術')}
                 </label>
                 <textarea
                   name="technicalSkills"
@@ -1615,7 +1616,7 @@ const EditCandidate = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold mb-2" style={{ color: '#111827' }}>
-                  Chứng chỉ (免許・資格)
+                  {uiText('Chứng chỉ (免許・資格)', 'Certificates (免許・資格)', '免許・資格')}
                 </label>
                 <div className="space-y-2">
                   {(Array.isArray(formData.certificates) ? formData.certificates : []).map((cert, index) => (
@@ -1624,7 +1625,7 @@ const EditCandidate = () => {
                         type="text"
                         value={cert.year}
                         onChange={(e) => updateCertificate(index, 'year', e.target.value)}
-                        placeholder="Năm"
+                        placeholder={uiText('Năm', 'Year', '年')}
                         className="w-16 px-2 py-1.5 border rounded text-sm"
                         style={{
                           borderColor: '#d1d5db'
@@ -1634,7 +1635,7 @@ const EditCandidate = () => {
                         type="text"
                         value={cert.month}
                         onChange={(e) => updateCertificate(index, 'month', e.target.value)}
-                        placeholder="Tháng"
+                        placeholder={uiText('Tháng', 'Month', '月')}
                         className="w-16 px-2 py-1.5 border rounded text-sm"
                         style={{
                           borderColor: '#d1d5db'
@@ -1644,7 +1645,7 @@ const EditCandidate = () => {
                         type="text"
                         value={cert.name}
                         onChange={(e) => updateCertificate(index, 'name', e.target.value)}
-                        placeholder="Tên chứng chỉ"
+                        placeholder={uiText('Tên chứng chỉ', 'Certificate name', '資格名')}
                         className="flex-1 px-2 py-1.5 border rounded text-sm"
                         style={{
                           borderColor: '#d1d5db'
@@ -1675,13 +1676,13 @@ const EditCandidate = () => {
                     onMouseLeave={() => setHoveredAddCertificateButton(false)}
                   >
                     <Plus className="w-4 h-4" />
-                    Thêm chứng chỉ
+                    {uiText('Thêm chứng chỉ', 'Add certificate', '資格を追加')}
                   </button>
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-bold mb-2" style={{ color: '#111827' }}>
-                  Công cụ đã học - 学習したツール
+                  {uiText('Công cụ đã học - 学習したツール', 'Tools studied - 学習したツール', '学習したツール')}
                 </label>
                 <div className="space-y-2">
                   {formData.learnedTools.map((tool, index) => (
@@ -1721,13 +1722,13 @@ const EditCandidate = () => {
                     onMouseLeave={() => setHoveredAddLearnedToolButton(false)}
                   >
                     <Plus className="w-4 h-4" />
-                    Thêm công cụ đã học
+                    {uiText('Thêm công cụ đã học', 'Add studied tool', '学習したツールを追加')}
                   </button>
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-bold mb-2" style={{ color: '#111827' }}>
-                  Công cụ có kinh nghiệm - 経験のあるツール
+                  {uiText('Công cụ có kinh nghiệm - 経験のあるツール', 'Tools with experience - 経験のあるツール', '経験のあるツール')}
                 </label>
                 <div className="space-y-2">
                   {formData.experienceTools.map((tool, index) => (
@@ -1767,7 +1768,7 @@ const EditCandidate = () => {
                     onMouseLeave={() => setHoveredAddExperienceToolButton(false)}
                   >
                     <Plus className="w-4 h-4" />
-                    Thêm công cụ có kinh nghiệm
+                    {uiText('Thêm công cụ có kinh nghiệm', 'Add tool with experience', '経験のあるツールを追加')}
                   </button>
                 </div>
               </div>
@@ -1778,18 +1779,18 @@ const EditCandidate = () => {
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
             <h2 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ color: '#111827' }}>
               <UserCircle className="w-5 h-5" style={{ color: '#ef4444' }} />
-              Giới thiệu bản thân (自己PR)
+              {uiText('Giới thiệu bản thân (自己PR)', 'Self-introduction (自己PR)', '自己PR')}
             </h2>
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Tóm tắt nghề nghiệp (職務要約)
+                  {uiText('Tóm tắt nghề nghiệp (職務要約)', 'Career summary (職務要約)', '職務要約')}
                 </label>
                 <textarea
                   name="careerSummary"
                   value={formData.careerSummary}
                   onChange={handleInputChange}
-                  placeholder="Tóm tắt kinh nghiệm làm việc..."
+                  placeholder={uiText('Tóm tắt kinh nghiệm làm việc...', 'Summary of work experience...', '職務経歴の要約...')}
                   rows="2"
                       className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
@@ -1807,13 +1808,13 @@ const EditCandidate = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Điểm mạnh (自己PR)
+                  {uiText('Điểm mạnh (自己PR)', 'Strengths (自己PR)', '自己PR')}
                 </label>
                 <textarea
                   name="strengths"
                   value={formData.strengths}
                   onChange={handleInputChange}
-                  placeholder="Điểm mạnh của bạn..."
+                  placeholder={uiText('Điểm mạnh của bạn...', 'Your strengths...', 'あなたの強み...')}
                   rows="2"
                       className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
@@ -1831,13 +1832,13 @@ const EditCandidate = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Động lực ứng tuyển (志望動機)
+                  {uiText('Động lực ứng tuyển (志望動機)', 'Motivation to apply (志望動機)', '志望動機')}
                 </label>
                 <textarea
                   name="motivation"
                   value={formData.motivation}
                   onChange={handleInputChange}
-                  placeholder="Lý do muốn ứng tuyển..."
+                  placeholder={uiText('Lý do muốn ứng tuyển...', 'Reason for applying...', '応募理由...')}
                   rows="2"
                       className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                       style={{
@@ -1858,12 +1859,12 @@ const EditCandidate = () => {
 
           {/* Preferences - Same as AddCandidate */}
           <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'white', borderColor: '#e5e7eb' }}>
-            <h2 className="text-lg font-bold mb-4" style={{ color: '#111827' }}>Mong muốn (希望)</h2>
+            <h2 className="text-lg font-bold mb-4" style={{ color: '#111827' }}>{uiText('Mong muốn (希望)', 'Preferences (希望)', '希望条件')}</h2>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Lương hiện tại (現在年収)
+                    {uiText('Lương hiện tại (現在年収)', 'Current salary (現在年収)', '現在年収')}
                   </label>
                   <input
                     type="text"
@@ -1887,7 +1888,7 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Lương mong muốn (希望年収)
+                    {uiText('Lương mong muốn (希望年収)', 'Desired salary (希望年収)', '希望年収')}
                   </label>
                   <input
                     type="text"
@@ -1912,7 +1913,7 @@ const EditCandidate = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                  Vị trí mong muốn (希望職種)
+                  {uiText('Vị trí mong muốn (希望職種)', 'Desired position (希望職種)', '希望職種')}
                 </label>
                 <input
                   type="text"
@@ -1937,7 +1938,7 @@ const EditCandidate = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Địa điểm (希望勤務地)
+                    {uiText('Địa điểm (希望勤務地)', 'Location (希望勤務地)', '希望勤務地')}
                   </label>
                   <input
                     type="text"
@@ -1961,7 +1962,7 @@ const EditCandidate = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1" style={{ color: '#111827' }}>
-                    Ngày bắt đầu (希望入社日)
+                    {uiText('Ngày bắt đầu (希望入社日)', 'Start date (希望入社日)', '希望入社日')}
                   </label>
                   <input
                     type="text"

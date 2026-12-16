@@ -28,9 +28,9 @@ router.get('/by-job-pickup/:jobPickupId', jobController.getJobsByJobPickup);
 /**
  * @route   GET /api/ctv/jobs/slug/:slug
  * @desc    Get job by slug (share URL)
- * @access  Public
+ * @access  Public (optional CTV Bearer — cần để pass allowlist sàn DN)
  */
-router.get('/slug/:slug', (req, res, next) => {
+router.get('/slug/:slug', optionalAuthenticateCTV, (req, res, next) => {
   req.params.id = req.params.slug;
   return jobController.getJobById(req, res, next);
 });
@@ -52,9 +52,9 @@ router.get('/:id/download', authenticateCTV, jobController.downloadJobFile);
 /**
  * @route   GET /api/ctv/jobs/:id
  * @desc    Get job by ID (chỉ job đã published)
- * @access  Public
+ * @access  Public (optional CTV Bearer — cần để pass allowlist sàn DN)
  */
-router.get('/:id', jobController.getJobById);
+router.get('/:id', optionalAuthenticateCTV, jobController.getJobById);
 
 export default router;
 

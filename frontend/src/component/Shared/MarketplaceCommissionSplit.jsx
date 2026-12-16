@@ -92,9 +92,10 @@ function MarketplaceCommissionBreakdownTooltip({ split, language }) {
 }
 
 /**
- * Phí DN và phí sàn là hai % độc lập (cùng đơn vị thu nhập năm):
- *   phí bạn nhận = phí DN − phí sàn   (vd. 35 − 20 = 15)
- * Phí cố định: trừ đúng % phí sàn khỏi số tiền DN (không nhân level ranking).
+ * Phí sàn là % trên phí DN (không nhân level ranking):
+ *   phí CTV nhận = phí DN × (100 − platformFeePercent) / 100
+ *   (vd. 30% × 70% = 21%; phần sàn = 30% × 30% = 9%)
+ * Phí cố định: trừ đúng % phí sàn khỏi số tiền DN.
  */
 export function computeMarketplaceCommissionSplit({
   job,
@@ -154,15 +155,16 @@ export function computeMarketplaceCommissionSplit({
     };
   }
 
-  // percent (mặc định cho job DN trên sàn): hiển thị %, trừ thẳng phí sàn
+  // percent (mặc định cho job DN trên sàn): CTV = job% × (100 − platformFee%) / 100
   const jobPercent = resolveJobPercent();
   if (!Number.isFinite(jobPercent) || jobPercent <= 0) return null;
-  const agentPercent = Math.max(0, jobPercent - platformPct);
+  const platformPctOfFee = jobPercent * (platformPct / 100);
+  const agentPercent = Math.max(0, jobPercent * ((100 - platformPct) / 100));
   return {
     displayMode: 'percent',
     platformFeePercent: platformPct,
     customerFeeText: formatMarketplacePercentOfAnnual(jobPercent, language),
-    serviceFeeText: `${platformPct}%`,
+    serviceFeeText: formatMarketplacePercentOfAnnual(platformPctOfFee, language),
     agentFeeText: formatMarketplacePercentOfAnnual(agentPercent, language),
   };
 }

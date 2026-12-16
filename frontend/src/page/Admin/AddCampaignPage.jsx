@@ -16,6 +16,7 @@ import {
   Briefcase,
   Image as ImageIcon,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const LANG_TABS = [
   { key: 'vi', labelKey: 'addCampaignLangVi' },
@@ -289,11 +290,11 @@ const AddCampaignPage = () => {
         const cu = res.data.campaign.coverUrl ?? res.data.key ?? '';
         setFormData((prev) => ({ ...prev, coverUrl: cu }));
       } else {
-        alert(res?.message || 'Upload ảnh cover thất bại');
+        alert(res?.message || uiText('Upload ảnh cover thất bại', 'Cover image upload failed', 'カバー画像のアップロードに失敗しました'));
       }
     } catch (err) {
       console.error(err);
-      alert(err.message || 'Upload ảnh cover thất bại');
+      alert(err.message || uiText('Upload ảnh cover thất bại', 'Cover image upload failed', 'カバー画像のアップロードに失敗しました'));
     } finally {
       setCoverUploading(false);
       e.target.value = '';
@@ -404,11 +405,11 @@ const AddCampaignPage = () => {
               <div>
                 <label className="block text-xs font-semibold mb-2 flex items-center gap-1.5" style={{ color: '#111827' }}>
                   <ImageIcon className="w-3.5 h-3.5" style={{ color: '#2563eb' }} />
-                  {t.addCampaignCoverLabel || 'Ảnh cover'}
+                  {t.addCampaignCoverLabel || uiText('Ảnh cover', 'Cover image', 'カバー画像')}
                 </label>
                 {!campaignId ? (
                   <p className="text-[11px]" style={{ color: '#6b7280' }}>
-                    {t.addCampaignCoverHintCreate || 'Lưu chiến dịch trước; sau đó bạn có thể tải ảnh cover tại đây.'}
+                    {t.addCampaignCoverHintCreate || uiText('Lưu chiến dịch trước; sau đó bạn có thể tải ảnh cover tại đây.', 'Save the campaign first; then you can upload a cover image here.', '先にキャンペーンを保存してください。その後ここでカバー画像をアップロードできます。')}
                   </p>
                 ) : (
                   <>
@@ -430,7 +431,7 @@ const AddCampaignPage = () => {
                     />
                     {coverUploading ? (
                       <p className="mt-1 text-[11px]" style={{ color: '#2563eb' }}>
-                        {t.uploadingLabel || 'Đang tải...'}
+                        {t.uploadingLabel || uiText('Đang tải...', 'Loading...', '読み込み中...')}
                       </p>
                     ) : null}
                   </>

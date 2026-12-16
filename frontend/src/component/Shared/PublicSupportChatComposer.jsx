@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { ImagePlus, X, Paperclip } from 'lucide-react';
 import { canSendSupportChatMessage } from '../../utils/publicSupportChatUi';
+import { uiText } from '../../utils/uiText.js';
 
 const VARIANTS = {
   default: {
@@ -36,8 +37,8 @@ export default function PublicSupportChatComposer({
   onSend,
   sending = false,
   disabled = false,
-  placeholder = 'Nhập tin nhắn…',
-  sendLabel = 'Gửi',
+  placeholder = uiText('Nhập tin nhắn…', 'Type a message…', 'メッセージを入力…'),
+  sendLabel = uiText('Gửi', 'Send', '送信'),
   attachment = null,
   onAttachmentChange,
   accept = 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar',
@@ -71,7 +72,7 @@ export default function PublicSupportChatComposer({
             type="button"
             onClick={() => onAttachmentChange?.(null)}
             className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-600"
-            aria-label="Xóa tệp đính kèm"
+            aria-label={uiText('Xóa tệp đính kèm', 'Remove attachment', '添付を削除')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -94,7 +95,7 @@ export default function PublicSupportChatComposer({
           onClick={pickFile}
           disabled={disabled || sending}
           className={styles.attachBtn}
-          title="Đính kèm ảnh hoặc tệp"
+          title={uiText('Đính kèm ảnh hoặc tệp', 'Attach an image or file', '画像またはファイルを添付')}
         >
           <ImagePlus className={styles.attachIcon} />
         </button>
@@ -104,7 +105,7 @@ export default function PublicSupportChatComposer({
           onKeyDown={handleKeyDown}
           rows={1}
           disabled={disabled || sending}
-          placeholder={`${placeholder} (Ctrl+Enter gửi)`}
+          placeholder={uiText(`${placeholder} (Ctrl+Enter gửi)`, `${placeholder} (Ctrl+Enter to send)`, `${placeholder}（Ctrl+Enterで送信）`)}
           className={styles.textarea}
         />
         <button type="button" disabled={!canSend} onClick={() => onSend?.()} className={styles.sendBtn}>

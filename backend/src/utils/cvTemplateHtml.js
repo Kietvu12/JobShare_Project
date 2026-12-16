@@ -73,8 +73,18 @@ export function normalizeCvForTemplate(cv) {
   const hasSpouseVal = raw.hasSpouse ?? raw.spouse;
   const hasSpouse = (hasSpouseVal === '有' || hasSpouseVal === '無') ? hasSpouseVal : (hasSpouseVal === 1 || hasSpouseVal === '1' ? '有' : (hasSpouseVal === 0 || hasSpouseVal === '0' ? '無' : ''));
   const spouseDependent = raw.spouseDependent === 1 || raw.spouseDependent === '1' ? '有' : (raw.spouseDependent === 0 || raw.spouseDependent === '0' ? '無' : '');
-  const currentSalary = raw.currentIncome != null ? `${raw.currentIncome}万円` : (raw.currentSalary || '');
-  const desiredSalary = raw.desiredIncome != null ? `${raw.desiredIncome}万円` : (raw.desiredSalary || '');
+  const formatManYen = (v) => {
+    if (v == null || v === '') return '';
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return String(v);
+    const manYen = n >= 10000 ? n / 10000 : n;
+    const formatted = Number.isInteger(manYen)
+      ? String(manYen)
+      : manYen.toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+    return `${formatted}万円`;
+  };
+  const currentSalary = raw.currentIncome != null ? formatManYen(raw.currentIncome) : (raw.currentSalary || '');
+  const desiredSalary = raw.desiredIncome != null ? formatManYen(raw.desiredIncome) : (raw.desiredSalary || '');
   const desiredLocation = raw.desiredWorkLocation || raw.desiredLocation || '';
   const desiredStartDate = raw.nyushaTime || raw.desiredStartDate || '';
   const visaDate = raw.visaExpirationDate;
@@ -603,6 +613,7 @@ export function generateCvTemplateHtml(cv, options = {}) {
   const learnedList = (d.learnedTools || []).filter(t => t != null);
   const expList = (d.experienceTools || []).filter(t => t != null);
   const toolsRowCount = Math.max(1, learnedList.length, expList.length);
+  const labelColWidth = '13%'; // cột nhãn trái — thẳng hàng personalGrid cột 1
   const toolsTableHtml = cvTemplate === 'cv_technical' ? `
   <!-- 使用可能ツール・ソフトウェア等枠 (CV Technical): dữ liệu từ 24 & 25, không checkbox, mỗi ô = [tên | ghi chú] -->
   ${openFixedTable(layoutMap, L('rirekisho', 'tools'), [13, 21, 22, 22, 22], 'font-size:10px;border:1px solid #1f2937;margin-top:8px')}
@@ -656,7 +667,6 @@ export function generateCvTemplateHtml(cv, options = {}) {
   const showCertItTable = certItVisibleRowCount > 0;
   const certItTitleRowSpan = certItVisibleRowCount + 1;
   const certItColPercents = [13, 9, 11, 11, 10, 31, 15];
-  const labelColWidth = '13%'; // cột nhãn trái — thẳng hàng personalGrid cột 1
   /** 日本滞在目的 — đồng bộ 在留資格 từ form (không còn checkbox cố định). */
   const stayPurposeDisplay = d.jpResidenceStatus || d.stayPurpose || '';
 
@@ -1038,7 +1048,6 @@ ${(() => {
       return Array.from({ length: blockCount }, (_, blockIndex) => {
         const emp = list[blockIndex] || {};
         const label = labels[blockIndex] || `【職歴${blockIndex + 1}】`;
-        const pd = defaultPeriods[blockIndex] || '';
         const companyFallback = emp.company_name || emp.companyName || emp.company || emp.companyKanji || emp.companyJa || '';
         const positionFallback = emp.companyRole || emp.company_role || emp.position_role || emp.position_name || emp.positionName || emp.position || emp.role || emp.jobTitle || '';
         const locationFallback = emp.location || emp.workLocation || emp.work_location || emp.employmentPlace || emp.employment_place || '';

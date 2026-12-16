@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Send, Calendar, Clock, MessageCircle, Plus, Camera, X, DollarSign, RefreshCw, Paperclip, FileText, Archive, PanelRight } from 'lucide-react';
 import apiService from '../../services/api';
 import NominationChatContactBar from './NominationChatContactBar';
-import { getJobApplicationStatus, getJobApplicationStatusOptionsByLanguage, getJobApplicationStatusLabelByLanguage, JOB_APPLICATION_STATUS_MAX } from '../../utils/jobApplicationStatus';
-import { getBusinessStatusOptions } from '../../utils/businessApplicationStatusFlow';
+import { getJobApplicationStatus, getJobApplicationStatusOptionsByLanguage, JOB_APPLICATION_STATUS_MAX } from '../../utils/jobApplicationStatus';
+import { resolveApplicationStatusLabel, getBusinessStatusOptions } from '../../utils/businessApplicationStatusFlow';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import StatusChangeMessageCard from './StatusChangeMessageCard';
@@ -17,6 +17,7 @@ import {
 } from '../../utils/nominationIntroMessage.js';
 import { textMayContainPhoneNumber } from '../../utils/chatPhoneDetect.js';
 import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography';
+import { uiText } from '../../utils/uiText.js';
 
 /** Đồng bộ logic folder với NominationDetailContent (cvPath → snapshot gốc / template) */
 function parseNominationCvPath(cvPath) {
@@ -157,6 +158,8 @@ const NominationChat = ({
   onScheduleInterview,
   onScheduleNyusha,
   collaboratorId,
+  /** { sourceType, job, businessId } — nhãn trạng thái Sàn CTV (không hiện WS screening) */
+  statusLabelContext = null,
   currentStatus,
   onStatusUpdated,
   introCandidateName = '—',
@@ -204,7 +207,7 @@ const NominationChat = ({
   const getMessageAuthor = (message) => {
     if (message.senderType === 1) return message.admin?.name || message.readByAdmin?.name || 'Admin';
     if (message.senderType === 2) return message.collaborator?.name || 'CTV';
-    if (message.senderType === 5) return message.business?.companyName || message.business?.contactName || 'Doanh nghiệp';
+    if (message.senderType === 5) return message.business?.companyName || message.business?.contactName || uiText('Doanh nghiệp', 'Business', '企業');
     return 'System';
   };
 
@@ -325,11 +328,19 @@ const NominationChat = ({
 
   useEffect(() => {
     loadMessages();
-    // Poll for new messages every 3 seconds
+    // Poll for new messages every 3 seconds (pause when tab hidden)
     const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       loadMessages();
     }, 3000);
-    return () => clearInterval(interval);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') loadMessages();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [jobApplicationId, userType]);
 
   const loadPaymentRequest = async () => {
@@ -738,7 +749,7 @@ const NominationChat = ({
       return;
     }
     if (changeStatusAttachReason && !changeStatusReason.trim()) {
-      alert(t.chatReasonRequired || 'Vui lòng nhập lý do.');
+      alert(t.chatReasonRequired || uiText('Vui lòng nhập lý do.', 'Please enter a reason.', '理由を入力してください。'));
       return;
     }
     if (statusNum === interviewScheduleStatus) {
@@ -837,7 +848,7 @@ const NominationChat = ({
           setChangeStatusNyushaDate('');
           loadMessages();
           if (onStatusUpdated) onStatusUpdated();
-          alert(response.message || (t.updateSuccess || 'Cập nhật trạng thái thành công.'));
+          alert(response.message || (t.updateSuccess || uiText('Cập nhật trạng thái thành công.', 'Status updated successfully.', 'ステータスを更新しました。')));
         } else {
           alert(response.message || t.chatErrorStatusChangeFailed);
         }
@@ -858,7 +869,7 @@ const NominationChat = ({
           setChangeStatusAmount('');
           loadMessages();
           if (onStatusUpdated) onStatusUpdated();
-          alert(response.message || (t.updateSuccess || 'Cập nhật trạng thái thành công.'));
+          alert(response.message || (t.updateSuccess || uiText('Cập nhật trạng thái thành công.', 'Status updated successfully.', 'ステータスを更新しました。')));
         } else {
           alert(response.message || t.chatErrorStatusChangeFailed);
         }
@@ -991,14 +1002,24 @@ const NominationChat = ({
     }
   };
 
+  const isMarketplaceThread = Boolean(
+    statusLabelContext?.businessId
+    || statusLabelContext?.sourceType === 'ctv_marketplace'
+    || statusLabelContext?.sourceType === 'ctv_nomination'
+    || responsibleContact?.chatMode === 'marketplace'
+  );
+
   const formatSenderLabel = (message, adminName) => {
     if (message.senderType === 1) {
-      return (t.chatSenderAdmin || 'Người gửi: {name}').replace('{name}', adminName || 'Admin');
+      const adminLabel = isMarketplaceThread
+        ? (t.chatSenderWs || uiText('Người gửi: WS ({name})', 'Sender: WS ({name})', '送信者: WS（{name}）'))
+        : (t.chatSenderAdmin || 'Người gửi: {name}');
+      return adminLabel.replace('{name}', adminName || 'Admin');
     }
     if (message.senderType === 2) return t.chatSenderCtv || 'Người gửi: CTV';
     if (message.senderType === 5) {
-      const name = message.business?.companyName || 'Doanh nghiệp';
-      return (t.chatSenderBusiness || 'Người gửi: {name}').replace('{name}', name);
+      const name = message.business?.companyName || responsibleContact?.businessName || uiText('Doanh nghiệp', 'Business', '企業');
+      return (t.chatSenderBusiness || uiText('Người gửi: {name}', 'Sender: {name}', '送信者: {name}')).replace('{name}', name);
     }
     return t.chatSenderSystem || 'Người gửi: Hệ thống';
   };
@@ -1013,8 +1034,23 @@ const NominationChat = ({
   };
 
   const formatCtvSeenLabel = (seen) => (seen ? (t.chatCtvSeen || 'CTV đã xem') : (t.chatCtvNotSeen || 'CTV chưa xem'));
+  const formatBusinessSeenLabel = (seen) => (
+    seen
+      ? (t.chatBusinessSeen || uiText('DN đã xem', 'Business has seen', '企業が既読'))
+      : (t.chatBusinessNotSeen || uiText('DN chưa xem', 'Business has not seen', '企業未読'))
+  );
 
-  const statusLabel = getJobApplicationStatusLabelByLanguage(statusFormStatus, language);
+  const statusLabel = resolveApplicationStatusLabel(statusFormStatus, language, {
+    ...(statusLabelContext || {}),
+    collaboratorId: statusLabelContext?.collaboratorId ?? collaboratorId,
+  });
+
+  const marketplaceHeaderFallback =
+    responsibleContact?.businessName
+    || uiText('Doanh nghiệp', 'Business', '企業');
+  const resolvedMobileHeaderName = mobileHeaderName
+    || (userType === 'ctv' && isMarketplaceThread ? marketplaceHeaderFallback : '')
+    || t.chatTitle;
 
   const embeddedBusiness = embeddedPanel && userType === 'business';
   const bubbleRightBg = embeddedBusiness ? '#0077B6' : BUBBLE_RIGHT_BG;
@@ -1033,7 +1069,7 @@ const NominationChat = ({
     >
       {embeddedPanel && !hideEmbeddedHeader ? (
         <div className={`shrink-0 border-b border-slate-100 bg-white ${embeddedBusiness ? 'px-3.5 py-2.5 sm:px-4' : 'px-3 py-2'}`}>
-          <p className={`truncate font-semibold text-slate-900 ${embeddedBusiness ? BUSINESS_HP_TEXT.bodyLg : 'text-xs'}`}>{mobileHeaderName || t.chatTitle}</p>
+          <p className={`truncate font-semibold text-slate-900 ${embeddedBusiness ? BUSINESS_HP_TEXT.bodyLg : 'text-xs'}`}>{resolvedMobileHeaderName}</p>
           {introJobTitle && introJobTitle !== '—' ? (
             <p className={`truncate text-slate-500 ${embeddedBusiness ? BUSINESS_HP_TEXT.caption : 'text-[10px]'}`}>{introJobTitle}</p>
           ) : null}
@@ -1047,7 +1083,7 @@ const NominationChat = ({
             <h3
               className="hidden min-w-0 items-center gap-2 text-sm font-bold sm:flex"
               style={{ color: '#111827' }}
-              title={userType === 'admin' && chatWithApplicant ? 'Trao đổi với ứng viên (đơn từ landing)' : undefined}
+              title={userType === 'admin' && chatWithApplicant ? uiText('Trao đổi với ứng viên (đơn từ landing)', 'Chat with the candidate (application from landing page)', '候補者とのやり取り（ランディングページからの応募）') : undefined}
             >
               <span
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full sm:h-auto sm:w-auto sm:rounded-none"
@@ -1055,17 +1091,17 @@ const NominationChat = ({
               >
                 <MessageCircle className="h-4 w-4 flex-shrink-0" style={{ color: '#4f46e5' }} />
               </span>
-              <span className="truncate">{mobileHeaderName || t.chatTitle}</span>
+              <span className="truncate">{resolvedMobileHeaderName}</span>
             </h3>
             <div className="flex min-w-0 items-center gap-2 sm:hidden">
               <div
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase"
                 style={{ backgroundColor: '#e0e7ff', color: '#4338ca' }}
               >
-                {mobileHeaderAvatar || 'C'}
+                {mobileHeaderAvatar || (userType === 'ctv' && isMarketplaceThread ? 'D' : 'C')}
               </div>
               <p className="truncate text-sm font-semibold" style={{ color: '#111827' }}>
-                {mobileHeaderName || t.chatTitle}
+                {resolvedMobileHeaderName}
               </p>
             </div>
           </div>
@@ -1129,7 +1165,7 @@ const NominationChat = ({
                 <DollarSign className="h-3.5 w-3.5" />
                 {t.chatPaymentRequest}
               </span>
-              <span>{t.chatAmount}: {(paymentRequest.amount ?? 0).toLocaleString(dateLocale)}đ</span>
+              <span>{t.chatAmount}: {(paymentRequest.amount ?? 0).toLocaleString(dateLocale)}{uiText('đ', 'VND', 'VND')}</span>
               <span className="rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: '#dcfce7', color: '#166534' }}>
                 {paymentStatusLabel(paymentRequest.status)}
               </span>
@@ -1287,7 +1323,7 @@ const NominationChat = ({
               {statusFormAttachReason && (
                 <div>
                   <label className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
-                    Lý do:
+                    {uiText('Lý do:', 'Reason:', '理由:')}
                   </label>
                   <textarea
                     value={statusFormReason}
@@ -1417,7 +1453,10 @@ const NominationChat = ({
                   const messageDisplayContent = nominationIntro
                     ? getNominationIntroDisplayContent(message.content)
                     : message.content;
-                  const effectiveSenderType = nominationIntro ? 1 : message.senderType;
+                  // Intro is platform system copy — don't frame it as Admin on marketplace CTV↔DN threads
+                  const effectiveSenderType = nominationIntro
+                    ? (isMarketplaceThread ? 3 : 1)
+                    : message.senderType;
                   const isSender =
                     userType === 'admin'
                       ? effectiveSenderType === 1
@@ -1550,7 +1589,13 @@ const NominationChat = ({
                             {showSenderForAdmin && isAdminMessage && <p>{ctvSeenLabel}</p>}
                             {showSenderForAdmin && isCTVMessage && <p>{adminSeenByLabel}</p>}
                             {showSenderForCTV && isAdminMessage && <p>{senderLabel}</p>}
-                            {showSenderForCTV && isSender && <p>{adminSeenByLabel || (t.chatAdminsSeenListEmpty || 'Những admin đã xem')}</p>}
+                            {showSenderForCTV && isSender && (
+                              <p>
+                                {isMarketplaceThread
+                                  ? formatBusinessSeenLabel(Boolean(message.isReadByBusiness))
+                                  : (adminSeenByLabel || (t.chatAdminsSeenListEmpty || 'Những admin đã xem'))}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1661,7 +1706,13 @@ const NominationChat = ({
                           {userType === 'admin' && isBusinessMessage && <span className="whitespace-nowrap">{senderLabel}</span>}
                           {userType === 'ctv' && isAdminMessage && <span className="whitespace-nowrap">{senderLabel}</span>}
                           {userType === 'ctv' && isBusinessMessage && <span className="whitespace-nowrap">{senderLabel}</span>}
-                          {userType === 'ctv' && isSender && <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap overflow-hidden text-ellipsis">{adminSeenByLabel || (t.chatAdminsSeenListEmpty || 'Những admin đã xem')}</span>}
+                          {userType === 'ctv' && isSender && (
+                            <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap overflow-hidden text-ellipsis">
+                              {isMarketplaceThread
+                                ? formatBusinessSeenLabel(Boolean(message.isReadByBusiness))
+                                : (adminSeenByLabel || (t.chatAdminsSeenListEmpty || 'Những admin đã xem'))}
+                            </span>
+                          )}
                           {userType === 'business' && !isSender && <span className="whitespace-nowrap">{senderLabel}</span>}
                         </div>
                       </div>
@@ -1717,7 +1768,7 @@ const NominationChat = ({
             }`}
             style={{ borderColor: '#e5e7eb', color: '#64748b', backgroundColor: '#fff' }}
             disabled={sending}
-            aria-label="Đính kèm"
+            aria-label={uiText('Đính kèm', 'Attach', '添付')}
           >
             {embeddedPanel ? <Paperclip className="h-4 w-4" /> : (
               <>
@@ -1971,7 +2022,7 @@ const NominationChat = ({
                 {changeStatusAttachReason && (
                   <div className="mt-2">
                     <label className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
-                      Lý do:
+                      {uiText('Lý do:', 'Reason:', '理由:')}
                     </label>
                     <textarea
                       value={changeStatusReason}
@@ -2038,7 +2089,7 @@ const NominationChat = ({
                     style={{ borderColor: '#e5e7eb' }}
                   />
                   <p className="text-xs mt-1" style={{ color: '#6b7280' }}>
-                    {t.chatPaymentRequestCreatedPaid || 'Sẽ tạo đơn thanh toán với trạng thái Đã thanh toán.'}
+                    {t.chatPaymentRequestCreatedPaid || uiText('Sẽ tạo đơn thanh toán với trạng thái Đã thanh toán.', 'A payment request will be created with the status Paid.', '支払い済みステータスで支払い依頼が作成されます。')}
                   </p>
                 </div>
               )}

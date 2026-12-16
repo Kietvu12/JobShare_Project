@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Thông báo trượt vào từ bên phải (góc dưới), có nút đóng X.
@@ -45,7 +46,7 @@ export default function SlideInNotice({
             type="button"
             onClick={onClose}
             className="absolute right-2 top-2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Đóng"
+            aria-label={uiText('Đóng', 'Close', '閉じる')}
           >
             <X className="h-4 w-4" />
           </button>

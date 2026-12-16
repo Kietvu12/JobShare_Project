@@ -407,6 +407,9 @@ export default function ScoutCandidateDetail() {
           if (user) {
             localStorage.setItem('user', JSON.stringify({ ...user, credit: res.data.credit }))
           }
+          window.dispatchEvent(new CustomEvent('business-credit:updated', {
+            detail: { credit: res.data.credit },
+          }))
         }
         closeActionModal()
         openNoticeModal(
@@ -902,27 +905,36 @@ export default function ScoutCandidateDetail() {
                     <Check {...SCOUT_DETAIL_ICON_MD} color="#047857" aria-hidden />
                     {cd.unlockedCredit.title}
                   </div>
-                  <div className="flex flex-col gap-1.5 sm:flex-row">
+                  <div className="flex flex-col gap-1.5">
                     <button
                       type="button"
-                      onClick={handleDownloadOriginalCv}
-                      disabled={downloadingCv}
-                      className="scout-detail-body inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#0077B6]/35 bg-white py-2 font-semibold text-[#0077B6] hover:bg-[#e8f4fa]/60 disabled:opacity-60"
+                      onClick={() => setAttachJobOpen(true)}
+                      className="scout-detail-body inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0077B6] py-2 font-semibold text-white hover:bg-[#006399]"
                     >
-                      {downloadingCv ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
-                      )}
-                      {downloadingCv ? cd.unlockedCredit.downloading : cd.unlockedCredit.downloadCv}
+                      {cd.unlockedCredit.createNomination}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/business/applications')}
-                      className="scout-detail-body flex-1 rounded-lg border border-slate-200 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      {cd.unlockedCredit.viewApplications}
-                    </button>
+                    <div className="flex flex-col gap-1.5 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={handleDownloadOriginalCv}
+                        disabled={downloadingCv}
+                        className="scout-detail-body inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#0077B6]/35 bg-white py-2 font-semibold text-[#0077B6] hover:bg-[#e8f4fa]/60 disabled:opacity-60"
+                      >
+                        {downloadingCv ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        {downloadingCv ? cd.unlockedCredit.downloading : cd.unlockedCredit.downloadCv}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/business/applications')}
+                        className="scout-detail-body flex-1 rounded-lg border border-slate-200 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        {cd.unlockedCredit.viewApplications}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

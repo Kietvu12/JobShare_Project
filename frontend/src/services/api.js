@@ -3,7 +3,8 @@
  * Tránh 404 "Route not found" khi VITE_API_BASE_URL thiếu /api (vd: http://localhost:3000).
  */
 import { downloadAuthenticatedFileUrl } from '../utils/safeFileDownload.js';
-import { jdBuilderChatLocaleFromUiLocale } from '../utils/jdTranslation.js';
+import { jdBuilderChatLocaleFromUiLocale } from '../utils/jdLocale.js';
+import { uiText } from '../utils/uiText.js';
 
 function ensureApiSuffix(url) {
   if (!url || typeof url !== 'string') return url;
@@ -126,7 +127,8 @@ function shouldEndAdminOrCtvSession(status, data) {
   if (code === 'NO_TOKEN') return false;
   if (code && SESSION_END_CODES.has(code)) return true;
   const m = String(data.message || '').toLowerCase();
-  return /invalid or expired|token không hợp lệ|phiên đăng nhập đã hết hạn/.test(m);
+  // Backend dịch message theo Accept-Language (vi/en/ja) nên cần nhận diện cả 3 ngôn ngữ.
+  return /invalid or expired|token không hợp lệ|phiên đăng nhập đã hết hạn|session has expired|トークンが無効|ログインセッションの有効期限/.test(m);
 }
 
 /**
@@ -178,6 +180,8 @@ const AI_API_BASE_DEFAULT = 'https://ws-jobshare.com/api_ai';
 
 /** Số kết quả match tối đa (query `top_k`). */
 const DEFAULT_AI_MATCH_TOP_K = 20;
+/** Timeout AI matching — tránh spinner treo vô hạn khi service không phản hồi. */
+const AI_MATCH_FETCH_TIMEOUT_MS = 20000;
 
 function getAiApiBaseUrl() {
   const fromEnv = import.meta.env.VITE_AI_API_BASE_URL;
@@ -185,6 +189,30 @@ function getAiApiBaseUrl() {
     return fromEnv.trim().replace(/\/+$/, '');
   }
   return AI_API_BASE_DEFAULT;
+}
+
+async function fetchAiWithTimeout(url, init = {}, timeoutMs = AI_MATCH_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if (e?.name === 'AbortError') {
+      const err = new Error(uiText('AI matching hết thời gian chờ', 'AI matching timed out', 'AIマッチングがタイムアウトしました'));
+      err.status = 408;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 function getAuthHeadersForMultipart() {
@@ -230,7 +258,7 @@ async function handleAiJsonResponse(response) {
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    const error = new Error(response.status ? `HTTP ${response.status}: ${response.statusText}` : 'Phản hồi không hợp lệ');
+    const error = new Error(response.status ? `HTTP ${response.status}: ${response.statusText}` : uiText('Phản hồi không hợp lệ', 'Invalid response', 'レスポンスが無効です'));
     error.status = response.status;
     throw error;
   }
@@ -476,14 +504,18 @@ const handleResponse = async (response) => {
     // Proxy trả HTML (vd: 413 Request Entity Too Large)
     if (response.status === 413) {
       const error = new Error(
-        `Dung lượng request quá lớn (file/ảnh). Vui lòng giảm kích thước file hoặc nhờ quản trị viên cấu hình Nginx: client_max_body_size ${UPLOAD_LIMIT_MB}m;`
+        uiText(
+          `Dung lượng request quá lớn (file/ảnh). Vui lòng giảm kích thước file hoặc nhờ quản trị viên cấu hình Nginx: client_max_body_size ${UPLOAD_LIMIT_MB}m;`,
+          `The request is too large (file/image). Please reduce the file size or ask an administrator to configure Nginx: client_max_body_size ${UPLOAD_LIMIT_MB}m;`,
+          `リクエストサイズが大きすぎます（ファイル/画像）。ファイルサイズを小さくするか、管理者にNginxの設定 client_max_body_size ${UPLOAD_LIMIT_MB}m; を依頼してください。`,
+        )
       );
       error.status = 413;
       error.data = { message: error.message };
       throw error;
     }
     const error = new Error(
-      response.status ? `Lỗi ${response.status}: ${response.statusText}` : 'Phản hồi không hợp lệ'
+      response.status ? `${uiText('Lỗi', 'Error', 'エラー')} ${response.status}: ${response.statusText}` : uiText('Phản hồi không hợp lệ', 'Invalid response', 'レスポンスが無効です')
     );
     error.status = response.status;
     error.data = {};
@@ -515,7 +547,7 @@ function isNumericJobId(value) {
 async function fetchJobDetailByIdOrSlug(scopePath, jobIdOrSlug, fetchOptions = {}) {
   const key = decodeURIComponent(String(jobIdOrSlug || '').trim());
   if (!key) {
-    const error = new Error('Không tìm thấy việc làm');
+    const error = new Error(uiText('Không tìm thấy việc làm', 'Job not found', '求人が見つかりません'));
     error.status = 404;
     throw error;
   }
@@ -550,7 +582,7 @@ async function fetchJobDetailByIdOrSlug(scopePath, jobIdOrSlug, fetchOptions = {
       || String(job.jobCode || '').trim() === key
   );
   if (!matched?.id) {
-    throw directError || Object.assign(new Error('Không tìm thấy việc làm'), { status: 404 });
+    throw directError || Object.assign(new Error(uiText('Không tìm thấy việc làm', 'Job not found', '求人が見つかりません')), { status: 404 });
   }
 
   return fetchOne(String(matched.id));
@@ -956,7 +988,7 @@ const apiService = {
         if (error?.status !== 404) throw error;
       }
     }
-    throw lastError || new Error('Không thể gửi yêu cầu dịch vụ');
+    throw lastError || new Error(uiText('Không thể gửi yêu cầu dịch vụ', 'Unable to submit the service request', 'サービスリクエストを送信できませんでした'));
   },
 
   getBusinessCreditRequestById: async (id) => {
@@ -2594,40 +2626,8 @@ const apiService = {
         : getAuthHeaders(),
       body: isFormData ? formData : JSON.stringify(formData)
     });
-    const result = await handleResponse(response);
-
-    // Fallback: nếu backend chưa tạo được tin nhắn mặc định thì frontend tự tạo 1 tin nhắn hệ thống.
-    try {
-      const createdJobApp = result?.data?.jobApplication;
-      const jobApplicationId = createdJobApp?.id;
-      if (jobApplicationId) {
-        const messagesRes = await fetch(`${API_BASE_URL}/ctv/messages/job-application/${jobApplicationId}`, {
-          method: 'GET',
-          headers: getAuthHeaders()
-        });
-        const messagesData = await handleResponse(messagesRes);
-        const existingMessages = messagesData?.data?.messages || [];
-
-        if (Array.isArray(existingMessages) && existingMessages.length === 0) {
-          const candidateName = createdJobApp?.cv?.name || 'ứng viên';
-          const jobTitle = createdJobApp?.job?.title || createdJobApp?.title || '';
-          const introMessage = `Cảm ơn bạn đã tiến cử ${candidateName} tới job: ${jobTitle}`;
-          await fetch(`${API_BASE_URL}/ctv/messages`, {
-            method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({
-              jobApplicationId: parseInt(jobApplicationId, 10),
-              content: introMessage,
-              senderType: 3
-            })
-          }).then(handleResponse);
-        }
-      }
-    } catch (err) {
-      console.warn('[createJobApplication] Intro message fallback failed:', err?.message || err);
-    }
-
-    return result;
+    // Không chờ fallback message trên đường nóng — backend đã tạo intro nền sau 201
+    return handleResponse(response);
   },
 
   /**
@@ -4925,10 +4925,11 @@ const apiService = {
    * Stream notifications (SSE-like)
    * Lưu ý: không dùng handleResponse vì cần đọc response body dạng stream.
    */
-  streamCTVNotifications: async () => {
+  streamCTVNotifications: async ({ signal } = {}) => {
     return fetch(`${API_BASE_URL}/ctv/notifications/stream`, {
       method: 'GET',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      signal,
     });
   },
 
@@ -5452,7 +5453,7 @@ const apiService = {
     const base = getAiApiBaseUrl();
     const qs = new URLSearchParams({ top_k: String(topK) });
     const url = `${base}/v2/matching/match/cv/${encodeURIComponent(cvId)}/jobs?${qs.toString()}`;
-    const response = await fetch(url, { method: 'GET' });
+    const response = await fetchAiWithTimeout(url, { method: 'GET', signal: options.signal });
     return handleAiJsonResponse(response);
   },
 
@@ -5473,7 +5474,7 @@ const apiService = {
    * Trả về điểm matching + lý do matching cho từng cặp job/CV được truyền vào.
    * Không truyền top_k → lấy toàn bộ kết quả match trong cv_ids.
    */
-  getAiMatchScoreForJobCv: async ({ job_id, top_k, cv_ids = [] }) => {
+  getAiMatchScoreForJobCv: async ({ job_id, top_k, cv_ids = [], signal } = {}) => {
     const base = getAiApiBaseUrl();
     const body = {
       job_id: String(job_id),
@@ -5482,10 +5483,11 @@ const apiService = {
     if (top_k != null) {
       body.top_k = Math.max(1, Number(top_k) || 5);
     }
-    const response = await fetch(`${base}/v2/matching/ctv/match`, {
+    const response = await fetchAiWithTimeout(`${base}/v2/matching/ctv/match`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal,
     });
     return handleAiJsonResponse(response);
   },
@@ -5582,6 +5584,38 @@ const apiService = {
     });
     const data = await handleAiJsonResponse(response);
     return data?.data ?? data;
+  },
+
+  /**
+   * POST …/v3/resume/cv — parse CV từ file upload (multipart field: files, có thể nhiều file).
+   * @param {File|Blob|Array<File|Blob>} files
+   * @param {{ signal?: AbortSignal }} [options]
+   */
+  parseCvFromFiles: async (files, options = {}) => {
+    const base = getAiApiBaseUrl();
+    const formData = new FormData();
+    const list = Array.isArray(files) ? files : [files];
+    list.filter(Boolean).forEach((file) => formData.append('files', file));
+    const response = await fetch(`${base}/v3/resume/cv`, {
+      method: 'POST',
+      body: formData,
+      signal: options.signal,
+    });
+    return handleAiJsonResponse(response);
+  },
+
+  /**
+   * POST …/v2/parser/jd/translate — dịch nội dung JD sang vi/en/jp.
+   * @param {object} payload
+   * @param {{ signal?: AbortSignal }} [options]
+   */
+  translateJd: async (payload, options = {}) => {
+    const base = getAiApiBaseUrl();
+    return fetchAiJson(`${base}/v2/parser/jd/translate`, {
+      method: 'POST',
+      body: payload ?? {},
+      signal: options.signal,
+    });
   },
 
   /**

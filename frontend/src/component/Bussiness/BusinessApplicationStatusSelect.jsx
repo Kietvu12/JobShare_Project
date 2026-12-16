@@ -2,6 +2,7 @@ import React from 'react'
 import { Loader2 } from 'lucide-react'
 import { getStatusCategoryStyle } from '../../utils/businessApplicationSource'
 import { BUSINESS_HP_TEXT } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Dropdown trạng thái đơn tiến cử — bảng danh sách & drawer chi tiết.
@@ -44,7 +45,7 @@ export default function BusinessApplicationStatusSelect({
             : `py-2 pl-3 pr-9 ${BUSINESS_HP_TEXT.body}`
         }`}
         style={{ color: stageStyle.color, backgroundColor: stageStyle.bg }}
-        aria-label={statusLabel || 'Trạng thái đơn tiến cử'}
+        aria-label={statusLabel || uiText('Trạng thái đơn tiến cử', 'Nomination status', '推薦ステータス')}
       >
         {statusOptions.map((opt) => (
           <option key={opt.value} value={opt.value}>

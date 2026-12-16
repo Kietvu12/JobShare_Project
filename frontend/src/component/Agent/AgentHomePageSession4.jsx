@@ -5,6 +5,7 @@ import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
 import workstationSupportIcon from '../../assets/icon for dashboard/Admin.png';
 import AgentHomePageSession4ChatPopup from './AgentHomePageSession4ChatPopup';
+import { uiText } from '../../utils/uiText.js';
 
 const AgentHomePageSession4 = () => {
   const { language } = useLanguage();
@@ -333,7 +334,7 @@ const AgentHomePageSession4 = () => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="line-clamp-1 text-[10px] font-bold leading-4 text-slate-900">
-                    {pickEventTextByLanguage(evt.title, evt.titleEn || evt.title_en, evt.titleJp || evt.title_jp) || 'Sự kiện'}
+                    {pickEventTextByLanguage(evt.title, evt.titleEn || evt.title_en, evt.titleJp || evt.title_jp) || uiText('Sự kiện', 'Event', 'イベント')}
                   </h4>
                   <div className="mt-0.5 flex items-center gap-1 text-[9px] leading-4 text-slate-500">
                     <Clock className="h-2.5 w-2.5 shrink-0" />

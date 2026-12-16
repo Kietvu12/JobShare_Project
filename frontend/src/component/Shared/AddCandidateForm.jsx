@@ -64,7 +64,6 @@ import {
 } from '../../utils/cvEditableUtils.js';
 import {
   mergeResumeDataFromAi,
-  CV_AI_PARSE_URL,
   currentResidenceFromLocationCountry,
   resolveCurrentLocationAndDesiredFromCv,
 } from '../../utils/mergeResumeDataFromAi.js';
@@ -83,6 +82,7 @@ import {
 } from '../../utils/cvTemplateMeta.js';
 import { normalizeOtherLanguageCerts } from '../../utils/cvOtherLanguageCerts.js';
 import { applyCvTemplateFontFamily, cvTplEditableStyle } from '../../utils/cvTemplateTypography.js';
+import { uiText } from '../../utils/uiText.js';
 
 const mapPassportToBool = (v) => (v === '有' ? 1 : v === '無' ? 0 : undefined);
 
@@ -811,7 +811,7 @@ const AddCandidateForm = ({
       }
     } catch (error) {
       console.error('Error loading candidate data:', error);
-      notify.error('Lỗi khi tải thông tin ứng viên');
+      notify.error(uiText('Lỗi khi tải thông tin ứng viên', 'Failed to load candidate information', '候補者情報の読み込みに失敗しました'));
       setExistingCvOriginalPath('');
     } finally {
       setInitialLoading(false);
@@ -835,7 +835,7 @@ const AddCandidateForm = ({
 
   const applyAvatarFromFile = useCallback((file) => {
     if (!file?.type?.startsWith('image/')) {
-      notify.warning('Vui lòng chọn file ảnh (JPG, PNG, ...)');
+      notify.warning(uiText('Vui lòng chọn file ảnh (JPG, PNG, ...)', 'Please select an image file (JPG, PNG, ...)', '画像ファイル（JPG、PNGなど）を選択してください'));
       return;
     }
     setAvatarFile(file);
@@ -920,7 +920,14 @@ const AddCandidateForm = ({
       return await arrayBufferToImageDataUrl(data, contentType);
     } catch (error) {
       const msg = String(error?.message || '');
-      if (msg.includes('404') || msg.includes('không tồn tại') || msg.toLowerCase().includes('not found')) {
+      const msgLower = msg.toLowerCase();
+      if (
+        msg.includes('404') ||
+        msg.includes('không tồn tại') ||
+        msgLower.includes('not found') ||
+        msgLower.includes('does not exist') ||
+        msg.includes('存在しません')
+      ) {
         avatarServerFetchStateRef.current = 'missing';
         return undefined;
       }
@@ -967,7 +974,7 @@ const AddCandidateForm = ({
     previewPdfBlobRef.current = null;
 
     if (!cvPdfCaptureRef.current) {
-      notify.error('Không khởi tạo được bộ xuất PDF.');
+      notify.error(uiText('Không khởi tạo được bộ xuất PDF.', 'Unable to initialize the PDF exporter.', 'PDFエクスポーターを初期化できませんでした。'));
       return false;
     }
 
@@ -1013,7 +1020,7 @@ const AddCandidateForm = ({
     try {
       const blob = await cvPdfCaptureRef.current.generatePreviewPdf(template, tab);
       if (!blob?.size) {
-        notify.error('Không tạo được PDF preview.');
+        notify.error(uiText('Không tạo được PDF preview.', 'Unable to generate the PDF preview.', 'PDFプレビューを生成できませんでした。'));
         return false;
       }
       previewPdfBlobRef.current = blob;
@@ -1021,7 +1028,7 @@ const AddCandidateForm = ({
       return true;
     } catch (e) {
       console.error('Client CV preview failed:', e);
-      notify.error(e?.message || 'Có lỗi khi tạo PDF preview.');
+      notify.error(e?.message || uiText('Có lỗi khi tạo PDF preview.', 'An error occurred while creating the PDF preview.', 'PDFプレビューの作成中にエラーが発生しました。', language));
       return false;
     } finally {
       restoreCvPreviewScrollPanel();
@@ -1040,7 +1047,7 @@ const AddCandidateForm = ({
       if (ok) setShowPreviewModal(true);
     } catch (e) {
       console.error('Error previewing CV template:', e);
-      notify.error('Có lỗi khi preview CV template.');
+      notify.error(uiText('Có lỗi khi preview CV template.', 'An error occurred while previewing the CV template.', 'CVテンプレートのプレビュー中にエラーが発生しました。'));
     } finally {
       setPreviewLoading(false);
     }
@@ -1057,7 +1064,7 @@ const AddCandidateForm = ({
       if (ok) setShowPreviewModal(true);
     } catch (e) {
       console.error('Error previewing CV template:', e);
-      notify.error('Có lỗi khi preview CV template.');
+      notify.error(uiText('Có lỗi khi preview CV template.', 'An error occurred while previewing the CV template.', 'CVテンプレートのプレビュー中にエラーが発生しました。'));
     } finally {
       setPreviewLoading(false);
     }
@@ -1068,7 +1075,7 @@ const AddCandidateForm = ({
     const payloadForName = lastPreviewPayloadRef.current;
     if (!blob || !blob.size) {
       if (!payloadForName || !cvPdfCaptureRef.current) {
-        notify.error('Chưa có dữ liệu preview để tải PDF.');
+        notify.error(uiText('Chưa có dữ liệu preview để tải PDF.', 'There is no preview data to download as PDF yet.', 'PDFとしてダウンロードするプレビューデータがまだありません。'));
         return;
       }
       try {
@@ -1077,13 +1084,13 @@ const AddCandidateForm = ({
           payloadForName.tab || 'all'
         );
         if (!regenerated?.size) {
-          notify.error('Không tạo được PDF.');
+          notify.error(uiText('Không tạo được PDF.', 'Unable to generate the PDF.', 'PDFを生成できませんでした。'));
           return;
         }
         blob = regenerated;
         previewPdfBlobRef.current = regenerated;
       } catch {
-        notify.error('Không tải được PDF.');
+        notify.error(uiText('Không tải được PDF.', 'Unable to download the PDF.', 'PDFをダウンロードできませんでした。'));
         return;
       }
     }
@@ -1108,7 +1115,7 @@ const AddCandidateForm = ({
         ? `${candidateName} _履歴書_${label}.pdf`
         : `${candidateName} _履歴書+職務経歴書＿${label}.pdf`;
     downloadBlobAsFile(blob, downloadName);
-    notify.success('Đã tải file PDF.');
+    notify.success(uiText('Đã tải file PDF.', 'PDF file downloaded.', 'PDFファイルをダウンロードしました。'));
   }, [notify]);
 
   /** Ngày mặc định trên CV (YYYY年M月D日 hoặc + 現在) */
@@ -2143,29 +2150,19 @@ const AddCandidateForm = ({
 
     const aiParseFailMessage =
       t.addCandidateAiParseFail ||
-      'AI không thể thực hiện phân tích hồ sơ này, xin vui lòng thử lại hoặc bổ sung thủ công';
+      uiText('AI không thể thực hiện phân tích hồ sơ này, xin vui lòng thử lại hoặc bổ sung thủ công', 'AI could not analyze this profile. Please try again or add the information manually.', 'AIがこのプロフィールを解析できませんでした。再試行するか、手動で補足してください。', language);
     const reportAiParseFailure = () => {
       setParseSuccess(null);
       setParseError(aiParseFailMessage);
     };
 
     try {
-      const formDataUpload = new FormData();
-      parseableFiles.forEach((file) => {
-        formDataUpload.append('files', file);
-      });
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3000000);
 
-      let response;
+      let resumeData;
       try {
-        response = await fetch(CV_AI_PARSE_URL, {
-          method: 'POST',
-          body: formDataUpload,
-          signal: controller.signal,
-          headers: {},
-        });
+        resumeData = await apiService.parseCvFromFiles(parseableFiles, { signal: controller.signal });
         clearTimeout(timeoutId);
       } catch (fetchError) {
         clearTimeout(timeoutId);
@@ -2177,29 +2174,12 @@ const AddCandidateForm = ({
 
       setParseProgress({ current: parseableFiles.length, total: parseableFiles.length });
 
-      if (!response.ok) {
-        console.warn(`Skipping parse for batch: Server returned ${response.status}`);
-        reportAiParseFailure();
-        setIsParsing(false);
-        return;
-      }
-
-      let resumeData;
-      try {
-        resumeData = await response.json();
-      } catch (jsonError) {
-        console.warn(`Skipping parse for batch: Invalid response format`, jsonError);
-        reportAiParseFailure();
-        setIsParsing(false);
-        return;
-      }
-
       if (resumeData && Object.keys(resumeData).length > 0) {
         console.log(`Parsed ResumeData from batch:`, resumeData);
         mergeResumeData(resumeData);
         setParseSuccess(
           t.addCandidateAiParseOk ||
-            `Đã trích xuất dữ liệu từ ${parseableFiles.length} file CV.`
+            uiText(`Đã trích xuất dữ liệu từ ${parseableFiles.length} file CV.`, `Extracted data from ${parseableFiles.length} CV file(s).`, `${parseableFiles.length}件のCVファイルからデータを抽出しました。`, language)
         );
       } else {
         console.warn(`Skipping parse for batch: Empty response data`);
@@ -2231,14 +2211,13 @@ const AddCandidateForm = ({
         return !okType || !isValidSize;
       });
 
-      let errorMsg = 'Vui lòng chọn file CV hợp lệ';
+      let errorMsg = uiText('Vui lòng chọn file CV hợp lệ', 'Please select a valid CV file', '有効なCVファイルを選択してください', language);
       if (invalidFiles.length > 0) {
         const tooLarge = invalidFiles.filter((f) => f.size > MAX_CV_FILE_SIZE_BYTES);
         if (tooLarge.length > 0) {
-          errorMsg = `Một số file quá lớn (tối đa ${MAX_CV_FILE_SIZE_MB}MB): ${tooLarge.map((f) => f.name).join(', ')}`;
+          errorMsg = uiText(`Một số file quá lớn (tối đa ${MAX_CV_FILE_SIZE_MB}MB): ${tooLarge.map((f) => f.name).join(', ')}`, `Some files are too large (max ${MAX_CV_FILE_SIZE_MB}MB): ${tooLarge.map((f) => f.name).join(', ')}`, `一部のファイルが大きすぎます（最大${MAX_CV_FILE_SIZE_MB}MB）: ${tooLarge.map((f) => f.name).join(', ')}`, language);
         } else {
-          errorMsg =
-            'Vui lòng chọn file PDF, Word, Excel, PowerPoint, \u1EA3nh (JPG/PNG/GIF/WEBP), TXT, RTF ho\u1EB7c ODT/ODS hợp lệ';
+          errorMsg = uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/GIF/WEBP), TXT, RTF hoặc ODT/ODS hợp lệ', 'Please select a valid PDF, Word, Excel, PowerPoint, image (JPG/PNG/GIF/WEBP), TXT, RTF or ODT/ODS file', '有効なPDF、Word、Excel、PowerPoint、画像（JPG/PNG/GIF/WEBP）、TXT、RTF、ODT/ODSファイルを選択してください', language);
         }
       }
       setParseError(errorMsg);
@@ -2264,7 +2243,7 @@ const AddCandidateForm = ({
 
         reader.onerror = (error) => {
           console.error(`Error reading file ${file.name}:`, error);
-          setParseError(`Không thể đọc file: ${file.name}. Vui lòng thử lại.`);
+          setParseError(uiText(`Không thể đọc file: ${file.name}. Vui lòng thử lại.`, `Could not read file: ${file.name}. Please try again.`, `ファイルを読み込めません: ${file.name}。もう一度お試しください。`, language));
           setCvFiles((prev) =>
             prev.filter((_, i) => i !== prev.length - parseableFiles.length + fileIndex)
           );
@@ -2280,7 +2259,7 @@ const AddCandidateForm = ({
         reader.readAsDataURL(file);
       } catch (error) {
         console.error(`Error setting up FileReader for ${file.name}:`, error);
-        setParseError(`Lỗi khi xử lý file: ${file.name}. ${error.message}`);
+        setParseError(uiText(`Lỗi khi xử lý file: ${file.name}. ${error.message}`, `Error processing file: ${file.name}. ${error.message}`, `ファイル処理エラー: ${file.name}。${error.message}`, language));
         setCvFiles((prev) =>
           prev.filter((_, i) => i !== prev.length - parseableFiles.length + fileIndex)
         );
@@ -2320,8 +2299,8 @@ const AddCandidateForm = ({
     if (!isSupported || !isValidSize) {
       setParseError(
         !isSupported
-          ? 'Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/GIF/WEBP), TXT, RTF hoặc ODT/ODS hợp lệ'
-          : `File quá lớn (tối đa ${MAX_CV_FILE_SIZE_MB}MB): ${file.name}`
+          ? uiText('Vui lòng chọn file PDF, Word, Excel, PowerPoint, ảnh (JPG/PNG/GIF/WEBP), TXT, RTF hoặc ODT/ODS hợp lệ', 'Please select a valid PDF, Word, Excel, PowerPoint, image (JPG/PNG/GIF/WEBP), TXT, RTF or ODT/ODS file', '有効なPDF、Word、Excel、PowerPoint、画像（JPG/PNG/GIF/WEBP）、TXT、RTF、ODT/ODSファイルを選択してください', language)
+          : uiText(`File quá lớn (tối đa ${MAX_CV_FILE_SIZE_MB}MB): ${file.name}`, `File is too large (max ${MAX_CV_FILE_SIZE_MB}MB): ${file.name}`, `ファイルが大きすぎます（最大${MAX_CV_FILE_SIZE_MB}MB）: ${file.name}`, language)
       );
       return;
     }
@@ -2330,8 +2309,8 @@ const AddCandidateForm = ({
     setParseError(null);
     setParseSuccess(
       role === 'cv'
-        ? 'Đã cập nhật file CV.'
-        : 'Đã cập nhật file Shokumu.'
+        ? uiText('Đã cập nhật file CV.', 'CV file updated.', 'CVファイルを更新しました。', language)
+        : uiText('Đã cập nhật file Shokumu.', 'Shokumu file updated.', '職務経歴書ファイルを更新しました。', language)
     );
 
     setCvFiles((prev) => {
@@ -2390,7 +2369,7 @@ const AddCandidateForm = ({
         if (cancelled) return;
         hydratedExistingOriginalsKeyRef.current = '';
         setIsParsing(false);
-        setParseError(error?.message || 'Không thể tải CV gốc.');
+        setParseError(error?.message || uiText('Không thể tải CV gốc.', 'Could not load the original CV.', '元のCVを読み込めませんでした。', language));
       }
     })();
     return () => {
@@ -2867,7 +2846,7 @@ const AddCandidateForm = ({
       if (collaboratorIdStr) {
         const collaboratorIdInt = parseInt(collaboratorIdStr, 10);
         if (isNaN(collaboratorIdInt) || collaboratorIdInt <= 0) {
-          newErrors.collaboratorId = 'ID CTV phải là số nguyên dương';
+          newErrors.collaboratorId = uiText('ID CTV phải là số nguyên dương', 'Collaborator ID must be a positive integer', '協力者IDは正の整数である必要があります', language);
         }
       }
     }
@@ -2897,7 +2876,7 @@ const AddCandidateForm = ({
               ? '入力内容を確認してください'
               : language === 'en'
                 ? 'Please check the form'
-                : 'Vui lòng kiểm tra lại thông tin')
+                : uiText('Vui lòng kiểm tra lại thông tin', 'Please check the information again', '情報をもう一度ご確認ください'))
       );
       return false;
     }
@@ -3045,7 +3024,7 @@ const AddCandidateForm = ({
       }
       const pdfEntries = await cvPdfCaptureRef.current.generatePdfs(templateKeys);
       if (!pdfEntries.length) {
-        throw new Error('Không tạo được file PDF CV. Vui lòng thử lại.');
+        throw new Error(uiText('Không tạo được file PDF CV. Vui lòng thử lại.', 'Unable to generate the CV PDF file. Please try again.', 'CVのPDFファイルを生成できませんでした。もう一度お試しください。'));
       }
       appendCvTemplatePdfsToFormData(submitFormData, pdfEntries);
       restoreCvPreviewScrollPanel();
@@ -3065,10 +3044,10 @@ const AddCandidateForm = ({
         ? await apiService.updateAdminCV(candidateId, submitFormData)
         : await apiService.createAdminCV(submitFormData);
       if (response.success) {
-        notify.success(candidateId ? 'Ứng viên đã được cập nhật thành công!' : 'Ứng viên đã được lưu thành công!');
+        notify.success(candidateId ? uiText('Ứng viên đã được cập nhật thành công!', 'Candidate updated successfully!', '候補者を更新しました！', language) : uiText('Ứng viên đã được lưu thành công!', 'Candidate saved successfully!', '候補者を保存しました！', language));
         return { response };
       }
-      const errorMsg = response.message || (candidateId ? 'Có lỗi xảy ra khi cập nhật ứng viên' : 'Có lỗi xảy ra khi tạo ứng viên');
+      const errorMsg = response.message || (candidateId ? uiText('Có lỗi xảy ra khi cập nhật ứng viên', 'An error occurred while updating the candidate', '候補者の更新中にエラーが発生しました', language) : uiText('Có lỗi xảy ra khi tạo ứng viên', 'An error occurred while creating the candidate', '候補者の作成中にエラーが発生しました', language));
       throw new Error(errorMsg);
     }
 
@@ -3082,7 +3061,7 @@ const AddCandidateForm = ({
             ? (candidateId ? 'プロフィールを更新しました' : 'プロフィールを保存しました')
             : language === 'en'
               ? (candidateId ? 'Profile updated' : 'Profile saved')
-              : (candidateId ? 'Hồ sơ đã được cập nhật thành công!' : 'Hồ sơ đã được lưu thành công!');
+              : (candidateId ? uiText('Hồ sơ đã được cập nhật thành công!', 'Profile updated successfully!', 'プロフィールを更新しました！') : uiText('Hồ sơ đã được lưu thành công!', 'Profile saved successfully!', 'プロフィールを保存しました！'));
         notify.success(successMsg);
         const newId = response.data?.cv?.id;
         if (newId != null) {
@@ -3092,7 +3071,7 @@ const AddCandidateForm = ({
         else navigate(`${candidateLandingPrefix}/profile`);
         return { response };
       }
-      throw new Error(response.message || 'Có lỗi xảy ra khi lưu hồ sơ');
+      throw new Error(response.message || uiText('Có lỗi xảy ra khi lưu hồ sơ', 'An error occurred while saving the profile', 'プロフィールの保存中にエラーが発生しました', language));
     }
 
     const response = candidateId
@@ -3113,22 +3092,22 @@ const AddCandidateForm = ({
         console.error('Error creating nomination:', nominateError);
         const existing = nominateError?.data?.data?.existingApplication;
         if (nominateError?.status === 409 && existing) {
-          notify.warning(nominateError.message || 'Hồ sơ này đã có đơn tiến cử tương tự cho công việc này.');
+          notify.warning(nominateError.message || uiText('Hồ sơ này đã có đơn tiến cử tương tự cho công việc này.', 'This profile already has a similar nomination for this job.', 'このプロフィールには、この求人への同様の推薦がすでにあります。', language));
         } else {
-          notify.warning('CV đã được tạo thành công nhưng có lỗi khi tiến cử. Vui lòng thử lại.');
+          notify.warning(uiText('CV đã được tạo thành công nhưng có lỗi khi tiến cử. Vui lòng thử lại.', 'The CV was created successfully but an error occurred while nominating. Please try again.', 'CVは作成されましたが、推薦中にエラーが発生しました。もう一度お試しください。'));
         }
       }
     }
     if (response.success) {
       return { response, isDuplicate };
     }
-    throw new Error(response.message || (candidateId ? 'Có lỗi xảy ra khi cập nhật' : 'Có lỗi xảy ra khi lưu thông tin'));
+    throw new Error(response.message || (candidateId ? uiText('Có lỗi xảy ra khi cập nhật', 'An error occurred while updating', '更新中にエラーが発生しました', language) : uiText('Có lỗi xảy ra khi lưu thông tin', 'An error occurred while saving', '保存中にエラーが発生しました', language)));
   };
 
   /** Sau khi cập nhật ứng viên đã tồn tại — ở lại màn chỉnh sửa hiện tại. */
   const finishUpdateOnEditScreen = () => {
     if (!isAdmin) {
-      notify.success('Ứng viên đã được cập nhật thành công!');
+      notify.success(uiText('Ứng viên đã được cập nhật thành công!', 'Candidate updated successfully!', '候補者を更新しました！'));
     }
   };
 
@@ -3143,14 +3122,14 @@ const AddCandidateForm = ({
         if (isApplicantProfile) return;
         const { response, isDuplicate } = firstResult;
         if (!candidateId && jobId && isDuplicate) {
-          notify.warning('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.');
+          notify.warning(uiText('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.', 'The profile was saved but flagged as a duplicate of an existing profile in the system.', 'プロフィールは保存されましたが、システム内の既存プロフィールと重複しているとマークされました。'));
           if (onSuccess) onSuccess();
           else navigate('/agent/candidates');
           return;
         }
         if (!candidateId && !jobId) {
           if (isDuplicate) {
-            notify.warning('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.');
+            notify.warning(uiText('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.', 'The profile was saved but flagged as a duplicate of an existing profile in the system.', 'プロフィールは保存されましたが、システム内の既存プロフィールと重複しているとマークされました。'));
           }
           if (onSuccess) onSuccess();
           else navigate('/agent/candidates');
@@ -3161,12 +3140,12 @@ const AddCandidateForm = ({
           return;
         }
         if (jobId) {
-          notify.success('Tiến cử thành công!');
+          notify.success(uiText('Tiến cử thành công!', 'Nominated successfully!', '推薦しました！'));
           if (onSuccess) onSuccess();
           else navigate(`/agent/jobs/${jobId}`);
           return;
         }
-        notify.success('Ứng viên đã được lưu thành công!');
+        notify.success(uiText('Ứng viên đã được lưu thành công!', 'Candidate saved successfully!', '候補者を保存しました！'));
         if (onSuccess) onSuccess();
         else navigate('/agent/candidates');
         return;
@@ -3175,7 +3154,7 @@ const AddCandidateForm = ({
       console.error('Error creating candidate:', error);
       const dupBlock = error?.data?.data?.duplicateInfo || error?.data?.duplicateInfo;
       const isDup409 = error.status === 409 && dupBlock?.blocked;
-      const dupQuestion = 'Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác. Vẫn tiếp tục tạo ?';
+      const dupQuestion = uiText('Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác. Vẫn tiếp tục tạo ?', 'The email or phone number duplicates another valid profile. Continue creating anyway?', 'メールアドレスまたは電話番号が他の有効なプロフィールと重複しています。作成を続けますか？', language);
       if (isDup409) {
         const shouldContinue = window.confirm(dupQuestion);
         if (shouldContinue) {
@@ -3186,21 +3165,21 @@ const AddCandidateForm = ({
               if (candidateId) {
                 finishUpdateOnEditScreen();
               } else if (isDuplicate) {
-                notify.warning('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.');
+                notify.warning(uiText('Hồ sơ đã được lưu nhưng bị đánh dấu trùng với hồ sơ có sẵn trong hệ thống.', 'The profile was saved but flagged as a duplicate of an existing profile in the system.', 'プロフィールは保存されましたが、システム内の既存プロフィールと重複しているとマークされました。'));
                 if (onSuccess) onSuccess();
                 else navigate('/agent/candidates');
               } else if (jobId) {
-                notify.success('Tiến cử thành công!');
+                notify.success(uiText('Tiến cử thành công!', 'Nominated successfully!', '推薦しました！'));
                 if (onSuccess) onSuccess();
                 else navigate(`/agent/jobs/${jobId}`);
               } else {
-                notify.success('Ứng viên đã được lưu thành công!');
+                notify.success(uiText('Ứng viên đã được lưu thành công!', 'Candidate saved successfully!', '候補者を保存しました！'));
                 if (onSuccess) onSuccess();
                 else navigate('/agent/candidates');
               }
             }
           } catch (retryError) {
-            notify.error(retryError?.message || 'Có lỗi xảy ra khi lưu thông tin');
+            notify.error(retryError?.message || uiText('Có lỗi xảy ra khi lưu thông tin', 'An error occurred while saving', '保存中にエラーが発生しました', language));
           }
           return;
         }
@@ -3208,7 +3187,7 @@ const AddCandidateForm = ({
         setErrors((prev) => ({ ...prev, email: undefined, phone: undefined }));
         return;
       }
-      const errorMessage = error.message || (isAdmin ? 'Có lỗi xảy ra khi tạo ứng viên' : 'Có lỗi xảy ra khi lưu thông tin');
+      const errorMessage = error.message || (isAdmin ? uiText('Có lỗi xảy ra khi tạo ứng viên', 'An error occurred while creating the candidate', '候補者の作成中にエラーが発生しました', language) : uiText('Có lỗi xảy ra khi lưu thông tin', 'An error occurred while saving', '保存中にエラーが発生しました', language));
       notify.error(errorMessage);
     } finally {
       setSaving(false);
@@ -3216,7 +3195,7 @@ const AddCandidateForm = ({
   };
 
   const handleCancel = () => {
-    if (window.confirm('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしますか？保存されていないデータは失われます。', language))) {
       if (onCancel) {
         onCancel();
       } else if (isApplicantProfile) {
@@ -3312,7 +3291,7 @@ const AddCandidateForm = ({
     ? 'Change template'
     : language === 'ja'
       ? 'テンプレート変更'
-      : 'Đổi template';
+      : uiText('Đổi template', 'Change template', 'テンプレート変更', language);
 
   const handleSwitchCvTemplate = useCallback((tplId) => {
     if (!isCvTemplateId(tplId)) return;
@@ -3575,20 +3554,20 @@ const AddCandidateForm = ({
         if (res.success) {
           notify.success(
             t.addCandidateCtvSupplementSavedAndSent ||
-              'Đã cập nhật hồ sơ và gửi duyệt bổ sung tới admin.'
+              uiText('Đã cập nhật hồ sơ và gửi duyệt bổ sung tới admin.', 'Profile updated and the supplement was sent to admin for review.', 'プロフィールを更新し、補足内容を管理者に送信しました。', language)
           );
         } else {
-          notify.error(res.message || t.addCandidateCtvSupplementError || 'Đã lưu hồ sơ nhưng không gửi được duyệt. Vui lòng thử lại.');
+          notify.error(res.message || t.addCandidateCtvSupplementError || uiText('Đã lưu hồ sơ nhưng không gửi được duyệt. Vui lòng thử lại.', 'The profile was saved but could not be submitted for review. Please try again.', 'プロフィールは保存されましたが、審査に送信できませんでした。もう一度お試しください。', language));
         }
       } catch (err) {
         const dupBlock = err?.data?.data?.duplicateInfo || err?.data?.duplicateInfo;
         const isDup409 = err.status === 409 && dupBlock?.blocked;
-        notify.error(err?.message || t.addCandidateCtvSupplementError || 'Có lỗi khi lưu hoặc gửi duyệt.');
+        notify.error(err?.message || t.addCandidateCtvSupplementError || uiText('Có lỗi khi lưu hoặc gửi duyệt.', 'An error occurred while saving or submitting for review.', '保存または審査送信中にエラーが発生しました。', language));
         if (isDup409) {
           setErrors((prev) => ({
             ...prev,
-            email: 'Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác trong hệ thống.',
-            phone: 'Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác trong hệ thống.',
+            email: uiText('Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác trong hệ thống.', 'The email or phone number duplicates another valid profile in the system.', 'メールアドレスまたは電話番号がシステム内の他の有効なプロフィールと重複しています。', language),
+            phone: uiText('Email hoặc số điện thoại trùng với hồ sơ hợp lệ khác trong hệ thống.', 'The email or phone number duplicates another valid profile in the system.', 'メールアドレスまたは電話番号がシステム内の他の有効なプロフィールと重複しています。', language),
           }));
         }
       } finally {
@@ -4288,7 +4267,7 @@ const AddCandidateForm = ({
               ) : (
                 <div className="flex items-start gap-3">
                   <div className="rounded border flex-shrink-0 overflow-hidden bg-gray-100" style={{ borderColor: '#e5e7eb', width: 96, height: 128 }}>
-                    <img src={avatarPreview || formData.avatarPreview} alt="Chân dung" className="w-full h-full object-cover" />
+                    <img src={avatarPreview || formData.avatarPreview} alt={uiText('Chân dung', 'Portrait', '証明写真')} className="w-full h-full object-cover" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium mb-2" style={{ color: '#111827' }}>{t.addCandidatePortraitSelected || 'Đã chọn ảnh chân dung'}</p>
@@ -4860,7 +4839,7 @@ const AddCandidateForm = ({
                             type="text"
                             value={we.endYear ?? ''}
                             onChange={(e) => updateEmployment(index, 'endYear', e.target.value)}
-                            placeholder="Năm"
+                            placeholder={uiText('Năm', 'Year', '年')}
                             className="px-2 py-1.5 border rounded text-xs"
                             style={{ borderColor: '#d1d5db' }}
                             data-supplement-field={isAdmin ? `employment-${index}-endYear` : undefined}
@@ -4869,7 +4848,7 @@ const AddCandidateForm = ({
                             type="text"
                             value={we.endMonth ?? ''}
                             onChange={(e) => updateEmployment(index, 'endMonth', e.target.value)}
-                            placeholder="Tháng"
+                            placeholder={uiText('Tháng', 'Month', '月')}
                             className="px-2 py-1.5 border rounded text-xs"
                             style={{ borderColor: '#d1d5db' }}
                             data-supplement-field={isAdmin ? `employment-${index}-endMonth` : undefined}
@@ -4899,7 +4878,7 @@ const AddCandidateForm = ({
                         type="text"
                         value={we.employmentPlace || ''}
                         onChange={(e) => updateEmployment(index, 'employmentPlace', e.target.value)}
-                        placeholder="Địa điểm làm việc (勤務地)"
+                        placeholder={uiText('Địa điểm làm việc (勤務地)', 'Work location (勤務地)', '勤務地')}
                         className="px-2 py-1.5 border rounded text-xs"
                         style={{ borderColor: '#d1d5db' }}
                         data-supplement-field={isAdmin ? `employment-${index}-place` : undefined}
@@ -4908,7 +4887,7 @@ const AddCandidateForm = ({
                         type="text"
                         value={we.companyRole || ''}
                         onChange={(e) => updateEmployment(index, 'companyRole', e.target.value)}
-                        placeholder="Vai trò trong doanh nghiệp (ポジション・役割)"
+                        placeholder={uiText('Vai trò trong doanh nghiệp (ポジション・役割)', 'Role in the company (ポジション・役割)', 'ポジション・役割')}
                         className="px-2 py-1.5 border rounded text-xs"
                         style={{ borderColor: '#d1d5db' }}
                         data-supplement-field={isAdmin ? `employment-${index}-companyRole` : undefined}
@@ -4928,7 +4907,7 @@ const AddCandidateForm = ({
                         type="text"
                         value={we.scale_role || ''}
                         onChange={(e) => updateEmployment(index, 'scale_role', e.target.value)}
-                        placeholder="Quy mô (規模)"
+                        placeholder={uiText('Quy mô (規模)', 'Scale (規模)', '規模')}
                         className="px-2 py-1.5 border rounded text-xs"
                         style={{ borderColor: '#d1d5db' }}
                         data-supplement-field={isAdmin ? `employment-${index}-scale` : undefined}
@@ -4965,7 +4944,7 @@ const AddCandidateForm = ({
                     <div className="pt-2 mt-2 border-t" style={{ borderColor: '#e5e7eb' }}>
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <h4 className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: '#374151' }}>
-                          Dự án / Project
+                          {uiText('Dự án / Project', 'Project', 'プロジェクト')}
                         </h4>
                         <button
                           type="button"
@@ -4974,12 +4953,12 @@ const AddCandidateForm = ({
                           style={{ borderColor: '#bfdbfe', color: '#2563eb', backgroundColor: '#eff6ff' }}
                         >
                           <Plus className="w-3 h-3" />
-                          Thêm dự án
+                          {uiText('Thêm dự án', 'Add project', 'プロジェクトを追加')}
                         </button>
                       </div>
                       <div className="space-y-2">
                         {getWorkExperienceProjects(we).length === 0 ? (
-                          <p className="text-[10px] text-gray-500">Chưa có dự án nào cho block kinh nghiệm này.</p>
+                          <p className="text-[10px] text-gray-500">{uiText('Chưa có dự án nào cho block kinh nghiệm này.', 'No projects for this experience block yet.', 'この職歴ブロックにはまだプロジェクトがありません。')}</p>
                         ) : getWorkExperienceProjects(we).map((project, projectIndex) => (
                           <div key={projectIndex} className="rounded-md border p-2 bg-white" style={{ borderColor: '#e5e7eb' }}>
                             <div className="flex items-start justify-between gap-2 mb-2">
@@ -4988,7 +4967,7 @@ const AddCandidateForm = ({
                                 type="button"
                                 onClick={() => handleRemoveProjectFromWorkExperience(index, projectIndex)}
                                 className="text-red-500 hover:text-red-700"
-                                aria-label="Xóa dự án"
+                                aria-label={uiText('Xóa dự án', 'Delete project', 'プロジェクトを削除')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -4998,7 +4977,7 @@ const AddCandidateForm = ({
                                 type="text"
                                 value={project.project_name || ''}
                                 onChange={(e) => updateProject(index, projectIndex, 'project_name', e.target.value)}
-                                placeholder="Tên dự án"
+                                placeholder={uiText('Tên dự án', 'Project name', 'プロジェクト名')}
                                 className="w-full px-2 py-1.5 border rounded text-xs"
                                 style={{ borderColor: '#d1d5db' }}
                               />
@@ -5007,7 +4986,7 @@ const AddCandidateForm = ({
                                   type="text"
                                   value={project.role || ''}
                                   onChange={(e) => updateProject(index, projectIndex, 'role', e.target.value)}
-                                  placeholder="Vai trò trong dự án"
+                                  placeholder={uiText('Vai trò trong dự án', 'Role in the project', 'プロジェクトでの役割')}
                                   className="w-full px-2 py-1.5 border rounded text-xs"
                                   style={{ borderColor: '#d1d5db' }}
                                 />
@@ -5015,7 +4994,7 @@ const AddCandidateForm = ({
                                   type="text"
                                   value={project.team_size || ''}
                                   onChange={(e) => updateProject(index, projectIndex, 'team_size', e.target.value)}
-                                  placeholder="Quy mô team"
+                                  placeholder={uiText('Quy mô team', 'Team size', 'チーム規模')}
                                   className="w-full px-2 py-1.5 border rounded text-xs"
                                   style={{ borderColor: '#d1d5db' }}
                                 />
@@ -5023,7 +5002,7 @@ const AddCandidateForm = ({
                               <textarea
                                 value={project.description || ''}
                                 onChange={(e) => updateProject(index, projectIndex, 'description', e.target.value)}
-                                placeholder="Mô tả chi tiết dự án / trách nhiệm"
+                                placeholder={uiText('Mô tả chi tiết dự án / trách nhiệm', 'Detailed project description / responsibilities', 'プロジェクトの詳細説明／担当業務')}
                                 rows={2}
                                 className="w-full px-2 py-1.5 border rounded text-xs"
                                 style={{ borderColor: '#d1d5db' }}
@@ -5071,7 +5050,7 @@ const AddCandidateForm = ({
                                   type="text"
                                   value={project.endYear || ''}
                                   onChange={(e) => updateProject(index, projectIndex, 'endYear', e.target.value)}
-                                  placeholder="Năm"
+                                  placeholder={uiText('Năm', 'Year', '年')}
                                   className="w-full px-2 py-1.5 border rounded text-xs"
                                   style={{ borderColor: '#d1d5db' }}
                                 />
@@ -5079,7 +5058,7 @@ const AddCandidateForm = ({
                                   type="text"
                                   value={project.endMonth || ''}
                                   onChange={(e) => updateProject(index, projectIndex, 'endMonth', e.target.value)}
-                                  placeholder="Tháng"
+                                  placeholder={uiText('Tháng', 'Month', '月')}
                                   className="w-full px-2 py-1.5 border rounded text-xs"
                                   style={{ borderColor: '#d1d5db' }}
                                 />
@@ -6137,7 +6116,7 @@ const AddCandidateForm = ({
         >
           <div className="rounded-xl bg-white px-6 py-5 shadow-xl flex flex-col items-center gap-3">
             <div className="animate-spin rounded-full h-10 w-10 border-2 border-t-transparent" style={{ borderColor: '#2563eb' }} />
-            <p className="text-sm font-medium" style={{ color: '#374151' }}>Đang tạo PDF…</p>
+            <p className="text-sm font-medium" style={{ color: '#374151' }}>{uiText('Đang tạo PDF…', 'Creating PDF…', 'PDFを作成中…')}</p>
           </div>
         </div>
       )}
@@ -6166,16 +6145,16 @@ const AddCandidateForm = ({
                   disabled={previewLoading || (!previewPdfUrl && !previewHtml?.trim())}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-45 disabled:pointer-events-none"
                   style={{ color: '#2563eb', border: '1px solid #bfdbfe', backgroundColor: '#eff6ff' }}
-                  title="Tải file PDF (giống preview khi dùng PDF)"
+                  title={uiText('Tải file PDF (giống preview khi dùng PDF)', 'Download PDF file (same as the preview when using PDF)', 'PDFファイルをダウンロード（PDF使用時のプレビューと同じ）')}
                 >
                   <Download className="w-4 h-4" />
-                  Tải PDF
+                  {uiText('Tải PDF', 'Download PDF', 'PDFをダウンロード')}
                 </button>
                 <button
                   type="button"
                   onClick={closePreviewModal}
                   className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900"
-                  aria-label="Đóng"
+                  aria-label={uiText('Đóng', 'Close', '閉じる')}
                 >
                   <X className="w-5 h-5" />
                 </button>

@@ -3,6 +3,7 @@ import {
   JobApplication,
   Job,
   Company,
+  Business,
   CVStorage
 } from '../../models/index.js';
 import { Op } from 'sequelize';
@@ -84,6 +85,14 @@ export const paymentRequestController = {
         sortOrder = 'DESC'
       } = req.query;
 
+      // Backfill settlement + PaymentRequest stubs for joined Sàn CTV apps
+      try {
+        const { ensurePendingMarketplacePayoutsForCollaborator } = await import('../../services/marketplaceCtvPayoutService.js');
+        await ensurePendingMarketplacePayoutsForCollaborator(req.collaborator.id);
+      } catch (mktErr) {
+        console.error('[CTV getPaymentRequests] marketplace backfill:', mktErr?.message || mktErr);
+      }
+
       const offset = (parseInt(page) - 1) * parseInt(limit);
       const where = {
         collaboratorId: req.collaborator.id // Chỉ lấy yêu cầu của CTV này
@@ -135,13 +144,19 @@ export const paymentRequestController = {
                 model: Job,
                 as: 'job',
                 required: false,
-                attributes: ['id', 'jobCode', 'title'],
+                attributes: ['id', 'jobCode', 'title', 'titleEn', 'titleJp', 'slug', 'businessId'],
                 include: [
                   {
                     model: Company,
                     as: 'company',
                     required: false,
                     attributes: ['id', 'name', 'companyCode']
+                  },
+                  {
+                    model: Business,
+                    as: 'business',
+                    required: false,
+                    attributes: ['id', 'companyName', 'companyNameEn', 'companyNameJp']
                   }
                 ]
               },
@@ -159,10 +174,25 @@ export const paymentRequestController = {
         order: orderClause
       });
 
+      const paymentRequests = rows.map((row) => {
+        const json = row.toJSON ? row.toJSON() : row;
+        const job = json.jobApplication?.job;
+        const isMarketplace = !!(job?.businessId || job?.business_id || job?.business);
+        const dueDate = json.jobApplication?.expectedPaymentDate
+          || json.jobApplication?.expected_payment_date
+          || null;
+        return {
+          ...json,
+          isMarketplace,
+          dueDate,
+          marketplaceSource: isMarketplace ? 'ctv_marketplace' : null,
+        };
+      });
+
       res.json({
         success: true,
         data: {
-          paymentRequests: rows,
+          paymentRequests,
           pagination: {
             total: count,
             page: parseInt(page),

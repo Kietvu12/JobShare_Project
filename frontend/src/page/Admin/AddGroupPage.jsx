@@ -7,6 +7,7 @@ import {
   X,
   Loader2,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const AddGroupPage = () => {
   const { id } = useParams();
@@ -51,7 +52,7 @@ const AddGroupPage = () => {
       }
     } catch (error) {
       console.error('Error loading group data:', error);
-      alert(error.message || 'Không thể tải thông tin nhóm');
+      alert(error.message || uiText('Không thể tải thông tin nhóm', 'Could not load group information', 'グループ情報を読み込めません'));
     } finally {
       setLoadingData(false);
     }
@@ -100,17 +101,17 @@ const AddGroupPage = () => {
     const newErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Tên nhóm là bắt buộc';
+      newErrors.name = uiText('Tên nhóm là bắt buộc', 'Group name is required', 'グループ名は必須です');
     }
 
     if (!formData.code.trim()) {
-      newErrors.code = 'Mã nhóm là bắt buộc';
+      newErrors.code = uiText('Mã nhóm là bắt buộc', 'Group code is required', 'グループコードは必須です');
     } else if (!/^[A-Z0-9_]+$/.test(formData.code)) {
-      newErrors.code = 'Mã nhóm chỉ được chứa chữ in hoa, số và dấu gạch dưới';
+      newErrors.code = uiText('Mã nhóm chỉ được chứa chữ in hoa, số và dấu gạch dưới', 'Group code may only contain uppercase letters, digits and underscores', 'グループコードは大文字、数字、アンダースコアのみ使用できます');
     }
 
     if (!formData.referralCode.trim()) {
-      newErrors.referralCode = 'Mã giới thiệu là bắt buộc';
+      newErrors.referralCode = uiText('Mã giới thiệu là bắt buộc', 'Referral code is required', '紹介コードは必須です');
     }
 
     setErrors(newErrors);
@@ -141,21 +142,21 @@ const AddGroupPage = () => {
       }
 
       if (response.success) {
-        alert(isEdit ? 'Cập nhật nhóm thành công!' : 'Tạo nhóm thành công!');
+        alert(isEdit ? uiText('Cập nhật nhóm thành công!', 'Group updated successfully!', 'グループを更新しました！') : uiText('Tạo nhóm thành công!', 'Group created successfully!', 'グループを作成しました！'));
         navigate('/admin/groups');
       } else {
-        alert(response.message || `Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} nhóm`);
+        alert(response.message || uiText(`Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} nhóm`, `An error occurred while ${isEdit ? 'updating' : 'creating'} the group`, `グループの${isEdit ? '更新' : '作成'}中にエラーが発生しました`));
       }
     } catch (error) {
       console.error(`Error ${isEdit ? 'updating' : 'creating'} group:`, error);
-      alert(error.message || `Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} nhóm`);
+      alert(error.message || uiText(`Có lỗi xảy ra khi ${isEdit ? 'cập nhật' : 'tạo'} nhóm`, `An error occurred while ${isEdit ? 'updating' : 'creating'} the group`, `グループの${isEdit ? '更新' : '作成'}中にエラーが発生しました`));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = () => {
-    if (window.confirm('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.')) {
+    if (window.confirm(uiText('Bạn có chắc muốn hủy? Dữ liệu chưa lưu sẽ bị mất.', 'Are you sure you want to cancel? Unsaved data will be lost.', 'キャンセルしますか？保存されていないデータは失われます。'))) {
       navigate('/admin/groups');
     }
   };
@@ -185,7 +186,7 @@ const AddGroupPage = () => {
             <ArrowLeft className="w-5 h-5" style={{ color: '#4b5563' }} />
           </button>
           <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>
-            {isEdit ? 'Chỉnh sửa nhóm' : 'Tạo nhóm mới'}
+            {isEdit ? uiText('Chỉnh sửa nhóm', 'Edit group', 'グループを編集') : uiText('Tạo nhóm mới', 'Create new group', '新規グループを作成')}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -201,7 +202,7 @@ const AddGroupPage = () => {
             }}
           >
             <X className="w-4 h-4" />
-            <span>Hủy</span>
+            <span>{uiText('Hủy', 'Cancel', 'キャンセル')}</span>
           </button>
           <button
             onClick={handleSubmit}
@@ -221,12 +222,12 @@ const AddGroupPage = () => {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Đang lưu...</span>
+                <span>{uiText('Đang lưu...', 'Saving...', '保存中...')}</span>
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                <span>Lưu</span>
+                <span>{uiText('Lưu', 'Save', '保存')}</span>
               </>
             )}
           </button>
@@ -239,7 +240,7 @@ const AddGroupPage = () => {
           {/* Tên nhóm */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Tên nhóm <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Tên nhóm', 'Group name', 'グループ名')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="text"
@@ -259,7 +260,7 @@ const AddGroupPage = () => {
                 e.target.style.borderColor = errors.name ? '#fca5a5' : '#d1d5db';
                 e.target.style.boxShadow = 'none';
               }}
-              placeholder="Nhập tên nhóm"
+              placeholder={uiText('Nhập tên nhóm', 'Enter group name', 'グループ名を入力')}
             />
             {errors.name && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.name}</p>}
           </div>
@@ -267,7 +268,7 @@ const AddGroupPage = () => {
           {/* Mã nhóm */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Mã nhóm <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Mã nhóm', 'Group code', 'グループコード')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <input
               type="text"
@@ -288,16 +289,16 @@ const AddGroupPage = () => {
                 e.target.style.borderColor = errors.code ? '#fca5a5' : '#d1d5db';
                 e.target.style.boxShadow = 'none';
               }}
-              placeholder="Nhập mã nhóm (VD: GROUP_01)"
+              placeholder={uiText('Nhập mã nhóm (VD: GROUP_01)', 'Enter group code (e.g.: GROUP_01)', 'グループコードを入力（例: GROUP_01）')}
             />
             {errors.code && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.code}</p>}
-            <p className="mt-1 text-xs" style={{ color: '#6b7280' }}>Mã nhóm sẽ tự động tạo từ tên nhóm</p>
+            <p className="mt-1 text-xs" style={{ color: '#6b7280' }}>{uiText('Mã nhóm sẽ tự động tạo từ tên nhóm', 'The group code is generated automatically from the group name', 'グループコードはグループ名から自動生成されます')}</p>
           </div>
 
           {/* Mã giới thiệu */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Mã giới thiệu <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Mã giới thiệu', 'Referral code', '紹介コード')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <div className="flex gap-2">
               <input
@@ -318,7 +319,7 @@ const AddGroupPage = () => {
                   e.target.style.borderColor = errors.referralCode ? '#fca5a5' : '#d1d5db';
                   e.target.style.boxShadow = 'none';
                 }}
-                placeholder="Nhập mã giới thiệu"
+                placeholder={uiText('Nhập mã giới thiệu', 'Enter referral code', '紹介コードを入力')}
               />
               <button
                 type="button"
@@ -331,7 +332,7 @@ const AddGroupPage = () => {
                   color: '#374151'
                 }}
               >
-                Tạo tự động
+                {uiText('Tạo tự động', 'Auto-generate', '自動生成')}
               </button>
             </div>
             {errors.referralCode && <p className="mt-1 text-sm" style={{ color: '#dc2626' }}>{errors.referralCode}</p>}
@@ -340,7 +341,7 @@ const AddGroupPage = () => {
           {/* Trạng thái */}
           <div>
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Trạng thái <span style={{ color: '#ef4444' }}>*</span>
+              {uiText('Trạng thái', 'Status', 'ステータス')} <span style={{ color: '#ef4444' }}>*</span>
             </label>
             <select
               name="status"
@@ -360,15 +361,15 @@ const AddGroupPage = () => {
                 e.target.style.boxShadow = 'none';
               }}
             >
-              <option value={1}>Đang hoạt động</option>
-              <option value={0}>Không hoạt động</option>
+              <option value={1}>{uiText('Đang hoạt động', 'Active', '有効')}</option>
+              <option value={0}>{uiText('Không hoạt động', 'Inactive', '無効')}</option>
             </select>
           </div>
 
           {/* Mô tả */}
           <div className="md:col-span-2">
             <label className="block text-sm font-medium mb-2" style={{ color: '#374151' }}>
-              Mô tả
+              {uiText('Mô tả', 'Description', '説明')}
             </label>
             <textarea
               name="description"
@@ -388,7 +389,7 @@ const AddGroupPage = () => {
                 e.target.style.borderColor = '#d1d5db';
                 e.target.style.boxShadow = 'none';
               }}
-              placeholder="Nhập mô tả về nhóm"
+              placeholder={uiText('Nhập mô tả về nhóm', 'Enter a description of the group', 'グループの説明を入力')}
             />
           </div>
         </div>

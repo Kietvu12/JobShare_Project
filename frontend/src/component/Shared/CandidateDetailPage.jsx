@@ -48,6 +48,7 @@ import {
   SupplementContextMenu,
   SupplementFieldWrap,
 } from './CandidateDetailSupplementMarks.jsx';
+import { uiText } from '../../utils/uiText.js';
 
 const RESIDENCE_STATUS_OPTIONS = [
   { value: 'engineer', vi: 'Visa kỹ sư / tri thức nhân văn / nghiệp vụ quốc tế', en: 'Engineer/Specialist in Humanities/International Services', jp: '技術・人文知識・国際業務' },
@@ -360,7 +361,7 @@ const CandidateDetailPage = ({
 
   useEffect(() => {
     if (isBusiness && !applicationId) {
-      setError('Thiếu applicationId');
+      setError(uiText('Thiếu applicationId', 'applicationId is missing', 'applicationIdがありません'));
       setLoading(false);
       return;
     }
@@ -394,7 +395,7 @@ const CandidateDetailPage = ({
   }, [candidate?.id, candidate?.adminSupplementMarks]);
 
   useEffect(() => {
-    if (!candidateId) return;
+    if (!candidateId) return undefined;
     if (!canRunAiMatching) {
       setAiMatches([]);
       setAiJobTitles({});
@@ -411,7 +412,7 @@ const CandidateDetailPage = ({
       } else {
         setAiMatchError(null);
       }
-      return;
+      return undefined;
     }
     let cancelled = false;
     const run = async () => {
@@ -429,7 +430,9 @@ const CandidateDetailPage = ({
           allowedJobIds = new Set();
           let cursor = null;
           const limit = 50;
-          for (let guard = 0; guard < 30; guard += 1) {
+          // Giới hạn phân trang để tab AI không treo khi list job lớn / API chậm
+          for (let guard = 0; guard < 8; guard += 1) {
+            if (cancelled) return;
             const params = { limit, sortBy: 'createdAt', sortOrder: 'DESC', lang: jobApiLanguage };
             if (cursor) params.cursor = cursor;
             const res = await apiService.getCTVJobs(params);
@@ -444,9 +447,10 @@ const CandidateDetailPage = ({
             const pg = res?.data?.pagination;
             if (!pg?.hasMore || !pg?.nextCursor) break;
             cursor = pg.nextCursor;
-            if (allowedJobIds.size >= 500) break;
+            if (allowedJobIds.size >= 200) break;
           }
         }
+        if (cancelled) return;
         const raw = await apiService.getAiMatchJobsForCv(candidateId);
         const payload = Array.isArray(raw)
           ? raw
@@ -476,16 +480,27 @@ const CandidateDetailPage = ({
       } catch (e) {
         console.error('AI match jobs:', e);
         if (!cancelled) {
-          // 404 = vector chưa được tính toán, hiển thị thông báo chờ
+          // 404 = vector chưa được tính toán; 408 = timeout — luôn settle, không treo spinner
           const is404 = e?.status === 404 || e?.response?.status === 404 || String(e?.message || '').includes('404');
-          setAiMatchError(is404 ? lbl('matchingComputing') : (e?.message || lbl('matchingError')));
+          const isTimeout = e?.status === 408 || e?.name === 'AbortError';
+          setAiMatchError(
+            is404
+              ? lbl('matchingComputing')
+              : isTimeout
+                ? (lbl('matchingError') || uiText('Không tải được gợi ý AI.', 'Could not load AI suggestions.', 'AI提案を読み込めませんでした。'))
+                : (e?.message || lbl('matchingError'))
+          );
+          setAiMatches([]);
         }
       } finally {
         if (!cancelled) setAiMatchLoading(false);
       }
     };
     run();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      setAiMatchLoading(false);
+    };
   }, [candidateId, isAdmin, isApplicant, canRunAiMatching, isVectorProcessing, candidate?.isParse, completionState, vectorSyncStatus, candidateNeedsAiMatchingWarning]);
 
   const handleUpdateWithAi = () => {
@@ -731,7 +746,7 @@ const CandidateDetailPage = ({
       if (!p) return '';
       if (language === 'en') return `${p} of annual income`;
       if (language === 'ja') return `${p} 年収`;
-      return `${p} thu nhập năm`;
+      return uiText(`${p} thu nhập năm`, `${p} of annual income`, `年収の${p}`);
     };
     const isTextual = (v) => {
       if (v == null) return false;
@@ -1217,18 +1232,9 @@ const CandidateDetailPage = ({
     }
   };
 
-  const isSuperAdmin = isAdmin && adminProfile?.role === 1;
-  const isBackOfficeAdmin = isAdmin && !isSuperAdmin;
-  const candidateAssignedAdminId = candidate?.admin?.id ?? candidate?.adminId ?? candidate?.admin_id ?? null;
-  const currentAdminId = adminProfile?.id ?? adminProfile?.adminId ?? adminProfile?.admin_id ?? null;
-  const canBackOfficeEdit =
-    isAdmin &&
-    !isSuperAdmin &&
-    currentAdminId != null &&
-    candidateAssignedAdminId != null &&
-    String(candidateAssignedAdminId) === String(currentAdminId);
+  const isSuperAdmin = isAdmin && Number(adminProfile?.role) === 1;
   const showDelete = isAdmin && isSuperAdmin;
-  const showEdit = !isEmbedDrawer && !isBusiness && (isApplicant || (isAdmin ? isSuperAdmin || canBackOfficeEdit : true));
+  const showEdit = !isEmbedDrawer && !isBusiness;
   const ctvRankPercent = ctvProfile?.rankLevel?.percent ? parseFloat(ctvProfile.rankLevel.percent) : 0;
   const ctvRankMultiplier = !isAdmin && !isApplicant && !isBusiness && ctvRankPercent > 0 ? ctvRankPercent / 100 : 1;
 
@@ -1345,7 +1351,7 @@ const CandidateDetailPage = ({
   const memoSaveLabel = lbl('saveMemo') || uiText('Lưu', 'Save', '保存');
   const memoCancelLabel = lbl('cancelMemo') || uiText('Hủy', 'Cancel', 'キャンセル');
   const memoPlaceholder = uiText(
-    'Ghi chú nội bộ về ứng viên...',
+    uiText('Ghi chú nội bộ về ứng viên...', 'Internal notes about the candidate...', '候補者に関する社内メモ...'),
     'Internal notes about this candidate...',
     '候補者に関する社内メモ...',
   );
@@ -1451,12 +1457,12 @@ const CandidateDetailPage = ({
     ? 'This profile is missing information for AI job matching'
     : language === 'ja'
       ? 'AI求人マッチングに必要な情報が不足しています'
-      : 'Hồ sơ thiếu thông tin để AI matching job');
+      : uiText('Hồ sơ thiếu thông tin để AI matching job', 'Profile is missing information for AI job matching', 'AIによる求人マッチングに必要な情報がプロフィールに不足しています'));
   const supplementInfoNowText = t.supplementInfoNow || (language === 'en'
     ? 'Add now'
     : language === 'ja'
       ? '今すぐ追加'
-      : 'Bổ sung ngay');
+      : uiText('Bổ sung ngay', 'Add now', '今すぐ追加'));
   const matchingSupplementDesc = lbl('matchingNeedsCompletion');
 
   const renderMatchingSupplementPanel = ({ compact = false } = {}) => (
@@ -1624,27 +1630,37 @@ const CandidateDetailPage = ({
                   <span className="font-medium" style={{ color: '#6b7280' }}>
                     {t.colCtvName || lbl('collaborator')}:{' '}
                   </span>
-                  {candidate.collaborator ? (
-                    isAdmin ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/admin/collaborators/${candidate.collaborator.id}`)}
-                        className="font-semibold text-blue-600 hover:underline"
-                      >
-                        {candidate.collaborator.name ||
-                          candidate.collaborator.code ||
-                          candidate.collaborator.id}
-                      </button>
-                    ) : (
-                      <span style={{ color: '#111827' }}>
-                        {candidate.collaborator.name ||
-                          candidate.collaborator.code ||
-                          candidate.collaborator.id}
-                      </span>
-                    )
-                  ) : (
-                    <span style={{ color: '#9ca3af' }}>—</span>
-                  )}
+                  {(() => {
+                    const ownerCtv = candidate.collaborator
+                      || (
+                        candidate.collaboratorId != null
+                        && ctvProfile
+                        && Number(ctvProfile.id) === Number(candidate.collaboratorId)
+                          ? ctvProfile
+                          : null
+                      )
+                      || (
+                        candidate.collaboratorId != null && !isAdmin
+                          ? { id: candidate.collaboratorId, name: ctvProfile?.name || ctvProfile?.code || null }
+                          : null
+                      );
+                    if (!ownerCtv) {
+                      return <span style={{ color: '#9ca3af' }}>—</span>;
+                    }
+                    const label = ownerCtv.name || ownerCtv.code || ownerCtv.id;
+                    if (isAdmin && ownerCtv.id) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin/collaborators/${ownerCtv.id}`)}
+                          className="font-semibold text-blue-600 hover:underline"
+                        >
+                          {label}
+                        </button>
+                      );
+                    }
+                    return <span style={{ color: '#111827' }}>{label || '—'}</span>;
+                  })()}
                 </div>
                 <div>
                   <span className="font-medium" style={{ color: '#6b7280' }}>
@@ -1652,10 +1668,10 @@ const CandidateDetailPage = ({
                   </span>
                   <span style={{ color: '#111827' }}>{candidate.admin?.name || '—'}</span>
                 </div>
-                {isAdmin && canBackOfficeEdit && candidateAssignedAdminId != null && (
+                {isAdmin && (candidate?.admin?.id != null || candidate?.adminId != null || candidate?.admin_id != null) && (
                   <div>
                     <span className="font-medium" style={{ color: '#6b7280' }}>
-                      Admin phụ trách:{' '}
+                      {uiText('Admin phụ trách:', 'Admin in charge:', '担当管理者:')}{' '}
                     </span>
                     <span style={{ color: '#111827' }}>{candidate.admin?.name || '—'}</span>
                   </div>
@@ -1673,7 +1689,7 @@ const CandidateDetailPage = ({
                 {isAdmin && hasCollaboratorAcquisitionData(candidate.collaborator) && (
                   <div className="mt-1 border-t border-dashed border-gray-200 pt-1.5">
                     <div className="font-medium text-[10px] uppercase tracking-wide" style={{ color: '#6b7280' }}>
-                      Nguồn đăng ký CTV
+                      {uiText('Nguồn đăng ký CTV', 'Collaborator registration source', '協力者の登録経路')}
                     </div>
                     <div className="mt-0.5 space-y-0.5">
                       {formatCollaboratorAcquisitionLines(candidate.collaborator, language).slice(0, 3).map((line) => (
@@ -1861,7 +1877,7 @@ const CandidateDetailPage = ({
                           {Array.isArray(work.projects) && work.projects.length > 0 && (
                             <div className="mt-2 space-y-2 rounded-md border bg-white p-2" style={{ borderColor: '#e5e7eb' }}>
                               <div className="text-[10px] font-semibold uppercase" style={{ color: '#6b7280' }}>
-                                {t.projects || 'Dự án'}
+                                {t.projects || uiText('Dự án', 'Projects', 'プロジェクト')}
                               </div>
                               <div className="space-y-2">
                                 {work.projects.map((project, pIndex) => {
@@ -2049,7 +2065,6 @@ const CandidateDetailPage = ({
               {aiMatchError && !aiMatchLoading && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm" style={{ color: aiMatchError === lbl('matchingComputing') ? '#d97706' : '#dc2626' }}>
-                    {aiMatchError === lbl('matchingComputing') && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
                     <p>{aiMatchError}</p>
                   </div>
                   {shouldShowAiCompletionActions && (

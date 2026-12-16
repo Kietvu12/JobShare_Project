@@ -11,6 +11,7 @@ import { appendUniqueChatMessage, buildMessagePreview } from '../../utils/public
 import PublicSupportChatComposer from '../../component/Shared/PublicSupportChatComposer';
 import PublicSupportChatMessageBody from '../../component/Shared/PublicSupportChatMessageBody';
 import { AdminBusinessWsChatLayout } from '../../component/Shared/WsScoutPerformanceChat';
+import { uiText } from '../../utils/uiText.js';
 
 function normalizeSearch(s) {
   return String(s || '')
@@ -85,7 +86,7 @@ function formatUnreadSenderSummary(senders = [], max = 5) {
   if (!items.length) return '';
   const shown = items.slice(0, max).map((s) => `${s.label} (${s.unreadCount})`);
   const rest = items.length - shown.length;
-  if (rest > 0) shown.push(`+${rest} người khác`);
+  if (rest > 0) shown.push(uiText(`+${rest} người khác`, `+${rest} more`, `他${rest}名`));
   return shown.join(', ');
 }
 
@@ -376,10 +377,10 @@ const PublicCtvChatInboxPage = () => {
       .map((s) => ({
         sessionId: s.id,
         label: tab === 'ctv'
-          ? (s.collaboratorName || s.visitorLabel || `Khách #${s.id}`)
+          ? (s.collaboratorName || s.visitorLabel || uiText(`Khách #${s.id}`, `Guest #${s.id}`, `ゲスト #${s.id}`))
           : tab === 'business'
             ? (s.business?.companyName || s.title || `DN #${s.id}`)
-            : (s.applicantName || s.visitorLabel || `Khách #${s.id}`),
+            : (s.applicantName || s.visitorLabel || uiText(`Khách #${s.id}`, `Guest #${s.id}`, `ゲスト #${s.id}`)),
         unreadCount: getChatPreviewUnreadCount(s, localUnreadBySession[String(s.id)]),
       }))
       .filter((item) => item.unreadCount > 0)
@@ -670,7 +671,7 @@ const PublicCtvChatInboxPage = () => {
   const displayCtvTitle = (s) => {
     if (s.collaboratorName) return s.collaboratorName;
     if (s.visitorLabel) return s.visitorLabel;
-    return `Khách #${s.id}`;
+    return uiText(`Khách #${s.id}`, `Guest #${s.id}`, `ゲスト #${s.id}`);
   };
 
   const displayCtvSubtitle = (s) => {
@@ -684,7 +685,7 @@ const PublicCtvChatInboxPage = () => {
   const displayCandidateTitle = (s) => {
     if (s.applicantName) return s.applicantName;
     if (s.visitorLabel) return s.visitorLabel;
-    return `Khách #${s.id}`;
+    return uiText(`Khách #${s.id}`, `Guest #${s.id}`, `ゲスト #${s.id}`);
   };
 
   const displayCandidateSubtitle = (s) => {
@@ -695,7 +696,7 @@ const PublicCtvChatInboxPage = () => {
     return bits.length ? bits.join(' · ') : null;
   };
 
-  const displayBusinessTitle = (s) => s.business?.companyName || s.title || `Doanh nghiệp #${s.id}`;
+  const displayBusinessTitle = (s) => s.business?.companyName || s.title || uiText(`Doanh nghiệp #${s.id}`, `Business #${s.id}`, `企業 #${s.id}`);
 
   const displayBusinessSubtitle = (s) => {
     const bits = ['Scout Performance'];
@@ -750,7 +751,7 @@ const PublicCtvChatInboxPage = () => {
           }`}
         >
           <span className="inline-flex items-center gap-2">
-            Doanh nghiệp (WS)
+            {uiText('Doanh nghiệp (WS)', 'Business (WS)', '企業（WS）')}
             {tabUnreadTotals.business > 0 && (
               <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                 {tabUnreadTotals.business > 99 ? '99+' : tabUnreadTotals.business}
@@ -789,9 +790,9 @@ const PublicCtvChatInboxPage = () => {
                 }}
                 placeholder={
                   tab === 'ctv'
-                    ? 'Tìm CTV (tên, mã, email, SĐT) hoặc tạo chat mới…'
+                    ? uiText('Tìm CTV (tên, mã, email, SĐT) hoặc tạo chat mới…', 'Search collaborators (name, code, email, phone) or start a new chat…', '協力者（名前、コード、メール、電話）を検索、または新規チャットを開始…')
                     : tab === 'business'
-                      ? 'Tìm doanh nghiệp, nội dung chat…'
+                      ? uiText('Tìm doanh nghiệp, nội dung chat…', 'Search businesses, chat content…', '企業、チャット内容を検索…')
                       : t.adminMessagesSearchSessionsCandidate
                 }
                 className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-8 text-sm outline-none focus:border-red-400"
@@ -814,9 +815,9 @@ const PublicCtvChatInboxPage = () => {
               {tab === 'ctv' && showDropdown && sessionSearch.trim() && (
                 <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
                   {searchLoading ? (
-                    <div className="px-3 py-2 text-sm text-slate-500">Đang tìm…</div>
+                    <div className="px-3 py-2 text-sm text-slate-500">{uiText('Đang tìm…', 'Searching…', '検索中…')}</div>
                   ) : searchResults.length === 0 ? (
-                    <div className="px-3 py-2 text-sm text-slate-500">Không tìm thấy CTV nào</div>
+                    <div className="px-3 py-2 text-sm text-slate-500">{uiText('Không tìm thấy CTV nào', 'No collaborators found', '協力者が見つかりません')}</div>
                   ) : (
                     searchResults.map((c) => {
                       const hasExisting = existingCtvIds.has(Number(c.id));
@@ -832,7 +833,7 @@ const PublicCtvChatInboxPage = () => {
                             {c.code && <span className="text-xs text-slate-500">{c.code}</span>}
                             {hasExisting && (
                               <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                                Đã có chat
+                                {uiText('Đã có chat', 'Chat exists', 'チャットあり')}
                               </span>
                             )}
                           </div>
@@ -851,8 +852,7 @@ const PublicCtvChatInboxPage = () => {
             <div className="border-b border-amber-100 bg-amber-50 px-3 py-2.5 text-xs text-amber-950">
               {tabUnreadSenders.length > 0 && (
                 <p>
-                  <span className="font-bold">{tabUnreadTotals[tab]} tin chưa đọc</span>
-                  {' '}từ {tabUnreadSenders.length} phiên:
+                  <span className="font-bold">{uiText(`${tabUnreadTotals[tab]} tin chưa đọc từ ${tabUnreadSenders.length} phiên:`, `${tabUnreadTotals[tab]} unread messages from ${tabUnreadSenders.length} sessions:`, `${tabUnreadSenders.length}セッションから未読${tabUnreadTotals[tab]}件:`)}</span>
                   {' '}
                   <span className="font-semibold">{formatUnreadSenderSummary(tabUnreadSenders)}</span>
                 </p>
@@ -863,7 +863,7 @@ const PublicCtvChatInboxPage = () => {
                   onClick={() => setTab(tab === 'ctv' ? 'candidate' : 'ctv')}
                   className="mt-1 font-semibold text-red-700 underline underline-offset-2"
                 >
-                  Tab {otherTabLabel} còn {otherTabUnreadTotal} tin chưa đọc — bấm để xem
+                  {uiText(`Tab ${otherTabLabel} còn ${otherTabUnreadTotal} tin chưa đọc — bấm để xem`, `Tab ${otherTabLabel} has ${otherTabUnreadTotal} more unread messages — click to view`, `${otherTabLabel}タブに未読が${otherTabUnreadTotal}件 — クリックして表示`)}
                 </button>
               )}
             </div>
@@ -872,7 +872,7 @@ const PublicCtvChatInboxPage = () => {
             {loadingList ? (
               <p className="p-3 text-sm text-slate-500">{t.chatLoading || 'Đang tải…'}</p>
             ) : rawSessions.length === 0 ? (
-              <p className="p-3 text-sm text-slate-500">Chưa có phiên nào.</p>
+              <p className="p-3 text-sm text-slate-500">{uiText('Chưa có phiên nào.', 'No sessions yet.', 'セッションはまだありません。')}</p>
             ) : filteredSessions.length === 0 ? (
               <p className="p-3 text-sm text-slate-500">{t.adminMessagesNoMatch}</p>
             ) : (
@@ -898,11 +898,11 @@ const PublicCtvChatInboxPage = () => {
                         {isUnread && (
                           <>
                             <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                              Chưa đọc
+                              {uiText('Chưa đọc', 'Unread', '未読')}
                             </span>
                             <span
                               className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                              title={`${unreadCount} tin chưa đọc`}
+                              title={uiText(`${unreadCount} tin chưa đọc`, `${unreadCount} unread messages`, `未読メッセージ${unreadCount}件`)}
                             >
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
@@ -910,7 +910,7 @@ const PublicCtvChatInboxPage = () => {
                         )}
                         {s.isRegistered && (
                           <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                            Đã đăng ký
+                            {uiText('Đã đăng ký', 'Registered', '登録済み')}
                           </span>
                         )}
                       </div>
@@ -937,11 +937,11 @@ const PublicCtvChatInboxPage = () => {
                         {isUnread && (
                           <>
                             <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                              Chưa đọc
+                              {uiText('Chưa đọc', 'Unread', '未読')}
                             </span>
                             <span
                               className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                              title={`${unreadCount} tin chưa đọc`}
+                              title={uiText(`${unreadCount} tin chưa đọc`, `${unreadCount} unread messages`, `未読メッセージ${unreadCount}件`)}
                             >
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
@@ -949,7 +949,7 @@ const PublicCtvChatInboxPage = () => {
                         )}
                         {s.performanceRequest?.wantsSimilarCandidates && (
                           <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800">
-                            Tìm tương tự
+                            {uiText('Tìm tương tự', 'Find similar', '類似を検索')}
                           </span>
                         )}
                       </div>
@@ -974,11 +974,11 @@ const PublicCtvChatInboxPage = () => {
                         {isUnread && (
                           <>
                             <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                              Chưa đọc
+                              {uiText('Chưa đọc', 'Unread', '未読')}
                             </span>
                             <span
                               className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                              title={`${unreadCount} tin chưa đọc`}
+                              title={uiText(`${unreadCount} tin chưa đọc`, `${unreadCount} unread messages`, `未読メッセージ${unreadCount}件`)}
                             >
                               {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
@@ -986,7 +986,7 @@ const PublicCtvChatInboxPage = () => {
                         )}
                         {s.isRegistered && (
                           <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                            Đã đăng ký
+                            {uiText('Đã đăng ký', 'Registered', '登録済み')}
                           </span>
                         )}
                       </div>
@@ -1026,26 +1026,26 @@ const PublicCtvChatInboxPage = () => {
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 lg:hidden"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  {t.backButton || 'Quay lại'}
+                  {t.backButton || uiText('Quay lại', 'Back', '戻る')}
                 </button>
                 {tab === 'ctv' ? (
                   <>
-                    <span>{sessionMeta?.collaboratorName || sessionMeta?.visitorLabel || `Phiên #${selectedId}`}</span>
+                    <span>{sessionMeta?.collaboratorName || sessionMeta?.visitorLabel || uiText(`Phiên #${selectedId}`, `Session #${selectedId}`, `セッション #${selectedId}`)}</span>
                     {sessionMeta?.isRegistered && (
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
-                        Đã đăng ký CTV
+                        {uiText('Đã đăng ký CTV', 'Registered as collaborator', '協力者として登録済み')}
                       </span>
                     )}
                     {sessionMeta?.collaboratorCode && (
-                      <span className="text-xs font-normal text-slate-500">Mã: {sessionMeta.collaboratorCode}</span>
+                      <span className="text-xs font-normal text-slate-500">{uiText('Mã:', 'Code:', 'コード:')} {sessionMeta.collaboratorCode}</span>
                     )}
                   </>
                 ) : (
                   <>
-                    <span>{sessionMeta?.applicantName || sessionMeta?.visitorLabel || `Phiên #${selectedId}`}</span>
+                    <span>{sessionMeta?.applicantName || sessionMeta?.visitorLabel || uiText(`Phiên #${selectedId}`, `Session #${selectedId}`, `セッション #${selectedId}`)}</span>
                     {sessionMeta?.isRegistered && (
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
-                        Đã đăng ký
+                        {uiText('Đã đăng ký', 'Registered', '登録済み')}
                       </span>
                     )}
                     {sessionMeta?.applicantEmail && (
@@ -1058,14 +1058,14 @@ const PublicCtvChatInboxPage = () => {
                 {messages.map((m) => {
                   const isAdmin = m.senderType === 'admin';
                   const sentAtLabel = formatMessageTime(m.createdAt);
-                  const visitorLabel = tab === 'ctv' ? 'CTV/Khách' : 'Ứng viên/Khách';
+                  const visitorLabel = tab === 'ctv' ? uiText('CTV/Khách', 'Collaborator/Guest', '協力者／ゲスト') : uiText('Ứng viên/Khách', 'Candidate/Guest', '候補者／ゲスト');
                   let statusLabel = '';
                   if (isAdmin) {
-                    statusLabel = m.isReadByVisitor ? `${visitorLabel} đã xem` : `${visitorLabel} chưa xem`;
+                    statusLabel = m.isReadByVisitor ? uiText(`${visitorLabel} đã xem`, `${visitorLabel} has seen`, `${visitorLabel}が閲覧済み`) : uiText(`${visitorLabel} chưa xem`, `${visitorLabel} has not seen`, `${visitorLabel}が未閲覧`);
                   } else if (m.isReadByAdmin) {
-                    statusLabel = 'Admin đã nhận';
+                    statusLabel = uiText('Admin đã nhận', 'Admin received', '管理者が受信済み');
                   } else {
-                    statusLabel = 'Chưa đọc';
+                    statusLabel = uiText('Chưa đọc', 'Unread', '未読');
                   }
                   return (
                     <div key={m.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>

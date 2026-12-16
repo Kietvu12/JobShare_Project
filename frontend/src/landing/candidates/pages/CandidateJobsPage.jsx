@@ -15,16 +15,20 @@ export default function CandidateJobsPage() {
       <Route index element={<JobList jobsBasePath={links.jobs} />} />
       <Route path=":jobId/nominate" element={<NominationSelectPage variant="applicant" />} />
       <Route path=":jobId/confirm" element={<NominationConfirmPage variant="applicant" />} />
-      <Route
-        path=":jobId"
-        element={
-          <JobDetails
-            jobsBasePath={links.jobs}
-            loginPath={links.login}
-            persona="candidate"
-          />
-        }
-      />
+      {/* URL chia sẻ công khai: /{lang}/candidate/jobs/{id|slug}/view */}
+      {['view', ''].map((suffix) => (
+        <Route
+          key={suffix || 'detail'}
+          path={suffix ? `:jobId/${suffix}` : ':jobId'}
+          element={
+            <JobDetails
+              jobsBasePath={links.jobs}
+              loginPath={links.login}
+              persona="candidate"
+            />
+          }
+        />
+      ))}
     </Routes>
   );
 }

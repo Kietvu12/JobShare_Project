@@ -44,14 +44,41 @@ export default function HtmlTemplatePageViewer({
   const iframeRef = useRef(null);
   const cleanupRef = useRef(null);
   const navCleanupRef = useRef(null);
+  const focusCleanupRef = useRef(null);
   const isTypingRef = useRef(false);
   const skipReinjectRef = useRef(false);
   const prevSyncKeyRef = useRef(syncKey);
+  const lastIframeHeightRef = useRef(0);
+  const lastContentFingerprintRef = useRef('');
+  const contentFingerprintRef = useRef('');
   const bindTimersRef = useRef([]);
   const [imgEditor, setImgEditor] = useState(null);
   const [textToolbar, setTextToolbar] = useState(null);
   const [externalDragOver, setExternalDragOver] = useState(false);
   const textToolbarRef = useRef(null);
+
+  /** Fingerprint ổn định — tránh reinject khi parent chỉ đổi reference mảng/object */
+  const contentFingerprint = useMemo(() => {
+    try {
+      return JSON.stringify({
+        syncKey,
+        contentLocale,
+        sections,
+        globals: {
+          companyName: globals?.companyName,
+          logoText: globals?.logoText,
+          logoHidden: globals?.logoHidden,
+          announcement: globals?.announcement,
+          theme: globals?.theme,
+          globalNav: globals?.globalNav,
+          pages: (globals?.pages || []).map((p) => ({ id: p.id, title: p.title, slug: p.slug })),
+        },
+      });
+    } catch {
+      return `${syncKey}|${contentLocale}|${sections?.length || 0}`;
+    }
+  }, [syncKey, contentLocale, sections, globals]);
+  contentFingerprintRef.current = contentFingerprint;
 
   const registry = getTemplatePageRegistry(templateKey);
   const src = useMemo(
@@ -81,7 +108,11 @@ export default function HtmlTemplatePageViewer({
         doc.body.scrollHeight || 0,
         doc.documentElement?.offsetHeight || 0,
       );
-      iframe.style.height = `${Math.max(h, 320)}px`;
+      const next = Math.max(h, 320);
+      // Chặn ResizeObserver ↔ height feedback loop làm treo Chrome
+      if (Math.abs(next - lastIframeHeightRef.current) < 2) return;
+      lastIframeHeightRef.current = next;
+      iframe.style.height = `${next}px`;
       return;
     }
 
@@ -391,25 +422,34 @@ export default function HtmlTemplatePageViewer({
         const doc = iframe.contentDocument;
         if (!doc) return;
         fullInject();
+        lastContentFingerprintRef.current = contentFingerprintRef.current;
 
         doc.querySelectorAll('form').forEach((f) => {
           f.addEventListener('submit', (e) => e.preventDefault());
         });
 
+        focusCleanupRef.current?.();
+        focusCleanupRef.current = null;
         if (editable) {
-          doc.addEventListener('focusin', (e) => {
+          const onFocusIn = (e) => {
             if (e.target.closest('.wjs-editable[data-wjs-field]')) {
               isTypingRef.current = true;
             }
-          });
-          doc.addEventListener('focusout', (e) => {
+          };
+          const onFocusOut = () => {
             setTimeout(() => {
               const active = iframe.contentDocument?.activeElement;
               if (!active?.closest?.('.wjs-editable[data-wjs-field]')) {
                 isTypingRef.current = false;
               }
             }, 80);
-          });
+          };
+          doc.addEventListener('focusin', onFocusIn);
+          doc.addEventListener('focusout', onFocusOut);
+          focusCleanupRef.current = () => {
+            doc.removeEventListener('focusin', onFocusIn);
+            doc.removeEventListener('focusout', onFocusOut);
+          };
         }
       } catch {
         // fallback
@@ -422,16 +462,22 @@ export default function HtmlTemplatePageViewer({
       clearBindTimers();
       cleanupRef.current?.();
       navCleanupRef.current?.();
+      focusCleanupRef.current?.();
+      focusCleanupRef.current = null;
     };
   }, [src, templateKey, editable, fullInject]);
 
-  // Re-inject: panel syncKey luôn ép refresh; inline edit dùng skipReinject
+  // Re-inject chỉ khi fingerprint nội dung đổi (hoặc panel syncKey ép refresh)
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe?.contentDocument?.body) return;
 
     const panelForced = prevSyncKeyRef.current !== syncKey;
     prevSyncKeyRef.current = syncKey;
+
+    if (!panelForced && lastContentFingerprintRef.current === contentFingerprint) {
+      return;
+    }
 
     if (panelForced) {
       wjsDebug('viewer', 'reinject panel syncKey', { syncKey });
@@ -443,6 +489,7 @@ export default function HtmlTemplatePageViewer({
         // ignore
       }
       fullInject();
+      lastContentFingerprintRef.current = contentFingerprint;
       resizeIframe();
       return;
     }
@@ -450,6 +497,7 @@ export default function HtmlTemplatePageViewer({
     if (skipReinjectRef.current) {
       wjsDebug('viewer', 'reinject skipped (inline edit)');
       skipReinjectRef.current = false;
+      lastContentFingerprintRef.current = contentFingerprint;
       return;
     }
     if (isTypingRef.current) {
@@ -461,27 +509,18 @@ export default function HtmlTemplatePageViewer({
       wjsDebug('viewer', 'reinject skipped (active editable)');
       return;
     }
-    wjsDebug('viewer', 'reinject globals change');
+    wjsDebug('viewer', 'reinject content fingerprint change');
     fullInject();
+    lastContentFingerprintRef.current = contentFingerprint;
     resizeIframe();
-  }, [syncKey, globals, sections, contentLocale, fullInject, resizeIframe]);
+  }, [syncKey, contentFingerprint, fullInject, resizeIframe]);
 
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return undefined;
 
-    const notifyIframeResize = () => {
-      resizeIframe();
-      try {
-        const win = iframe.contentWindow;
-        win?.dispatchEvent?.(new Event('resize'));
-        win?.jQuery?.(win).trigger?.('resize');
-      } catch {
-        // ignore
-      }
-    };
-
-    const ro = new ResizeObserver(() => notifyIframeResize());
+    // Chỉ đo chiều cao — không dispatch resize vào document iframe (tránh feedback loop)
+    const ro = new ResizeObserver(() => resizeIframe());
     ro.observe(iframe);
     return () => ro.disconnect();
   }, [resizeIframe]);

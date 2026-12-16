@@ -15,6 +15,7 @@ import {
   Mail,
   Phone,
 } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const MyAssignedCollaboratorsPage = () => {
   const navigate = useNavigate();
@@ -163,7 +164,7 @@ const MyAssignedCollaboratorsPage = () => {
                                   {cv?.name || '—'}
                                 </div>
                                 <div className="text-[10px] flex items-center gap-1 mt-0.5" style={{ color: '#6b7280' }}>
-                                  <span>Mã: {cv?.code || '—'}</span>
+                                  <span>{uiText('Mã:', 'Code:', 'コード:')} {cv?.code || '—'}</span>
                                 </div>
                                 <div className="text-[10px] flex items-center gap-1 mt-0.5" style={{ color: '#6b7280' }}>
                                   <Mail className="w-3 h-3 flex-shrink-0" />

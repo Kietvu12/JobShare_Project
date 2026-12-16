@@ -1,4 +1,4 @@
-import { CVStorage, JobApplication, Admin, Applicant, JobCategory } from '../../models/index.js';
+import { CVStorage, JobApplication, Admin, Applicant, JobCategory, Collaborator, Job } from '../../models/index.js';
 import { Op } from 'sequelize';
 import sequelize from '../../config/database.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -564,6 +564,23 @@ async function processCreateCvPipeline(req, res, identity) {
   const quickCreate = shouldUseQuickCreate(rawData);
   const markReadyForParseOnCreate = shouldMarkReadyForParse(rawData, identity);
 
+  // Sàn CTV (job có businessId): bắt buộc file CV khi tạo hồ sơ mới để tiến cử
+  const jobIdForCreate = rawData.jobId != null && String(rawData.jobId).trim() !== ''
+    ? Number(rawData.jobId)
+    : null;
+  if (identity.collaboratorId != null && Number.isFinite(jobIdForCreate) && jobIdForCreate > 0) {
+    const nominateJob = await Job.findByPk(jobIdForCreate, { attributes: ['id', 'businessId'] });
+    if (nominateJob?.businessId != null) {
+      const hasCvFile = Array.isArray(req.files?.cvFile) && req.files.cvFile.length > 0;
+      if (!hasCvFile) {
+        return res.status(400).json({
+          success: false,
+          message: 'Sàn CTV yêu cầu tải lên file CV khi tạo hồ sơ mới để tiến cử.',
+        });
+      }
+    }
+  }
+
   const code = `CV${Date.now()}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
   const cvData = {
@@ -904,8 +921,9 @@ export const cvController = {
       } = req.query;
 
       const offset = (parseInt(page) - 1) * parseInt(limit);
+      // Chỉ CV thuộc CTV đang đăng nhập — loại null-owner (không dùng cho phí trùng / list cá nhân)
       const where = {
-        collaboratorId: req.collaborator.id // Chỉ lấy CV của CTV này
+        collaboratorId: { [Op.eq]: req.collaborator.id }
       };
 
       // Search: trường CV + SĐT + furigana + ứng viên (đồng bộ với admin)
@@ -964,6 +982,18 @@ export const cvController = {
             as: 'jobCategory',
             required: false,
             attributes: ['id', 'name', 'nameEn', 'nameJp', 'slug', 'parentId']
+          },
+          {
+            model: Collaborator,
+            as: 'collaborator',
+            required: false,
+            attributes: ['id', 'name', 'code', 'email']
+          },
+          {
+            model: Admin,
+            as: 'admin',
+            required: false,
+            attributes: ['id', 'name', 'email']
           }
         ],
         limit: parseInt(limit),
@@ -1118,6 +1148,10 @@ export const cvController = {
       const backendRoot = path.join(__dirname, '../../../');
       const resolved = await resolveCvFileForView(cv, fileType, { template, document, index }, backendRoot);
       if (!resolved) {
+        // Ảnh đại diện là tuỳ chọn: không có thì trả url=null (200) để tránh lỗi 404 ở console
+        if (fileType === 'avatarPhoto' || fileType === 'avatar_photo') {
+          return res.json({ success: true, data: { url: null } });
+        }
         return res.status(404).json({
           success: false,
           message: 'File không tồn tại'
@@ -1531,7 +1565,7 @@ export const cvController = {
       const cv = await CVStorage.findOne({
         where: {
           id,
-          collaboratorId: req.collaborator.id
+          collaboratorId: { [Op.eq]: req.collaborator.id }
         },
         include: [
           {
@@ -1539,6 +1573,24 @@ export const cvController = {
             as: 'jobCategory',
             required: false,
             attributes: ['id', 'name', 'nameEn', 'nameJp', 'slug', 'parentId']
+          },
+          {
+            model: Collaborator,
+            as: 'collaborator',
+            required: false,
+            attributes: ['id', 'name', 'code', 'email']
+          },
+          {
+            model: Admin,
+            as: 'admin',
+            required: false,
+            attributes: ['id', 'name', 'email']
+          },
+          {
+            model: Applicant,
+            as: 'applicant',
+            required: false,
+            attributes: ['id', 'name', 'email', 'phone']
           }
         ]
       });
@@ -2212,7 +2264,7 @@ export const cvController = {
 
       const offset = (parseInt(page) - 1) * parseInt(limit);
       const where = {
-        collaboratorId: req.collaborator.id // Chỉ lấy CV của CTV này
+        collaboratorId: { [Op.eq]: req.collaborator.id } // Chỉ lấy CV của CTV này (loại null-owner)
       };
 
       // Search: trường CV + SĐT + furigana + ứng viên (đồng bộ với admin)
@@ -2257,6 +2309,20 @@ export const cvController = {
 
       const { count, rows } = await CVStorage.findAndCountAll({
         where,
+        include: [
+          {
+            model: Collaborator,
+            as: 'collaborator',
+            required: false,
+            attributes: ['id', 'name', 'code', 'email']
+          },
+          {
+            model: Admin,
+            as: 'admin',
+            required: false,
+            attributes: ['id', 'name', 'email']
+          }
+        ],
         limit: parseInt(limit),
         offset,
         order: orderClause

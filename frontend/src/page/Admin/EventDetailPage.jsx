@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import apiService, { normalizePostImageUrl } from '../../services/api';
 import { ArrowLeft, Calendar as CalendarIcon, MapPin } from 'lucide-react';
+import { uiText } from '../../utils/uiText.js';
 
 const formatDateTime = (dateStr, locale = 'vi-VN') => {
   if (!dateStr) return '-';
@@ -30,11 +31,11 @@ const EventDetailPage = () => {
           setEvent(res.data?.event || null);
         } else {
           setEvent(null);
-          setError(res.message || 'Không tải được sự kiện');
+          setError(res.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
         }
       } catch (e) {
         setEvent(null);
-        setError(e.message || 'Không tải được sự kiện');
+        setError(e.message || uiText('Không tải được sự kiện', 'Could not load the event', 'イベントを読み込めませんでした'));
       } finally {
         setLoading(false);
       }
@@ -45,7 +46,7 @@ const EventDetailPage = () => {
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center text-xs text-gray-500">
-        Đang tải...
+        {uiText('Đang tải...', 'Loading...', '読み込み中...')}
       </div>
     );
   }
@@ -53,7 +54,7 @@ const EventDetailPage = () => {
   if (!event) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2 text-center px-4">
-        <div className="text-sm font-semibold text-gray-800">Không tìm thấy sự kiện</div>
+        <div className="text-sm font-semibold text-gray-800">{uiText('Không tìm thấy sự kiện', 'Event not found', 'イベントが見つかりません')}</div>
         {error && <div className="text-xs text-gray-500">{error}</div>}
         <button
           className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border"
@@ -61,7 +62,7 @@ const EventDetailPage = () => {
           onClick={() => navigate('/admin/events')}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Quay lại
+          {uiText('Quay lại', 'Back', '戻る')}
         </button>
       </div>
     );
@@ -78,10 +79,10 @@ const EventDetailPage = () => {
               onClick={() => navigate('/admin/events')}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Danh sách sự kiện
+              {uiText('Danh sách sự kiện', 'Event list', 'イベント一覧')}
             </button>
             <h1 className="text-base sm:text-lg font-semibold text-gray-900 truncate">
-              {event.title || 'Sự kiện'}
+              {event.title || uiText('Sự kiện', 'Event', 'イベント')}
             </h1>
             {event.description && (
               <p className="mt-1 text-xs text-gray-600 whitespace-pre-wrap">
@@ -108,7 +109,7 @@ const EventDetailPage = () => {
               style={{ borderColor: '#e5e7eb', color: '#374151' }}
               onClick={() => navigate(`/admin/events/${eventId}/edit`)}
             >
-              Sửa
+              {uiText('Sửa', 'Edit', '編集')}
             </button>
           </div>
         </div>
@@ -119,22 +120,22 @@ const EventDetailPage = () => {
           {/* Participants */}
           <div className="bg-white rounded-xl border p-3 sm:p-4" style={{ borderColor: '#e5e7eb' }}>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-gray-900">Người tham gia</h2>
-              <span className="text-[11px] text-gray-500">{participants.length} người</span>
+              <h2 className="text-sm font-semibold text-gray-900">{uiText('Người tham gia', 'Participants', '参加者')}</h2>
+              <span className="text-[11px] text-gray-500">{participants.length} {uiText('người', 'people', '名')}</span>
             </div>
 
             {participants.length === 0 ? (
-              <div className="mt-3 text-xs text-gray-500">Chưa có ai đăng ký tham gia sự kiện này.</div>
+              <div className="mt-3 text-xs text-gray-500">{uiText('Chưa có ai đăng ký tham gia sự kiện này.', 'No one has registered for this event yet.', 'このイベントへの参加登録者はまだいません。')}</div>
             ) : (
               <div className="mt-3 overflow-x-auto">
                 <table className="min-w-full text-left text-[12px]">
                   <thead>
                     <tr className="text-[11px] text-gray-500 border-b" style={{ borderColor: '#f3f4f6' }}>
-                      <th className="py-2 pr-3 font-semibold">Họ tên</th>
+                      <th className="py-2 pr-3 font-semibold">{uiText('Họ tên', 'Full name', '氏名')}</th>
                       <th className="py-2 pr-3 font-semibold">Email</th>
-                      <th className="py-2 pr-3 font-semibold">SĐT</th>
-                      <th className="py-2 pr-3 font-semibold">Loại</th>
-                      <th className="py-2 pr-0 font-semibold">Thời gian</th>
+                      <th className="py-2 pr-3 font-semibold">{uiText('SĐT', 'Phone', '電話')}</th>
+                      <th className="py-2 pr-3 font-semibold">{uiText('Loại', 'Type', '種類')}</th>
+                      <th className="py-2 pr-0 font-semibold">{uiText('Thời gian', 'Time', '日時')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -143,7 +144,7 @@ const EventDetailPage = () => {
                       const name = ctv?.name || p?.name || '-';
                       const email = ctv?.email || p?.email || '-';
                       const phone = ctv?.phone || p?.phone || '-';
-                      const typeLabel = p?.is_internal === false || p?.isInternal === false ? 'Bên ngoài' : 'CTV';
+                      const typeLabel = p?.is_internal === false || p?.isInternal === false ? uiText('Bên ngoài', 'External', '外部') : 'CTV';
                       const createdAt = p?.created_at || p?.createdAt;
                       return (
                         <tr key={p.id} className="border-b" style={{ borderColor: '#f3f4f6' }}>
@@ -164,12 +165,12 @@ const EventDetailPage = () => {
           {/* Related posts */}
           <div className="bg-white rounded-xl border p-3 sm:p-4" style={{ borderColor: '#e5e7eb' }}>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-gray-900">Bài viết liên quan</h2>
-              <span className="text-[11px] text-gray-500">{posts.length} bài</span>
+              <h2 className="text-sm font-semibold text-gray-900">{uiText('Bài viết liên quan', 'Related posts', '関連記事')}</h2>
+              <span className="text-[11px] text-gray-500">{posts.length} {uiText('bài', 'posts', '件')}</span>
             </div>
 
             {posts.length === 0 ? (
-              <div className="mt-3 text-xs text-gray-500">Chưa có bài viết gắn với sự kiện này.</div>
+              <div className="mt-3 text-xs text-gray-500">{uiText('Chưa có bài viết gắn với sự kiện này.', 'No posts linked to this event yet.', 'このイベントに関連する記事はまだありません。')}</div>
             ) : (
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {posts.map((p) => {

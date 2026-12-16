@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const STATUS_META = {
   pending: { label: 'Chờ duyệt', color: '#d97706', bg: '#fef3c7' },
@@ -64,12 +65,12 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
         setPagination(res.data.pagination || { total: 0, totalPages: 0 });
       } else {
         setRequests([]);
-        setError(res?.message || 'Không tải được danh sách yêu cầu');
+        setError(res?.message || uiText('Không tải được danh sách yêu cầu', 'Could not load the request list', '依頼一覧を読み込めませんでした'));
       }
     } catch (e) {
       console.error(e);
       setRequests([]);
-      setError('Không tải được danh sách yêu cầu Scout Performance');
+      setError(uiText('Không tải được danh sách yêu cầu Scout Performance', 'Failed to load the Scout Performance request list', 'Scout Performanceリクエスト一覧の読み込みに失敗しました'));
     } finally {
       setLoading(false);
     }
@@ -121,17 +122,17 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
           : await apiService.rejectCtvScoutPerformanceRequest(id, body));
 
       if (res?.success) {
-        alert(res.message || 'Đã xử lý yêu cầu');
+        alert(res.message || uiText('Đã xử lý yêu cầu', 'Request processed', '依頼を処理しました'));
         setNoteModal({ open: false, id: null, action: null, note: '', triggerCvId: null, selectedCvIds: [] });
         setCvSearchInput('');
         setCvSearchResults([]);
         loadList();
       } else {
-        alert(res?.message || 'Xử lý thất bại');
+        alert(res?.message || uiText('Xử lý thất bại', 'Processing failed', '処理に失敗しました'));
       }
     } catch (e) {
       console.error(e);
-      alert('Xử lý thất bại');
+      alert(uiText('Xử lý thất bại', 'Processing failed', '処理に失敗しました'));
     } finally {
       setActionId(null);
     }
@@ -185,9 +186,9 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
   return (
     <div className="p-3 md:p-4 max-w-6xl mx-auto">
       <div className="mb-4">
-        <h1 className="text-lg font-bold text-slate-800">Yêu cầu Scout Performance</h1>
+        <h1 className="text-lg font-bold text-slate-800">{uiText('Yêu cầu Scout Performance', 'Scout Performance requests', 'Scout Performance依頼')}</h1>
         <p className="text-xs text-slate-500 mt-1">
-          Doanh nghiệp gửi yêu cầu dịch vụ gợi ý ứng viên. WS tìm hồ sơ phù hợp (Scout / CTV / hệ thống) rồi gửi cho DN — không hiển thị email/SĐT.
+          {uiText('Doanh nghiệp gửi yêu cầu dịch vụ gợi ý ứng viên. WS tìm hồ sơ phù hợp (Scout / CTV / hệ thống) rồi gửi cho DN — không hiển thị email/SĐT.', 'Businesses submit candidate-suggestion service requests. WS finds suitable profiles (Scout / CTV / system) and sends them to the business — email/phone are not shown.', '企業が候補者提案サービスを依頼します。WSが適したプロフィール（Scout／CTV／システム）を探して企業に送信します。メール・電話番号は表示されません。')}
         </p>
       </div>
 
@@ -198,7 +199,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm doanh nghiệp, mã CV, vị trí..."
+            placeholder={uiText('Tìm doanh nghiệp, mã CV, vị trí...', 'Search businesses, CV code, position...', '企業、CVコード、職種を検索...')}
             className="bg-transparent outline-none text-xs w-full text-slate-700"
           />
         </div>
@@ -207,14 +208,14 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
           className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700"
         >
-          <option value="">Tất cả trạng thái</option>
-          <option value="pending">Chờ duyệt</option>
-          <option value="approved">Đã gửi gợi ý</option>
-          <option value="rejected">Từ chối</option>
+          <option value="">{uiText('Tất cả trạng thái', 'All statuses', 'すべてのステータス')}</option>
+          <option value="pending">{uiText('Chờ duyệt', 'Pending approval', '承認待ち')}</option>
+          <option value="approved">{uiText('Đã gửi gợi ý', 'Suggestions sent', '提案送信済み')}</option>
+          <option value="rejected">{uiText('Từ chối', 'Rejected', '却下')}</option>
         </select>
         {statusFilter === 'pending' && pagination.total > 0 && (
           <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded-full">
-            {pagination.total} chờ duyệt
+            {pagination.total} {uiText('chờ duyệt', 'pending', '承認待ち')}
           </span>
         )}
       </div>
@@ -226,11 +227,11 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Đang tải...
+          {uiText('Đang tải...', 'Loading...', '読み込み中...')}
         </div>
       ) : requests.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-sm text-slate-400">
-          Không có yêu cầu Scout Performance
+          {uiText('Không có yêu cầu Scout Performance', 'No Scout Performance requests', 'Scout Performance依頼はありません')}
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -251,7 +252,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                       </span>
                       {req.recommendationCount > 0 && (
                         <span className="text-[10px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
-                          {req.recommendationCount} gợi ý
+                          {req.recommendationCount} {uiText('gợi ý', 'suggestions', '件の提案')}
                         </span>
                       )}
                     </div>
@@ -262,22 +263,22 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                     <div className="flex items-center gap-1.5 text-xs text-slate-600 mb-1">
                       <FileText className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                       <span>
-                        Quan tâm: {req.cv?.code || `CV #${req.cvId}`}
+                        {uiText('Quan tâm:', 'Interested:', '関心:')} {req.cv?.code || `CV #${req.cvId}`}
                         {req.cv?.desiredPosition ? ` · ${req.cv.desiredPosition}` : ''}
                       </span>
                     </div>
                     {req.message && (
                       <div className="text-[11px] text-slate-500 mt-1 bg-slate-50 rounded px-2 py-1">
-                        Ghi chú DN: {req.message}
+                        {uiText('Ghi chú DN:', 'Business note:', '企業メモ:')} {req.message}
                       </div>
                     )}
                     {req.adminNote && (
-                      <div className="text-[11px] text-slate-500 mt-1">Phản hồi WS: {req.adminNote}</div>
+                      <div className="text-[11px] text-slate-500 mt-1">{uiText('Phản hồi WS:', 'WS reply:', 'WSの返信:')} {req.adminNote}</div>
                     )}
                     <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-2">
                       <Clock className="w-3 h-3" />
-                      Gửi: {formatDate(req.requestedAt)}
-                      {req.handledAt ? ` · Xử lý: ${formatDate(req.handledAt)}` : ''}
+                      {uiText('Gửi:', 'Sent:', '送信:')} {formatDate(req.requestedAt)}
+                      {req.handledAt ? uiText(` · Xử lý: ${formatDate(req.handledAt)}`, ` · Processed: ${formatDate(req.handledAt)}`, ` · 処理日: ${formatDate(req.handledAt)}`) : ''}
                     </div>
                   </div>
 
@@ -289,7 +290,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                           className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 border border-indigo-200 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          Mở chat
+                          {uiText('Mở chat', 'Open chat', 'チャットを開く')}
                         </Link>
                       )}
                       <button
@@ -299,7 +300,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                         className="flex items-center gap-1 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-2.5 py-1.5 rounded-lg"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
-                        Gửi gợi ý
+                        {uiText('Gửi gợi ý', 'Send suggestions', '提案を送信')}
                       </button>
                       <button
                         type="button"
@@ -308,7 +309,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                         className="flex items-center gap-1 text-[11px] font-semibold text-red-600 border border-red-200 hover:bg-red-50 disabled:opacity-50 px-2.5 py-1.5 rounded-lg"
                       >
                         <XCircle className="w-3.5 h-3.5" />
-                        Từ chối
+                        {uiText('Từ chối', 'Reject', '却下')}
                       </button>
                     </div>
                   )}
@@ -318,7 +319,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                       className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 border border-indigo-200 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg shrink-0"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
-                      Mở chat
+                      {uiText('Mở chat', 'Open chat', 'チャットを開く')}
                     </Link>
                   )}
                 </div>
@@ -330,9 +331,9 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
 
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 mt-4">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="text-xs px-2 py-1 border rounded disabled:opacity-40">Trước</button>
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="text-xs px-2 py-1 border rounded disabled:opacity-40">{uiText('Trước', 'Previous', '前へ')}</button>
           <span className="text-xs text-slate-500">{page}/{pagination.totalPages}</span>
-          <button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)} className="text-xs px-2 py-1 border rounded disabled:opacity-40">Sau</button>
+          <button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)} className="text-xs px-2 py-1 border rounded disabled:opacity-40">{uiText('Sau', 'Next', '次へ')}</button>
         </div>
       )}
 
@@ -340,7 +341,7 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-xl p-4 w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-sm font-bold text-slate-800 mb-2">
-              {noteModal.action === 'approve' ? 'Gửi gợi ý Scout Performance' : 'Từ chối yêu cầu'}
+              {noteModal.action === 'approve' ? uiText('Gửi gợi ý Scout Performance', 'Send Scout Performance suggestions', 'Scout Performanceの提案を送信') : uiText('Từ chối yêu cầu', 'Reject request', '依頼を却下')}
             </h3>
             {noteModal.action === 'approve' && isAdmin && (
               <div className="mb-3">
@@ -361,16 +362,16 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
                     type="text"
                     value={cvSearchInput}
                     onChange={(e) => setCvSearchInput(e.target.value)}
-                    placeholder="Tìm CV trong hệ thống (mã, tên, vị trí...)"
+                    placeholder={uiText('Tìm CV trong hệ thống (mã, tên, vị trí...)', 'Search CVs in the system (code, name, position...)', 'システム内のCVを検索（コード、氏名、職種...）')}
                     className="bg-transparent outline-none text-xs w-full"
                   />
                 </div>
                 {cvSearchLoading ? (
-                  <div className="text-xs text-slate-400 py-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Đang tìm...</div>
+                  <div className="text-xs text-slate-400 py-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> {uiText('Đang tìm...', 'Searching...', '検索中...')}</div>
                 ) : (
                   <div className="max-h-40 overflow-y-auto border border-slate-100 rounded-lg">
                     {cvSearchResults.length === 0 ? (
-                      <div className="text-xs text-slate-400 p-2 text-center">Không có kết quả</div>
+                      <div className="text-xs text-slate-400 p-2 text-center">{uiText('Không có kết quả', 'No results', '結果がありません')}</div>
                     ) : cvSearchResults.map((c) => {
                       const selected = noteModal.selectedCvIds.includes(Number(c.id));
                       return (
@@ -390,24 +391,24 @@ const ScoutPerformanceRequestsPage = ({ variant = 'admin' }) => {
               </div>
             )}
             {noteModal.action === 'approve' && !isAdmin && (
-              <p className="text-xs text-slate-500 mb-2">Hồ sơ trigger sẽ được gửi làm gợi ý mặc định.</p>
+              <p className="text-xs text-slate-500 mb-2">{uiText('Hồ sơ trigger sẽ được gửi làm gợi ý mặc định.', 'The trigger profile will be sent as the default suggestion.', 'トリガーとなったプロフィールがデフォルトの提案として送信されます。')}</p>
             )}
             <textarea
               value={noteModal.note}
               onChange={(e) => setNoteModal((m) => ({ ...m, note: e.target.value }))}
-              placeholder="Ghi chú gửi doanh nghiệp (tuỳ chọn)"
+              placeholder={uiText('Ghi chú gửi doanh nghiệp (tuỳ chọn)', 'Note to the business (optional)', '企業へのメモ（任意）')}
               rows={3}
               className="w-full text-xs border border-slate-200 rounded-lg p-2 mb-3 outline-none focus:border-blue-400"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setNoteModal({ open: false, id: null, action: null, note: '', triggerCvId: null, selectedCvIds: [] })} className="text-xs px-3 py-1.5 border rounded-lg">Hủy</button>
+              <button type="button" onClick={() => setNoteModal({ open: false, id: null, action: null, note: '', triggerCvId: null, selectedCvIds: [] })} className="text-xs px-3 py-1.5 border rounded-lg">{uiText('Hủy', 'Cancel', 'キャンセル')}</button>
               <button
                 type="button"
                 disabled={actionId != null || (noteModal.action === 'approve' && noteModal.selectedCvIds.length === 0)}
                 onClick={() => runAction(noteModal.id, noteModal.action, noteModal.note, noteModal.selectedCvIds)}
                 className="text-xs px-3 py-1.5 rounded-lg text-white bg-blue-600 disabled:opacity-50"
               >
-                Xác nhận
+                {uiText('Xác nhận', 'Confirm', '確認')}
               </button>
             </div>
           </div>

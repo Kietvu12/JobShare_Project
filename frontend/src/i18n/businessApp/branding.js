@@ -2,6 +2,7 @@
 
 import { getDateLocale } from './jobs.js';
 import { getLocalizedJobTitle } from './jdBuilder.js';
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 
 const servicePackagesVi = [
   {
@@ -684,15 +685,15 @@ function resolveLang(language) {
   return brandingI18n[language] ? language : 'vi';
 }
 
-export function getBrandingCopy(language = 'vi') {
+export function getBrandingCopy(language = getCurrentUiLocale()) {
   return brandingI18n[resolveLang(language)];
 }
 
-export function getBrandingServicePackages(language = 'vi') {
+export function getBrandingServicePackages(language = getCurrentUiLocale()) {
   return getBrandingCopy(language).servicePackages;
 }
 
-export function getLandingPageStatusMeta(status, language = 'vi') {
+export function getLandingPageStatusMeta(status, language = getCurrentUiLocale()) {
   const copy = getBrandingCopy(language);
   const num = Number(status);
   return {
@@ -722,7 +723,7 @@ function extractLandingActivityViewCount(message) {
 }
 
 /** Localize stored Vietnamese activity log lines using activity_type + parsed title. */
-export function localizeLandingPageActivity(activity, language = 'vi') {
+export function localizeLandingPageActivity(activity, language = getCurrentUiLocale()) {
   const copy = getBrandingCopy(language);
   const templates = copy.landingActivity;
   const rawMessage = activity?.message || '';
@@ -752,7 +753,7 @@ export function localizeLandingPageActivity(activity, language = 'vi') {
   }
 }
 
-export function formatBrandingDate(value, language = 'vi') {
+export function formatBrandingDate(value, language = getCurrentUiLocale()) {
   if (!value) return '—';
   try {
     return new Date(value).toLocaleString(getDateLocale(language));
@@ -761,14 +762,14 @@ export function formatBrandingDate(value, language = 'vi') {
   }
 }
 
-export function formatBrandingJobLabel(job, language = 'vi') {
+export function formatBrandingJobLabel(job, language = getCurrentUiLocale()) {
   if (!job) return '';
   const code = job.jobCode ? `[${job.jobCode}] ` : '';
   const title = getLocalizedJobTitle(job, language) || getBrandingCopy(language).intake.untitledJob;
   return `${code}${title}`;
 }
 
-export function getBrandingPageTypeLabel(page, language = 'vi') {
+export function getBrandingPageTypeLabel(page, language = getCurrentUiLocale()) {
   const copy = getBrandingCopy(language);
   if (page?.builderType === 'company') return copy.pageTypeCompany;
   return copy.pageTypeRecruitment;

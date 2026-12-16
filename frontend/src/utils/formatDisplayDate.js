@@ -1,10 +1,11 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /**
  * Định dạng ngày hiển thị theo ngôn ngữ UI.
  * - vi: DD/MM/YYYY (vi-VN)
  * - en: MM/DD/YYYY (en-US)
  * - ja: YYYY年M月D日 (chuẩn hiển thị tiếng Nhật, ví dụ 2026年7月9日)
  */
-export function formatDisplayDate(dateString, language = 'vi') {
+export function formatDisplayDate(dateString, language = getCurrentUiLocale()) {
   if (!dateString) return '';
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '';
@@ -30,7 +31,7 @@ export function formatDisplayDate(dateString, language = 'vi') {
   }
 }
 
-export function jobCreatedUpdatedLabels(language = 'vi') {
+export function jobCreatedUpdatedLabels(language = getCurrentUiLocale()) {
   const lang = String(language || 'vi').toLowerCase();
   if (lang === 'en') {
     return { created: 'Date created:', updated: 'Date updated:' };

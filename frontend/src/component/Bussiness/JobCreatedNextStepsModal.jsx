@@ -3,23 +3,24 @@ import { createPortal } from 'react-dom'
 import {
   Search, Users, Briefcase, X, ChevronRight, CheckCircle2,
 } from 'lucide-react'
+import { uiText } from '../../utils/uiText.js';
 
 const BRAND = '#0077B6'
 
-const NEXT_STEP_OPTIONS = [
+const getNextStepOptions = () => [
   {
     num: '①',
-    label: 'Tìm ứng viên với Scout Trực Tiếp',
+    label: uiText('Tìm ứng viên với Scout Trực Tiếp', 'Find candidates with Direct Scout', 'ダイレクトスカウトで候補者を探す'),
     icon: Search,
   },
   {
     num: '②',
-    label: 'Dùng Scout Ủy Thác',
+    label: uiText('Dùng Scout Ủy Thác', 'Use Entrusted Scout', '委託スカウトを利用'),
     icon: Users,
   },
   {
     num: '③',
-    label: 'Đăng JD lên Sàn CTV',
+    label: uiText('Đăng JD lên Sàn CTV', 'Post JD to the CTV marketplace', 'JDをCTVマーケットに掲載'),
     icon: Briefcase,
   },
 ]
@@ -45,7 +46,7 @@ export default function JobCreatedNextStepsModal({ open, jobId, onClose, onSelec
     >
       <button
         type="button"
-        aria-label="Đóng"
+        aria-label={uiText('Đóng', 'Close', '閉じる')}
         className="absolute inset-0 bg-slate-900/45"
         onClick={onClose}
       />
@@ -54,7 +55,7 @@ export default function JobCreatedNextStepsModal({ open, jobId, onClose, onSelec
           type="button"
           onClick={onClose}
           className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          aria-label="Đóng hộp thoại"
+          aria-label={uiText('Đóng hộp thoại', 'Close dialog', 'ダイアログを閉じる')}
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -68,18 +69,18 @@ export default function JobCreatedNextStepsModal({ open, jobId, onClose, onSelec
               <CheckCircle2 className="h-5 w-5" style={{ color: BRAND }} strokeWidth={2} />
             </div>
             <h2 className="biz-ui-section leading-snug text-slate-900">
-              JD đã được tạo thành công
+              {uiText('JD đã được tạo thành công', 'JD created successfully', 'JDを作成しました')}
             </h2>
             <p
               id="job-created-next-steps-title"
               className="biz-ui-body mt-1.5 font-medium leading-relaxed text-slate-600"
             >
-              Tiếp theo bạn muốn làm gì?
+              {uiText('Tiếp theo bạn muốn làm gì?', 'What would you like to do next?', '次に何をしますか？')}
             </p>
           </div>
 
           <ul className="mt-5 flex flex-col gap-2">
-            {NEXT_STEP_OPTIONS.map((opt) => {
+            {getNextStepOptions().map((opt) => {
               const Icon = opt.icon
               return (
                 <li key={opt.num}>
@@ -116,7 +117,7 @@ export default function JobCreatedNextStepsModal({ open, jobId, onClose, onSelec
             className="biz-ui-body mt-4 w-full py-1 text-center font-semibold transition-colors hover:opacity-80"
             style={{ color: BRAND }}
           >
-            Ở lại trang quản lý JD
+            {uiText('Ở lại trang quản lý JD', 'Stay on the JD management page', 'JD管理ページにとどまる')}
           </button>
         </div>
       </div>
@@ -146,4 +147,4 @@ export function navigateJobCreatedNextStep(navigate, stepNum, jobId) {
   }
 }
 
-export { NEXT_STEP_OPTIONS }
+export { getNextStepOptions as NEXT_STEP_OPTIONS }

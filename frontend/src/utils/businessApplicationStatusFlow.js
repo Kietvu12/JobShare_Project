@@ -4,6 +4,7 @@
  * Mã số dùng chung job_applications.status (xem utils/jobApplicationStatus.js).
  */
 import { getJobApplicationStatus, getJobApplicationStatusLabelByLanguage } from './jobApplicationStatus'
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 export const STATUS_FLOW_GROUP = {
   SCOUT_CREDIT: 'scout_credit',
@@ -265,7 +266,7 @@ function getCopy(language) {
 }
 
 /** Nhãn trạng thái theo nguồn (doanh nghiệp) */
-export function getBusinessStatusLabel(status, sourceType, language = 'vi') {
+export function getBusinessStatusLabel(status, sourceType, language = getCurrentUiLocale()) {
   const n = Number(status)
   const c = getCopy(language)
   const group = getStatusFlowGroup(sourceType)
@@ -274,6 +275,90 @@ export function getBusinessStatusLabel(status, sourceType, language = 'vi') {
     || c.scout_credit[n]
     || c.scout_performance[n]
     || getJobApplicationStatusLabelByLanguage(n, language)
+}
+
+/**
+ * Đơn Sàn CTV / tiến cử DN: dùng chung bộ trạng thái DN (không phải luồng chờ WS).
+ * @param {{ sourceType?: string|null, job?: object|null, businessId?: number|null, collaboratorId?: number|null }} [app]
+ */
+export function isCtvDnSharedStatusApp(app = {}) {
+  const sourceType = app?.sourceType || null
+  if (sourceType === 'ctv_marketplace' || sourceType === 'ctv_nomination') return true
+  const businessId = app?.businessId ?? app?.job?.businessId ?? app?.job?.business_id ?? null
+  const collaboratorId = app?.collaboratorId ?? app?.collaborator_id ?? app?.collaborator?.id ?? null
+  return businessId != null && businessId !== '' && collaboratorId != null
+}
+
+/**
+ * Nhãn trạng thái cho CTV/Admin (và chỗ dùng chung): Sàn CTV dùng nhãn DN,
+ * không hiện "WS書類審査待ち" cho status 2.
+ *
+ * @param {number|string|null|undefined} status
+ * @param {'vi'|'en'|'ja'} [language]
+ * @param {{ sourceType?: string|null, job?: object|null, businessId?: number|null, collaboratorId?: number|null }} [app]
+ */
+export function resolveApplicationStatusLabel(status, language = getCurrentUiLocale(), app = {}) {
+  const sourceType = app?.sourceType || null
+
+  if (isCtvDnSharedStatusApp(app)) {
+    return getBusinessStatusLabel(status, sourceType || 'ctv_marketplace', language)
+  }
+  if (sourceType === 'scout_credit' || sourceType === 'scout_performance') {
+    return getBusinessStatusLabel(status, sourceType, language)
+  }
+  return getJobApplicationStatusLabelByLanguage(status, language)
+}
+
+/** Happy-path chính Sàn CTV / DN (không gồm bước chờ WS). */
+const CTV_TIMELINE_MAIN_CODES = [2, 5, 7, 9, 11, 12, 14, 15]
+const CTV_TIMELINE_LEGACY_MAP = { 3: 5, 8: 7 }
+/** Trước khi reject: ước lượng bước đã qua theo mã dừng. */
+const CTV_TIMELINE_REJECT_PREFIX = {
+  1: [2],
+  4: [2],
+  6: [2, 5],
+  10: [2, 5, 7, 9],
+  13: [2, 5, 7, 9, 11],
+  16: [2],
+}
+
+/**
+ * Các mốc timeline dùng chung DN↔CTV (không có bước "chờ WS").
+ * @returns {{ status: number, label: string, isCurrent: boolean, isTerminal?: boolean }[]}
+ */
+export function getCtvDnTimelineSteps(status, language = getCurrentUiLocale(), sourceType = 'ctv_marketplace') {
+  const n = Number(status)
+  const src = sourceType || 'ctv_marketplace'
+  const labelOf = (code) => getBusinessStatusLabel(code, src, language)
+
+  if (CTV_TIMELINE_REJECT_PREFIX[n]) {
+    const prefix = CTV_TIMELINE_REJECT_PREFIX[n].map((code) => ({
+      status: code,
+      label: labelOf(code),
+      isCurrent: false,
+    }))
+    return [...prefix, { status: n, label: labelOf(n), isCurrent: true, isTerminal: true }]
+  }
+
+  const mapped = CTV_TIMELINE_LEGACY_MAP[n] ?? n
+  const idx = CTV_TIMELINE_MAIN_CODES.indexOf(mapped)
+  if (idx < 0) {
+    return [{ status: n, label: labelOf(n), isCurrent: true }]
+  }
+
+  return CTV_TIMELINE_MAIN_CODES.slice(0, idx + 1).map((code, i) => ({
+    status: code,
+    label: labelOf(code),
+    isCurrent: i === idx,
+  }))
+}
+
+/** Options lọc trạng thái cho CTV (nhãn DN, value = mã hoặc nhóm "5,3"). */
+export function getCtvDnStatusFilterOptions(language = getCurrentUiLocale()) {
+  return FLOW_STEPS.ctv.map(({ codes }) => ({
+    value: codes.join(','),
+    label: getBusinessStatusLabel(codes[0], 'ctv_marketplace', language),
+  }))
 }
 
 /** Huỷ giữa chừng: chọn được ở mọi bước chưa kết thúc */
@@ -331,7 +416,7 @@ function getNextSteps(status, group) {
  * Options cho dropdown trạng thái: phần tử đầu = trạng thái hiện tại, sau đó là các bước tiếp theo.
  * @returns {{ value: number, label: string, statusLabel: string, isCurrent?: boolean, requires?: string }[]}
  */
-export function getBusinessStatusOptions(status, sourceType, language = 'vi') {
+export function getBusinessStatusOptions(status, sourceType, language = getCurrentUiLocale()) {
   const current = Number(status)
   const c = getCopy(language)
   const group = getStatusFlowGroup(sourceType)
@@ -367,7 +452,7 @@ function stepsToOptions(steps, sourceType, language) {
  * Option groups cho bộ lọc trạng thái — chỉ hiện bộ trạng thái của nguồn đang lọc.
  * Không chọn nguồn → hiện đủ bộ của cả 3 nguồn (value kèm nguồn: `scout_performance:23`).
  */
-export function getBusinessStatusFilterGroups(sourceFilter, language = 'vi') {
+export function getBusinessStatusFilterGroups(sourceFilter, language = getCurrentUiLocale()) {
   const c = getCopy(language)
   const groups = []
   if (!sourceFilter || sourceFilter === 'ctv_marketplace') {
@@ -394,7 +479,7 @@ export function parseBusinessStatusFilterValue(value) {
   return { status: raw.slice(idx + 1), sourceType: raw.slice(0, idx) || null }
 }
 
-export function buildBusinessStatusPatch(newStatus, sourceType, language = 'vi') {
+export function buildBusinessStatusPatch(newStatus, sourceType, language = getCurrentUiLocale()) {
   const info = getJobApplicationStatus(newStatus)
   return {
     status: Number(newStatus),

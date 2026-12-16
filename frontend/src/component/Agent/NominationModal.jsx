@@ -3,9 +3,10 @@ import { X, UserPlus, Search, AlertTriangle, CheckCircle, FileText, User, Gradua
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 
-const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
+const NominationModal = ({ isOpen, onClose, jobId, jobTitle, job = null }) => {
   const { language } = useLanguage();
   const t = translations[language];
   const [activeTab, setActiveTab] = useState('existing'); // 'existing' or 'new'
@@ -13,6 +14,8 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCvId, setSelectedCvId] = useState(null);
+  const [jobMeta, setJobMeta] = useState(job);
+  const isMarketplaceJob = Number(jobMeta?.businessId ?? jobMeta?.business_id) > 0;
   
   // Form data for new CV
   const [formData, setFormData] = useState({
@@ -73,6 +76,24 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
       loadCVStorages();
     }
   }, [isOpen, activeTab]);
+
+  useEffect(() => {
+    if (job) setJobMeta(job);
+  }, [job]);
+
+  useEffect(() => {
+    if (!isOpen || !jobId || job) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiService.getJobById(jobId);
+        if (!cancelled && res?.success && res?.data?.job) setJobMeta(res.data.job);
+      } catch {
+        if (!cancelled) setJobMeta(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen, jobId, job]);
 
   const loadCVStorages = async () => {
     try {
@@ -186,7 +207,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
     // Filter PDF files only
     const pdfFiles = files.filter(f => f.type === 'application/pdf');
     if (pdfFiles.length === 0) {
-      setParseError('Vui lòng chọn file PDF');
+      setParseError(uiText('Vui lòng chọn file PDF', 'Please select a PDF file', 'PDFファイルを選択してください'));
       return;
     }
 
@@ -226,7 +247,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.detail || `Lỗi khi phân tích ${file.name}`);
+          throw new Error(errorData.detail || uiText(`Lỗi khi phân tích ${file.name}`, `Error while analyzing ${file.name}`, `${file.name}の解析中にエラーが発生しました`));
         }
 
         const resumeData = await response.json();
@@ -244,7 +265,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
     setIsParsing(false);
 
     if (successCount > 0) {
-      setParseSuccess(`Đã trích xuất dữ liệu từ ${successCount}/${pdfFiles.length} file CV thành công!`);
+      setParseSuccess(uiText(`Đã trích xuất dữ liệu từ ${successCount}/${pdfFiles.length} file CV thành công!`, `Successfully extracted data from ${successCount}/${pdfFiles.length} CV file(s)!`, `${successCount}/${pdfFiles.length}件のCVファイルからデータを抽出しました！`));
     }
     if (errorMessages.length > 0) {
       setParseError(errorMessages.join('\n'));
@@ -347,7 +368,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
       const cvResponse = await apiService.getCVStorageById(selectedCvId);
       
       if (!cvResponse.success || !cvResponse.data?.cvStorage) {
-        alert('Không tìm thấy thông tin ứng viên');
+        alert(uiText('Không tìm thấy thông tin ứng viên', 'Candidate information not found', '候補者情報が見つかりません'));
         return;
       }
 
@@ -389,7 +410,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
       }
     } catch (error) {
       console.error('Error submitting nomination:', error);
-      alert(error.message || 'Có lỗi xảy ra khi tiến cử');
+      alert(error.message || uiText('Có lỗi xảy ra khi tiến cử', 'An error occurred while nominating', '推薦中にエラーが発生しました'));
     } finally {
       setSubmitting(false);
     }
@@ -403,6 +424,11 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
       return;
     }
 
+    if (isMarketplaceJob && cvFiles.length === 0) {
+      alert(uiText('Sàn CTV yêu cầu tải lên file CV', 'Marketplace nominations require a CV file', 'マーケットプレイス推薦にはCVファイルが必要です'));
+      return;
+    }
+
     if (isDuplicate) {
       alert(t.duplicateCVWarning || 'Hồ sơ này đã tồn tại trong hệ thống. Không thể tiến cử.');
       return;
@@ -410,6 +436,22 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
 
     try {
       setSubmitting(true);
+
+      if (!isDuplicate) {
+        try {
+          const dupCheck = await apiService.checkDuplicateCV({
+            nameKanji: formData.nameKanji || '',
+            email: formData.email || '',
+            phone: formData.phone || '',
+          });
+          if (dupCheck?.data?.isDuplicate) {
+            alert(t.duplicateCVWarning || 'Hồ sơ này đã tồn tại trong hệ thống. Không thể tiến cử.');
+            return;
+          }
+        } catch {
+          // backend vẫn chặn khi tạo
+        }
+      }
       
       const formDataToSend = new FormData();
       formDataToSend.append('jobId', jobId);
@@ -454,7 +496,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
       }
     } catch (error) {
       console.error('Error submitting nomination:', error);
-      alert(error.message || 'Có lỗi xảy ra khi tiến cử');
+      alert(error.message || uiText('Có lỗi xảy ra khi tiến cử', 'An error occurred while nominating', '推薦中にエラーが発生しました'));
     } finally {
       setSubmitting(false);
     }
@@ -617,7 +659,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-4">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <User className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Thông tin cá nhân
+                  {uiText('Thông tin cá nhân', 'Personal information', '個人情報')}
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -652,7 +694,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Ngày sinh
+                      {uiText('Ngày sinh', 'Date of birth', '生年月日')}
                     </label>
                     <input
                       type="text"
@@ -666,7 +708,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Tuổi
+                      {uiText('Tuổi', 'Age', '年齢')}
                     </label>
                     <input
                       type="text"
@@ -680,7 +722,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Giới tính
+                      {uiText('Giới tính', 'Gender', '性別')}
                     </label>
                     <select
                       name="gender"
@@ -689,9 +731,9 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                       className="w-full px-3 py-2 border rounded-lg focus:outline-none"
                       style={{ borderColor: '#d1d5db' }}
                     >
-                      <option value="">Chọn</option>
+                      <option value="">{uiText('Chọn', 'Select', '選択')}</option>
                       <option value="男">Nam (男)</option>
-                      <option value="女">Nữ (女)</option>
+                      <option value="女">{uiText('Nữ (女)', 'Female (女)', '女性（女）')}</option>
                     </select>
                   </div>
                 </div>
@@ -729,7 +771,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Mã bưu điện
+                      {uiText('Mã bưu điện', 'Postal code', '郵便番号')}
                     </label>
                     <input
                       type="text"
@@ -743,7 +785,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Địa chỉ
+                      {uiText('Địa chỉ', 'Address', '住所')}
                     </label>
                     <input
                       type="text"
@@ -762,8 +804,13 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <FileText className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Upload CV
+                  Upload CV{isMarketplaceJob ? <span className="text-red-500"> *</span> : null}
                 </h3>
+                {isMarketplaceJob ? (
+                  <p className="text-xs" style={{ color: '#6b7280' }}>
+                    {uiText('Bắt buộc với job Sàn CTV', 'Required for marketplace jobs', 'マーケットプレイス求人では必須')}
+                  </p>
+                ) : null}
                 {cvFiles.length === 0 ? (
                   <div 
                     className="border-2 border-dashed rounded-lg p-6 text-center transition-colors"
@@ -779,11 +826,11 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           <Upload className="w-6 h-6" style={{ color: '#9ca3af' }} />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold mb-1" style={{ color: '#111827' }}>Kéo thả file CV vào đây</p>
-                          <p className="text-xs" style={{ color: '#6b7280' }}>hoặc</p>
-                          <p className="text-sm font-medium mt-1" style={{ color: '#2563eb' }}>Chọn file từ máy tính</p>
+                          <p className="text-sm font-semibold mb-1" style={{ color: '#111827' }}>{uiText('Kéo thả file CV vào đây', 'Drag and drop CV files here', 'CVファイルをここにドラッグ＆ドロップ')}</p>
+                          <p className="text-xs" style={{ color: '#6b7280' }}>{uiText('hoặc', 'or', 'または')}</p>
+                          <p className="text-sm font-medium mt-1" style={{ color: '#2563eb' }}>{uiText('Chọn file từ máy tính', 'Choose files from your computer', 'パソコンからファイルを選択')}</p>
                         </div>
-                        <p className="text-xs" style={{ color: '#6b7280' }}>Hỗ trợ nhiều file PDF - Tự động trích xuất dữ liệu</p>
+                        <p className="text-xs" style={{ color: '#6b7280' }}>{uiText('Hỗ trợ nhiều file PDF - Tự động trích xuất dữ liệu', 'Multiple PDF files supported - data is extracted automatically', '複数のPDFに対応 - データを自動抽出')}</p>
                       </div>
                       <input
                         id="cv-upload"
@@ -837,7 +884,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           color: hoveredAddFileButton ? '#2563eb' : '#4b5563'
                         }}
                       >
-                        <Plus className="w-4 h-4" /> Thêm file PDF
+                        <Plus className="w-4 h-4" /> {uiText('Thêm file PDF', 'Add PDF file', 'PDFファイルを追加')}
                       </div>
                       <input
                         id="cv-upload-more"
@@ -889,7 +936,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <GraduationCap className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Học vấn (学歴)
+                  {uiText('Học vấn (学歴)', 'Education (学歴)', '学歴')}
                 </h3>
                 {formData.educations.map((edu, index) => (
                   <div key={index} className="p-3 rounded-lg border" style={{ backgroundColor: '#f9fafb', borderColor: '#e5e7eb' }}>
@@ -912,7 +959,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                         type="text"
                         value={edu.year}
                         onChange={(e) => updateEducation(index, 'year', e.target.value)}
-                        placeholder="Năm (年)"
+                        placeholder={uiText('Năm (年)', 'Year (年)', '年')}
                         className="px-2 py-1.5 border rounded text-sm"
                         style={{ borderColor: '#d1d5db' }}
                       />
@@ -920,7 +967,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                         type="text"
                         value={edu.month}
                         onChange={(e) => updateEducation(index, 'month', e.target.value)}
-                        placeholder="Tháng (月)"
+                        placeholder={uiText('Tháng (月)', 'Month (月)', '月')}
                         className="px-2 py-1.5 border rounded text-sm"
                         style={{ borderColor: '#d1d5db' }}
                       />
@@ -928,7 +975,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                         type="text"
                         value={edu.content}
                         onChange={(e) => updateEducation(index, 'content', e.target.value)}
-                        placeholder="Tên trường, ngành học..."
+                        placeholder={uiText('Tên trường, ngành học...', 'School name, major...', '学校名、専攻...')}
                         className="col-span-2 px-2 py-1.5 border rounded text-sm"
                         style={{ borderColor: '#d1d5db' }}
                       />
@@ -947,7 +994,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  Thêm học vấn
+                  {uiText('Thêm học vấn', 'Add education', '学歴を追加')}
                 </button>
               </div>
 
@@ -955,7 +1002,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <Briefcase className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Kinh nghiệm làm việc (職歴)
+                  {uiText('Kinh nghiệm làm việc (職歴)', 'Work experience (職歴)', '職歴')}
                 </h3>
                 {formData.workExperiences.map((emp, index) => (
                   <div key={index} className="p-3 rounded-lg border" style={{ backgroundColor: '#f9fafb', borderColor: '#e5e7eb' }}>
@@ -979,7 +1026,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={emp.period}
                           onChange={(e) => updateEmployment(index, 'period', e.target.value)}
-                          placeholder="Thời gian (YYYY/MM - YYYY/MM)"
+                          placeholder={uiText('Thời gian (YYYY/MM - YYYY/MM)', 'Period (YYYY/MM - YYYY/MM)', '期間（YYYY/MM - YYYY/MM）')}
                           className="px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -987,7 +1034,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={emp.company_name}
                           onChange={(e) => updateEmployment(index, 'company_name', e.target.value)}
-                          placeholder="Tên công ty"
+                          placeholder={uiText('Tên công ty', 'Company name', '会社名')}
                           className="px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -997,7 +1044,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={emp.business_purpose}
                           onChange={(e) => updateEmployment(index, 'business_purpose', e.target.value)}
-                          placeholder="Lĩnh vực kinh doanh"
+                          placeholder={uiText('Lĩnh vực kinh doanh', 'Business field', '事業分野')}
                           className="px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -1005,7 +1052,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={emp.scale_role}
                           onChange={(e) => updateEmployment(index, 'scale_role', e.target.value)}
-                          placeholder="Quy mô / Vai trò"
+                          placeholder={uiText('Quy mô / Vai trò', 'Scale / Role', '規模／役割')}
                           className="px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -1013,7 +1060,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                       <textarea
                         value={emp.description}
                         onChange={(e) => updateEmployment(index, 'description', e.target.value)}
-                        placeholder="Mô tả công việc"
+                        placeholder={uiText('Mô tả công việc', 'Job description', '業務内容')}
                         rows={2}
                         className="w-full px-2 py-1.5 border rounded text-sm"
                         style={{ borderColor: '#d1d5db' }}
@@ -1022,7 +1069,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                         type="text"
                         value={emp.tools_tech}
                         onChange={(e) => updateEmployment(index, 'tools_tech', e.target.value)}
-                        placeholder="Công cụ, công nghệ"
+                        placeholder={uiText('Công cụ, công nghệ', 'Tools, technologies', 'ツール・技術')}
                         className="w-full px-2 py-1.5 border rounded text-sm"
                         style={{ borderColor: '#d1d5db' }}
                       />
@@ -1041,7 +1088,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  Thêm kinh nghiệm
+                  {uiText('Thêm kinh nghiệm', 'Add experience', '職歴を追加')}
                 </button>
               </div>
 
@@ -1049,11 +1096,11 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <Award className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Kỹ năng & Chứng chỉ
+                  {uiText('Kỹ năng & Chứng chỉ', 'Skills & certificates', 'スキル・資格')}
                 </h3>
                 <div>
                   <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                    Kỹ năng kỹ thuật
+                    {uiText('Kỹ năng kỹ thuật', 'Technical skills', '技術スキル')}
                   </label>
                   <textarea
                     name="technicalSkills"
@@ -1067,7 +1114,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-2" style={{ color: '#111827' }}>
-                    Chứng chỉ (免許・資格)
+                    {uiText('Chứng chỉ (免許・資格)', 'Certificates (免許・資格)', '免許・資格')}
                   </label>
                   <div className="space-y-2">
                     {formData.certificates.map((cert, index) => (
@@ -1076,7 +1123,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={cert.year}
                           onChange={(e) => updateCertificate(index, 'year', e.target.value)}
-                          placeholder="Năm"
+                          placeholder={uiText('Năm', 'Year', '年')}
                           className="w-16 px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -1084,7 +1131,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={cert.month}
                           onChange={(e) => updateCertificate(index, 'month', e.target.value)}
-                          placeholder="Tháng"
+                          placeholder={uiText('Tháng', 'Month', '月')}
                           className="w-16 px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -1092,7 +1139,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                           type="text"
                           value={cert.name}
                           onChange={(e) => updateCertificate(index, 'name', e.target.value)}
-                          placeholder="Tên chứng chỉ"
+                          placeholder={uiText('Tên chứng chỉ', 'Certificate name', '資格名')}
                           className="flex-1 px-2 py-1.5 border rounded text-sm"
                           style={{ borderColor: '#d1d5db' }}
                         />
@@ -1120,7 +1167,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                       }}
                     >
                       <Plus className="w-4 h-4" />
-                      Thêm chứng chỉ
+                      {uiText('Thêm chứng chỉ', 'Add certificate', '資格を追加')}
                     </button>
                   </div>
                 </div>
@@ -1130,17 +1177,17 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
               <div className="space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: '#111827' }}>
                   <User className="w-4 h-4" style={{ color: '#2563eb' }} />
-                  Giới thiệu bản thân
+                  {uiText('Giới thiệu bản thân', 'Self-introduction', '自己紹介')}
                 </h3>
                 <div>
                   <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                    Tóm tắt nghề nghiệp
+                    {uiText('Tóm tắt nghề nghiệp', 'Career summary', '職務要約')}
                   </label>
                   <textarea
                     name="careerSummary"
                     value={formData.careerSummary}
                     onChange={handleInputChange}
-                    placeholder="Tóm tắt kinh nghiệm làm việc..."
+                    placeholder={uiText('Tóm tắt kinh nghiệm làm việc...', 'Summary of work experience...', '職務経歴の要約...')}
                     rows={2}
                     className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                     style={{ borderColor: '#d1d5db' }}
@@ -1148,13 +1195,13 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                    Điểm mạnh
+                    {uiText('Điểm mạnh', 'Strengths', '強み')}
                   </label>
                   <textarea
                     name="strengths"
                     value={formData.strengths}
                     onChange={handleInputChange}
-                    placeholder="Điểm mạnh của bạn..."
+                    placeholder={uiText('Điểm mạnh của bạn...', 'Your strengths...', 'あなたの強み...')}
                     rows={2}
                     className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                     style={{ borderColor: '#d1d5db' }}
@@ -1162,13 +1209,13 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                    Động lực ứng tuyển
+                    {uiText('Động lực ứng tuyển', 'Motivation to apply', '志望動機')}
                   </label>
                   <textarea
                     name="motivation"
                     value={formData.motivation}
                     onChange={handleInputChange}
-                    placeholder="Lý do muốn ứng tuyển..."
+                    placeholder={uiText('Lý do muốn ứng tuyển...', 'Reason for applying...', '応募理由...')}
                     rows={2}
                     className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none"
                     style={{ borderColor: '#d1d5db' }}
@@ -1178,11 +1225,11 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
 
               {/* Preferences */}
               <div className="space-y-3">
-                <h3 className="text-sm font-bold" style={{ color: '#111827' }}>Mong muốn (希望)</h3>
+                <h3 className="text-sm font-bold" style={{ color: '#111827' }}>{uiText('Mong muốn (希望)', 'Preferences (希望)', '希望条件')}</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Lương hiện tại
+                      {uiText('Lương hiện tại', 'Current salary', '現在の年収')}
                     </label>
                     <input
                       type="text"
@@ -1196,7 +1243,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Lương mong muốn
+                      {uiText('Lương mong muốn', 'Desired salary', '希望年収')}
                     </label>
                     <input
                       type="text"
@@ -1211,7 +1258,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                    Vị trí mong muốn
+                    {uiText('Vị trí mong muốn', 'Desired position', '希望職種')}
                   </label>
                   <input
                     type="text"
@@ -1226,7 +1273,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Địa điểm
+                      {uiText('Địa điểm', 'Location', '勤務地')}
                     </label>
                     <input
                       type="text"
@@ -1240,7 +1287,7 @@ const NominationModal = ({ isOpen, onClose, jobId, jobTitle }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" style={{ color: '#111827' }}>
-                      Ngày bắt đầu
+                      {uiText('Ngày bắt đầu', 'Start date', '開始日')}
                     </label>
                     <input
                       type="text"

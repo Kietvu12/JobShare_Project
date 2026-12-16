@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /** cv_storages.scout_status — đồng bộ backend/src/constants/scoutCredit.js */
 export const SCOUT_LISTING_STATUS = {
   OFF: 0,
@@ -25,7 +26,7 @@ export function canCandidateBeListedOnScout(candidate) {
   return true;
 }
 
-export function getScoutStatusLabel(candidate, language = 'vi') {
+export function getScoutStatusLabel(candidate, language = getCurrentUiLocale()) {
   const value = getScoutStatusValue(candidate);
   const labels = {
     vi: { 0: 'Chưa Scout', 1: 'Đang Scout', 2: 'Tạm gỡ Scout', 3: 'Scout dự bị' },
@@ -61,7 +62,7 @@ export function getScoutPerformanceTagStyle() {
   return { bg: '#fffbeb', color: '#b45309', border: '#fcd34d' };
 }
 
-export function getScoutPerformanceTagLabel(language = 'vi') {
+export function getScoutPerformanceTagLabel(language = getCurrentUiLocale()) {
   const labels = {
     vi: 'Scout Ủy Thác',
     en: 'Omakase Scout',

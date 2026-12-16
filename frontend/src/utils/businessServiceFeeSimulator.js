@@ -20,7 +20,8 @@ const PACKAGES_BY_SIZE = [...BUSINESS_CREDIT_PACKAGES].sort((a, b) => b.credits 
 
 export function getDefaultCreditsPerUnlock() {
   const basic = BUSINESS_CREDIT_PACKAGES[0];
-  return basic?.profileOpens ? Math.round(basic.credits / basic.profileOpens) : 100;
+  if (basic?.profileOpens) return Math.round(basic.credits / basic.profileOpens);
+  return 5;
 }
 
 function toPositive(n, fallback = 0) {

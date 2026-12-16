@@ -1,6 +1,7 @@
 import { getJobApplicationStatus } from './jobApplicationStatus'
 import { getBusinessStatusOptions, STATUS_REQUIRES } from './businessApplicationStatusFlow'
 import { openBusinessStatusDetailDialog } from '../component/Bussiness/BusinessStatusDetailDialog.jsx'
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 
 /** Options dropdown trạng thái trên drawer / cột bảng Quản lý ứng viên — theo nguồn đơn */
 export function getBusinessApplicationPortalStatusOptions(language, currentStatus, sourceType) {
@@ -17,7 +18,7 @@ export async function changeBusinessApplicationStatus(
   newStatus,
   currentStatus,
   statusOptions = [],
-  language = 'vi',
+  language = getCurrentUiLocale(),
 ) {
   if (Number(currentStatus) === Number(newStatus)) {
     return { success: true, skipped: true }

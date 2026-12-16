@@ -1,3 +1,4 @@
+import { uiText } from './uiText.js';
 const SESSION_KEY = 'wjs_scout_performance_hearing_pending';
 
 export function setScoutPerformanceHearingPending(payload) {
@@ -52,7 +53,7 @@ export function getScoutPerformanceHearingReturnPath(pending, cvId) {
 /** Sau khi tạo JD xong — gửi yêu cầu Scout Ủy Thác hearing. */
 export async function submitScoutPerformanceHearingForJob(apiService, jobId, pending) {
   if (!pending?.cvId || !jobId) {
-    throw new Error('Thiếu thông tin ứng viên hoặc JD');
+    throw new Error(uiText('Thiếu thông tin ứng viên hoặc JD', 'Candidate or JD information is missing', '候補者またはJDの情報が不足しています'));
   }
 
   let jobTitle = '';

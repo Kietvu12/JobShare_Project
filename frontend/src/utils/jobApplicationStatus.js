@@ -1,142 +1,190 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
+
 /**
  * Trạng thái đơn ứng tuyển / tiến cử (job_applications.status)
  * Đồng bộ với backend constants/jobApplicationStatus.js – cùng số và label
  */
 export const JOB_APPLICATION_STATUS = {
   1: {
-    label: 'Hồ sơ trùng',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[1] || 'Hồ sơ trùng';
+    },
     value: 'duplicate',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   2: {
-    label: 'Đang đợi xử lý hồ sơ WS',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[2] || 'Đang đợi xử lý hồ sơ WS';
+    },
     value: 'waiting_ws',
     color: 'bg-amber-100 text-amber-800 border-amber-300',
     category: 'processing'
   },
   3: {
-    label: 'Đang xử lý hồ sơ',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[3] || 'Đang xử lý hồ sơ';
+    },
     value: 'processing_ws',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-300',
     category: 'processing'
   },
   4: {
-    label: 'Trượt hồ sơ WS',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[4] || 'Trượt hồ sơ WS';
+    },
     value: 'rejected_ws',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   5: {
-    label: 'Đang kiểm tra hồ sơ',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[5] || 'Đang kiểm tra hồ sơ';
+    },
     value: 'nominating',
     color: 'bg-blue-100 text-blue-800 border-blue-300',
     category: 'processing'
   },
   6: {
-    label: 'Trượt hồ sơ khách hàng',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[6] || 'Trượt hồ sơ khách hàng';
+    },
     value: 'rejected_client',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   7: {
-    label: 'Đang điều chỉnh lịch phỏng vấn',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[7] || 'Đang điều chỉnh lịch phỏng vấn';
+    },
     value: 'scheduling_interview',
     color: 'bg-purple-100 text-purple-800 border-purple-300',
     category: 'interview'
   },
   8: {
-    label: 'Đang chờ phỏng vấn',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[8] || 'Đang chờ phỏng vấn';
+    },
     value: 'waiting_interview',
     color: 'bg-indigo-100 text-indigo-800 border-indigo-300',
     category: 'interview'
   },
   9: {
-    label: 'Đang chờ kết quả phỏng vấn',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[9] || 'Đang chờ kết quả phỏng vấn';
+    },
     value: 'waiting_interview_result',
     color: 'bg-cyan-100 text-cyan-800 border-cyan-300',
     category: 'interview'
   },
   10: {
-    label: 'Trượt phỏng vấn',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[10] || 'Trượt phỏng vấn';
+    },
     value: 'failed_interview',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   11: {
-    label: 'Đã có thông báo trúng tuyển',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[11] || 'Đã có thông báo trúng tuyển';
+    },
     value: 'has_naitei',
     color: 'bg-teal-100 text-teal-800 border-teal-300',
     category: 'waiting'
   },
   12: {
-    label: 'Đã nhận thông báo trúng tuyển',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[12] || 'Đã nhận thông báo trúng tuyển';
+    },
     value: 'accepted_naitei',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     category: 'success'
   },
   13: {
-    label: 'Từ chối thông báo trúng tuyển',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[13] || 'Từ chối thông báo trúng tuyển';
+    },
     value: 'declined_naitei',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   14: {
-    label: 'Đã vào công ty',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[14] || 'Đã vào công ty';
+    },
     value: 'joined_company',
     color: 'bg-green-100 text-green-800 border-green-300',
     category: 'success'
   },
   15: {
-    label: 'Đã thanh toán',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[15] || 'Đã thanh toán';
+    },
     value: 'paid',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     category: 'success'
   },
   16: {
-    label: 'Ứng viên huỷ giữa chừng',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[16] || 'Ứng viên huỷ giữa chừng';
+    },
     value: 'candidate_withdrew',
     color: 'bg-gray-100 text-gray-800 border-gray-300',
     category: 'cancelled'
   },
   17: {
-    label: 'Scout Trực Tiếp: Contact sai / Không liên hệ được',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[17] || 'Scout Trực Tiếp: Contact sai / Không liên hệ được';
+    },
     value: 'scout_contact_failed',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   18: {
-    label: 'Scout Trực Tiếp: Đã liên hệ – Ứng viên từ chối',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[18] || 'Scout Trực Tiếp: Đã liên hệ – Ứng viên từ chối';
+    },
     value: 'scout_contacted_declined',
     color: 'bg-red-100 text-red-800 border-red-300',
     category: 'rejected'
   },
   19: {
-    label: 'Scout Trực Tiếp: Đã liên hệ – Đang chờ phản hồi',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[19] || 'Scout Trực Tiếp: Đã liên hệ – Đang chờ phản hồi';
+    },
     value: 'scout_contacted_waiting',
     color: 'bg-amber-100 text-amber-800 border-amber-300',
     category: 'processing'
   },
   20: {
-    label: 'Scout Ủy Thác: Đã hearing – Đồng ý tiến cử',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[20] || 'Scout Ủy Thác: Đã hearing – Đồng ý tiến cử';
+    },
     value: 'managed_hearing_agreed',
     color: 'bg-sky-100 text-sky-800 border-sky-300',
     category: 'processing'
   },
   21: {
-    label: 'Scout Ủy Thác: WS đang hoàn thiện hồ sơ',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[21] || 'Scout Ủy Thác: WS đang hoàn thiện hồ sơ';
+    },
     value: 'managed_preparing_profile',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-300',
     category: 'processing'
   },
   22: {
-    label: 'Scout Ủy Thác: Đang chờ hoàn tất hợp đồng',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[22] || 'Scout Ủy Thác: Đang chờ hoàn tất hợp đồng';
+    },
     value: 'managed_awaiting_contract',
     color: 'bg-amber-100 text-amber-800 border-amber-300',
     category: 'processing'
   },
   23: {
-    label: 'Scout Ủy Thác: WS mới tiến cử',
+    get label() {
+      return JOB_APPLICATION_STATUS_LABELS[getCurrentUiLocale()]?.[23] || 'Scout Ủy Thác: WS mới tiến cử';
+    },
     value: 'managed_nominated',
     color: 'bg-blue-100 text-blue-800 border-blue-300',
     category: 'processing'
@@ -250,7 +298,7 @@ export const JOB_APPLICATION_STATUS_LABELS = {
  * @param {number|string|null|undefined} status
  * @param {'vi'|'en'|'ja'} language
  */
-export const getJobApplicationStatusLabelByLanguage = (status, language = 'vi') => {
+export const getJobApplicationStatusLabelByLanguage = (status, language = getCurrentUiLocale()) => {
   const num = status != null && status !== '' ? Number(status) : 2;
   const lang = language === 'en' || language === 'ja' ? language : 'vi';
   const labels = JOB_APPLICATION_STATUS_LABELS[lang];
@@ -275,7 +323,7 @@ export const getJobApplicationStatusOptions = () => {
 };
 
 /** Options theo ngôn ngữ (label vi/en/ja) */
-export const getJobApplicationStatusOptionsByLanguage = (language = 'vi') => {
+export const getJobApplicationStatusOptionsByLanguage = (language = getCurrentUiLocale()) => {
   const lang = language === 'en' || language === 'ja' ? language : 'vi';
   const labels = JOB_APPLICATION_STATUS_LABELS[lang];
   return Object.keys(JOB_APPLICATION_STATUS).map((status) => {

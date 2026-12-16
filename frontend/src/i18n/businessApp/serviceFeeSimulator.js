@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from '../../utils/installApiLanguageHeader';
 /** Bộ tính phí so sánh 3 dịch vụ — VI / EN / JA */
 
 const copy = {
@@ -189,7 +190,7 @@ const copy = {
   },
 };
 
-export function getServiceFeeSimulatorCopy(language = 'vi') {
+export function getServiceFeeSimulatorCopy(language = getCurrentUiLocale()) {
   if (language === 'en' || language === 'ja') return copy[language];
   return copy.vi;
 }

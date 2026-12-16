@@ -302,55 +302,59 @@ export const applicantJobApplicationController = {
         ]
       });
 
-      try {
-        await nominationEmailService.sendNewNominationAdminNotification({
-          jobApplicationId: jobApplication.id,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
-          jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
-          appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
-          collaboratorLabel: 'Ứng viên tự nộp đơn (landing)'
-        });
-      } catch (adminNotifyErr) {
-        console.error('[Applicant createMyJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
-      }
-
-      try {
-        const businessId = jobApplication.job?.businessId || job?.businessId;
-        if (businessId) {
-          await collaboratorNotificationService.notifyBusinessNominationCreated({
-            businessId,
-            candidateName: jobApplication.cv?.name || null,
-            jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
-            jobId: jobApplication.jobId || job.id || null,
-            jobApplicationId: jobApplication.id,
-            ctvName: null,
-          });
-        }
-      } catch (notificationError) {
-        console.error('[Applicant createMyJobApplication] Error creating business notification:', notificationError);
-      }
-
-      try {
-        await sendBusinessNewApplicationWithCv({
-          jobApplicationId: jobApplication.id,
-          jobId: jobApplication.jobId || job?.id,
-          businessId: jobApplication.job?.businessId || job?.businessId,
-          candidateName: jobApplication.cv?.name || null,
-          jobTitleVi: jobApplication.job?.title || job.title || null,
-          jobTitleEn: jobApplication.job?.titleEn || job.titleEn || null,
-          jobTitleJp: jobApplication.job?.titleJp || job.titleJp || null,
-        });
-      } catch (bizMailErr) {
-        console.error('[Applicant createMyJobApplication] Error sending business application email:', bizMailErr);
-      }
-
-      return res.status(201).json({
+      // Trả 201 ngay — email/notification chạy nền để UI không treo chờ S3/SMTP
+      res.status(201).json({
         success: true,
         message: 'Gửi đơn tiến cử thành công',
         data: { jobApplication }
       });
+
+      const sideEffects = async () => {
+        try {
+          await nominationEmailService.sendNewNominationAdminNotification({
+            jobApplicationId: jobApplication.id,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || jobApplication.job?.title_en || null,
+            jobTitleJp: jobApplication.job?.titleJp || jobApplication.job?.title_jp || null,
+            appliedAt: jobApplication.appliedAt || jobApplication.createdAt,
+            collaboratorLabel: 'Ứng viên tự nộp đơn (landing)'
+          });
+        } catch (adminNotifyErr) {
+          console.error('[Applicant createMyJobApplication] Error sending admin new-nomination email:', adminNotifyErr);
+        }
+
+        try {
+          const businessId = jobApplication.job?.businessId || job?.businessId;
+          if (businessId) {
+            await collaboratorNotificationService.notifyBusinessNominationCreated({
+              businessId,
+              candidateName: jobApplication.cv?.name || null,
+              jobCode: jobApplication.job?.jobCode || job.jobCode || String(jobApplication.id),
+              jobId: jobApplication.jobId || job.id || null,
+              jobApplicationId: jobApplication.id,
+              ctvName: null,
+            });
+          }
+        } catch (notificationError) {
+          console.error('[Applicant createMyJobApplication] Error creating business notification:', notificationError);
+        }
+
+        try {
+          await sendBusinessNewApplicationWithCv({
+            jobApplicationId: jobApplication.id,
+            jobId: jobApplication.jobId || job?.id,
+            businessId: jobApplication.job?.businessId || job?.businessId,
+            candidateName: jobApplication.cv?.name || null,
+            jobTitleVi: jobApplication.job?.title || job.title || null,
+            jobTitleEn: jobApplication.job?.titleEn || job.titleEn || null,
+            jobTitleJp: jobApplication.job?.titleJp || job.titleJp || null,
+          });
+        } catch (bizMailErr) {
+          console.error('[Applicant createMyJobApplication] Error sending business application email:', bizMailErr);
+        }
+      };
+      void sideEffects();
     } catch (error) {
       next(error);
     }

@@ -49,6 +49,7 @@ import {
   BUSINESS_HP_TEXT,
   BUSINESS_UI_FONT,
 } from '../../utils/businessHomepageTypography.js'
+import { uiText } from '../../utils/uiText.js';
 
 const ANONYMOUS_AVATAR = 'https://api.dicebear.com/7.x/shapes/svg?seed=scout-unlocked'
 const BRAND = '#0077B6'
@@ -425,7 +426,7 @@ function SkillsChipSection({ skills, hl = (t) => t }) {
           onClick={() => setExpanded(false)}
           className="cand-fs-xs font-semibold text-slate-500 hover:underline"
         >
-          Thu gọn
+          {uiText('Thu gọn', 'Collapse', '折りたたむ')}
         </button>
       ) : null}
     </div>
@@ -585,7 +586,7 @@ function CandidateDetail({
                 {source.label}
               </span>
               {unlockDate && unlockDate !== '—' ? (
-                <span className="cand-fs-2xs text-slate-400">Mở {unlockDate}</span>
+                <span className="cand-fs-2xs text-slate-400">{uiText('Mở', 'Open', '開く')} {unlockDate}</span>
               ) : null}
             </div>
           </div>
@@ -842,19 +843,17 @@ function CandidateSidebar({
         </ul>
       </div>
 
-      {!isScoutCreditUnlock && (
-        <div className="cand-surface border border-slate-200/80 bg-white shadow-sm">
-          <button
-            type="button"
-            onClick={onOpenNomination}
-            className="cand-fs-sm flex w-full items-center justify-center gap-1 rounded-lg py-2 font-semibold text-white"
-            style={{ background: BRAND }}
-          >
-            <UserPlus className="cand-icon" />
-            {copy.list.nomination?.createNomination || sb.createNomination || 'Tạo tiến cử'}
-          </button>
-        </div>
-      )}
+      <div className="cand-surface border border-slate-200/80 bg-white shadow-sm">
+        <button
+          type="button"
+          onClick={onOpenNomination}
+          className="cand-fs-sm flex w-full items-center justify-center gap-1 rounded-lg py-2 font-semibold text-white"
+          style={{ background: BRAND }}
+        >
+          <UserPlus className="cand-icon" />
+          {copy.list.nomination?.createNomination || sb.createNomination || uiText('Tạo tiến cử', 'Create nomination', '推薦を作成')}
+        </button>
+      </div>
 
       <div className="cand-surface border border-slate-200/80 bg-white shadow-sm">
         {candidate.phone ? (
@@ -896,7 +895,7 @@ function CandidateSidebar({
           ) : (
             <Download className="cand-icon" />
           )}
-          {downloadingCv ? 'Đang tải...' : 'Tải CV gốc'}
+          {downloadingCv ? uiText('Đang tải...', 'Loading...', '読み込み中...') : uiText('Tải CV gốc', 'Download original CV', '元のCVをダウンロード')}
         </button>
       </div>
 
@@ -1030,9 +1029,9 @@ function BusinessUnlockedCandidateDetail() {
       await downloadScoutOriginalCvFiles(apiService, candidate.id)
     } catch (e) {
       if (e?.code === 'NO_ORIGINAL_CV' || e?.message === 'NO_ORIGINAL_CV') {
-        window.alert('Hồ sơ này chưa có file CV gốc để tải.')
+        window.alert(uiText('Hồ sơ này chưa có file CV gốc để tải.', 'This profile has no original CV file to download.', 'このプロフィールにはダウンロードできる元のCVファイルがありません。'))
       } else {
-        window.alert(e?.message || 'Không thể tải CV gốc. Vui lòng thử lại.')
+        window.alert(e?.message || uiText('Không thể tải CV gốc. Vui lòng thử lại.', 'Could not load the original CV. Please try again.', '元のCVを読み込めません。もう一度お試しください。'))
       }
     } finally {
       setDownloadingCv(false)
@@ -1144,7 +1143,7 @@ function BusinessUnlockedCandidateDetail() {
                     pipelineControlRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                   }}
                   onHeaderMenuComingSoon={() => {
-                    window.alert(d.headerMenu?.comingSoon || 'Tính năng đang được hoàn thiện.')
+                    window.alert(d.headerMenu?.comingSoon || uiText('Tính năng đang được hoàn thiện.', 'This feature is being completed.', 'この機能は現在準備中です。'))
                   }}
                 />
                 {candidate ? (

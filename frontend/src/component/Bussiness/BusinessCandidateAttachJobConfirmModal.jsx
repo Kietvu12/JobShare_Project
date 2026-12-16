@@ -4,6 +4,7 @@ import { getLocalizedJobTitle } from '../../i18n/businessAppI18n'
 import { getScoutMatchBadgeClass } from '../../utils/scoutCandidateDisplay'
 import { fetchAiMatchV3Reason } from '../../utils/businessJobAiMatching'
 import apiService from '../../services/api'
+import { uiText } from '../../utils/uiText.js';
 
 function formatJobLocation(job) {
   return (
@@ -20,8 +21,8 @@ function formatJobSalary(job) {
   const max = job?.salaryMax ?? job?.salary_max
   const currency = job?.salaryCurrency || job?.salary_currency || 'JPY'
   if (min != null && max != null) return `${min} – ${max} ${currency}`
-  if (min != null) return `Từ ${min} ${currency}`
-  if (max != null) return `Đến ${max} ${currency}`
+  if (min != null) return uiText(`Từ ${min} ${currency}`, `From ${min} ${currency}`, `${min} ${currency}から`)
+  if (max != null) return uiText(`Đến ${max} ${currency}`, `Up to ${max} ${currency}`, `${max} ${currency}まで`)
   return job?.salaryDisplay || job?.salary_display || null
 }
 
@@ -115,7 +116,7 @@ export default function BusinessCandidateAttachJobConfirmModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4">
-      <button type="button" className="absolute inset-0 bg-slate-900/45" aria-label="Đóng" onClick={onClose} />
+      <button type="button" className="absolute inset-0 bg-slate-900/45" aria-label={uiText('Đóng', 'Close', '閉じる')} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -131,7 +132,7 @@ export default function BusinessCandidateAttachJobConfirmModal({
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900">{title}</p>
               {job.jobCode || job.job_code ? (
-                <p className="mt-0.5 text-[10px] text-slate-400">Mã: {job.jobCode || job.job_code}</p>
+                <p className="mt-0.5 text-[10px] text-slate-400">{uiText('Mã:', 'Code:', 'コード:')} {job.jobCode || job.job_code}</p>
               ) : null}
             </div>
             {Number.isFinite(Number(score)) ? (
@@ -144,19 +145,19 @@ export default function BusinessCandidateAttachJobConfirmModal({
           <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
             {formatJobLocation(job) ? (
               <div>
-                <dt className="font-medium text-slate-400">{fields.location || 'Địa điểm'}</dt>
+                <dt className="font-medium text-slate-400">{fields.location || uiText('Địa điểm', 'Location', '勤務地')}</dt>
                 <dd className="mt-0.5 font-medium text-slate-800">{formatJobLocation(job)}</dd>
               </div>
             ) : null}
             {formatJobSalary(job) ? (
               <div>
-                <dt className="font-medium text-slate-400">{fields.salary || 'Mức lương'}</dt>
+                <dt className="font-medium text-slate-400">{fields.salary || uiText('Mức lương', 'Salary', '給与')}</dt>
                 <dd className="mt-0.5 font-medium text-slate-800">{formatJobSalary(job)}</dd>
               </div>
             ) : null}
             {formatJobExperience(job) ? (
               <div>
-                <dt className="font-medium text-slate-400">{fields.experience || 'Kinh nghiệm'}</dt>
+                <dt className="font-medium text-slate-400">{fields.experience || uiText('Kinh nghiệm', 'Experience', '経験')}</dt>
                 <dd className="mt-0.5 font-medium text-slate-800">{formatJobExperience(job)}</dd>
               </div>
             ) : null}
@@ -171,7 +172,7 @@ export default function BusinessCandidateAttachJobConfirmModal({
           {requirementLines.length > 0 ? (
             <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50/80 p-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                {fields.requirements || 'Điều kiện bắt buộc'}
+                {fields.requirements || uiText('Điều kiện bắt buộc', 'Required conditions', '必須条件')}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
                 {requirementLines.join('\n')}
@@ -209,7 +210,7 @@ export default function BusinessCandidateAttachJobConfirmModal({
               <p className="mt-1.5 text-xs text-slate-500">
                 {copy?.aiReasonFallback
                   ? copy.aiReasonFallback(Math.round(score || 0))
-                  : `Phù hợp khoảng ${Math.round(score || 0)}% theo AI matching.`}
+                  : uiText(`Phù hợp khoảng ${Math.round(score || 0)}% theo AI matching.`, `About ${Math.round(score || 0)}% match based on AI matching.`, `AIマッチングによる適合度は約${Math.round(score || 0)}%です。`)}
               </p>
             )}
           </div>

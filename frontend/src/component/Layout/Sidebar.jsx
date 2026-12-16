@@ -16,6 +16,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
 import jsLogoWhite from '../../assets/JS_logo_White.png';
+import { uiText } from '../../utils/uiText.js';
 
 const Sidebar = () => {
   const location = useLocation();
@@ -81,12 +82,20 @@ const Sidebar = () => {
 
   useEffect(() => {
     fetchUnreadMessageCount();
-    const interval = setInterval(fetchUnreadMessageCount, 60000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      fetchUnreadMessageCount();
+    }, 60000);
     const onFocus = () => fetchUnreadMessageCount();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchUnreadMessageCount();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
@@ -217,7 +226,7 @@ const Sidebar = () => {
                           ? `${unreadMessageCount} unread messages`
                           : language === 'ja'
                             ? `${unreadMessageCount} 件の未読`
-                            : `${unreadMessageCount} tin nhắn chưa đọc`
+                            : uiText(`${unreadMessageCount} tin nhắn chưa đọc`, `${unreadMessageCount} unread message(s)`, `未読メッセージ${unreadMessageCount}件`)
                       }
                     >
                       {unreadMessageCount > 99 ? '99+' : unreadMessageCount}

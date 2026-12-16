@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { LEGAL_TABS, getSectionsForTab } from '../../data/legalPoliciesContent';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Slide-in panel từ bên phải: chính sách (tab) hoặc chỉ bảo vệ dữ liệu.
@@ -57,7 +58,7 @@ export default function LegalPoliciesSlidePanel({
       ? 'Policies & terms'
       : lang === 'ja'
         ? 'ポリシー・規約'
-        : 'Chính sách & điều khoản';
+        : uiText('Chính sách & điều khoản', 'Policies & terms', 'ポリシーと利用規約');
   };
 
   const labelFor = (key) => {
@@ -87,7 +88,7 @@ export default function LegalPoliciesSlidePanel({
       <button
         type="button"
         className={`absolute inset-0 bg-black/45 transition-opacity duration-300 ${slideIn ? 'opacity-100' : 'opacity-0'}`}
-        aria-label="Đóng"
+        aria-label={uiText('Đóng', 'Close', '閉じる')}
         onClick={onClose}
       />
       <div
@@ -104,7 +105,7 @@ export default function LegalPoliciesSlidePanel({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-600 transition hover:bg-neutral-100"
-            aria-label="Đóng"
+            aria-label={uiText('Đóng', 'Close', '閉じる')}
           >
             <X className="h-5 w-5" />
           </button>

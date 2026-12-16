@@ -97,6 +97,7 @@ const formatDateValue = (value) => {
 const NominationSelectPage = ({ variant = 'agent' }) => {
   const navigate = useNavigate();
   const flow = useNominationFlow({ variant });
+  const tx = flow.pickByLanguage;
   const notify = useNotification();
   const [activeTab, setActiveTab] = useState('existing');
   const [hoveredId, setHoveredId] = useState(null);
@@ -148,18 +149,23 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
     navigate(confirmPath, { state: { selectedCvId: cvId, variant } });
   };
 
+  const isMarketplaceJob = Number(flow.job?.businessId ?? flow.job?.business_id) > 0;
+
   const validateNewProfile = () => {
     const next = {};
-    if (!String(form.nameKanji || '').trim()) next.nameKanji = 'Vui lòng nhập họ tên';
-    if (!String(form.birthDate || '').trim()) next.birthDate = 'Vui lòng chọn ngày sinh';
-    if (!String(form.email || '').trim()) next.email = 'Vui lòng nhập email';
-    else if (!isValidEmail(form.email)) next.email = 'Email không hợp lệ';
-    if (!isValidPhone(form.phone)) next.phone = 'Số điện thoại không hợp lệ';
-    if (!cvFile) next.cvFile = 'Vui lòng tải file CV';
-    else if (!isSupportedCvOriginalFile(cvFile)) next.cvFile = 'Vui lòng chọn file hợp lệ';
-    if (cvFile && cvFile.size > 40 * 1024 * 1024) next.cvFile = 'File CV tối đa 40MB';
-    if (shokumuFile && !isSupportedCvOriginalFile(shokumuFile)) next.shokumuFile = 'Vui lòng chọn file hợp lệ';
-    if (shokumuFile && shokumuFile.size > 40 * 1024 * 1024) next.shokumuFile = 'File Shokumu tối đa 40MB';
+    if (!String(form.nameKanji || '').trim()) next.nameKanji = tx('Vui lòng nhập họ tên', 'Please enter the full name', '氏名を入力してください');
+    if (!String(form.birthDate || '').trim()) next.birthDate = tx('Vui lòng chọn ngày sinh', 'Please select the date of birth', '生年月日を選択してください');
+    if (!String(form.email || '').trim()) next.email = tx('Vui lòng nhập email', 'Please enter the email', 'メールアドレスを入力してください');
+    else if (!isValidEmail(form.email)) next.email = tx('Email không hợp lệ', 'Invalid email', 'メールアドレスが無効です');
+    if (!isValidPhone(form.phone)) next.phone = tx('Số điện thoại không hợp lệ', 'Invalid phone number', '電話番号が無効です');
+    // Sàn CTV (job.businessId): bắt buộc CV; job WS có thể optional
+    if (isMarketplaceJob || cvFile) {
+      if (!cvFile) next.cvFile = tx('Sàn CTV yêu cầu tải file CV', 'Marketplace nominations require a CV file', 'マーケットプレイス推薦にはCVファイルが必要です');
+      else if (!isSupportedCvOriginalFile(cvFile)) next.cvFile = tx('Vui lòng chọn file hợp lệ', 'Please select a valid file', '有効なファイルを選択してください');
+      if (cvFile && cvFile.size > 40 * 1024 * 1024) next.cvFile = tx('File CV tối đa 40MB', 'The CV file must be 40MB or smaller', 'CVファイルは40MB以下にしてください');
+    }
+    if (shokumuFile && !isSupportedCvOriginalFile(shokumuFile)) next.shokumuFile = tx('Vui lòng chọn file hợp lệ', 'Please select a valid file', '有効なファイルを選択してください');
+    if (shokumuFile && shokumuFile.size > 40 * 1024 * 1024) next.shokumuFile = tx('File Shokumu tối đa 40MB', 'The Shokumu file must be 40MB or smaller', '職務経歴書ファイルは40MB以下にしてください');
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -170,6 +176,24 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
     setCreateError('');
     setDuplicateRef(null);
     try {
+      // Duplicate check trước khi tạo (Sàn CTV / mọi lần tạo từ nominate)
+      try {
+        const dupCheck = await apiService.checkDuplicateCV({
+          nameKanji: form.nameKanji || '',
+          email: form.email || '',
+          phone: form.phone || '',
+        });
+        if (dupCheck?.data?.isDuplicate) {
+          const msg = flow.t?.duplicateCVWarning
+            || tx('Hồ sơ này đã tồn tại trong hệ thống. Bạn không thể tiến cử ứng viên này.', 'This profile already exists in the system. You cannot nominate this candidate.', 'このプロフィールは既にシステムに存在します。この候補者を推薦することはできません。');
+          setCreateError(msg);
+          notify.warning(msg);
+          return;
+        }
+      } catch {
+        // Không chặn create nếu check-duplicate API lỗi — backend vẫn chặn khi lưu
+      }
+
       const fd = new FormData();
       fd.append('quickCreate', '1');
       fd.append('nameKanji', form.nameKanji || '');
@@ -194,7 +218,7 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
       const cvId = cv?.id || res?.data?.cvId || null;
 
       if (!res?.success || !cvId) {
-        const msg = res?.message || flow.t?.quickCreateCreateFailed || 'Không tạo được hồ sơ';
+        const msg = res?.message || flow.t?.quickCreateCreateFailed || tx('Không tạo được hồ sơ', 'Unable to create the profile', 'プロフィールを作成できませんでした');
         setCreateError(msg);
         notify.error(msg);
         return;
@@ -222,11 +246,11 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
         if (!msg) {
           if (ownDup || blocked) {
             msg = flow.t?.quickCreateOwnDuplicateWarning
-              || 'Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để tiến cử.';
+              || tx('Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để tiến cử.', 'You already have a valid profile with the same email or phone number. Please open the existing profile to nominate.', '同じメールアドレスまたは電話番号の有効なプロフィールが既にあります。既存のプロフィールを開いて推薦してください。');
           } else {
             msg = flow.t?.duplicateCVWarning
               || flow.t?.quickCreateDuplicateBlocked
-              || 'Hồ sơ này đã tồn tại trong hệ thống. Bạn không thể tiến cử ứng viên này.';
+              || tx('Hồ sơ này đã tồn tại trong hệ thống. Bạn không thể tiến cử ứng viên này.', 'This profile already exists in the system. You cannot nominate this candidate.', 'このプロフィールは既にシステムに存在します。この候補者を推薦することはできません。');
           }
         }
         setCreateError(msg);
@@ -250,14 +274,14 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
       const dup = error?.data?.data?.duplicateInfo;
       const blocked = error?.status === 409 && dup?.blocked;
       const ownDup = dup?.ownership === 'same_collaborator' || dup?.reason === 'own_valid_cv_exists';
-      let msg = error?.message || flow.t?.quickCreateCreateFailed || 'Không tạo được hồ sơ';
+      let msg = error?.message || flow.t?.quickCreateCreateFailed || tx('Không tạo được hồ sơ', 'Unable to create the profile', 'プロフィールを作成できませんでした');
       if (blocked) {
         if (ownDup) {
           msg = error?.message || flow.t?.quickCreateOwnDuplicateWarning
-            || 'Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để tiến cử.';
+            || tx('Bạn đã có hồ sơ hợp lệ với cùng email hoặc số điện thoại. Vui lòng mở hồ sơ hiện có để tiến cử.', 'You already have a valid profile with the same email or phone number. Please open the existing profile to nominate.', '同じメールアドレスまたは電話番号の有効なプロフィールが既にあります。既存のプロフィールを開いて推薦してください。');
         } else {
           msg = error?.message || flow.t?.quickCreateDuplicateBlocked
-            || 'Hồ sơ khởi tạo thất bại vì thông tin đã trùng với hồ sơ hợp lệ khác.';
+            || tx('Hồ sơ khởi tạo thất bại vì thông tin đã trùng với hồ sơ hợp lệ khác.', 'Profile creation failed because the information duplicates another valid profile.', '情報が他の有効なプロフィールと重複しているため、プロフィールを作成できませんでした。');
         }
       }
       setCreateError(msg);
@@ -310,8 +334,35 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-bold text-gray-900">{flow.pickByLanguage(flow.job.title, flow.job.titleEn || flow.job.title_en, flow.job.titleJp || flow.job.title_jp)}</h2>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[9px] text-gray-600 mt-1.5">
-                {(flow.job.company || flow.job.recruitingCompany) && <div className="flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /><span className="truncate">{flow.pickByLanguage((flow.job.recruitingCompany || flow.job.company)?.companyName || (flow.job.company?.name), (flow.job.recruitingCompany || flow.job.company)?.companyNameEn || (flow.job.recruitingCompany || flow.job.company)?.company_name_en, (flow.job.recruitingCompany || flow.job.company)?.companyNameJp || (flow.job.recruitingCompany || flow.job.company)?.company_name_jp)}</span></div>}
-                {flow.job.workLocation && <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /><span className="truncate">{flow.job.workLocation}</span></div>}
+                {(() => {
+                  const hiringName =
+                    flow.resolveJobHiringCompanyName?.(flow.job, flow.language) ||
+                    flow.pickByLanguage(
+                      flow.job.recruitingCompany?.companyName || flow.job.business?.companyName,
+                      flow.job.recruitingCompany?.companyNameEn || flow.job.recruitingCompany?.company_name_en || flow.job.business?.companyNameEn,
+                      flow.job.recruitingCompany?.companyNameJp || flow.job.recruitingCompany?.company_name_jp || flow.job.business?.companyNameJp
+                    );
+                  if (!hiringName) return null;
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5" />
+                      <span className="truncate">{hiringName}</span>
+                    </div>
+                  );
+                })()}
+                {(() => {
+                  const locText =
+                    flow.resolveJobWorkingLocationText?.(flow.job, flow.language) ||
+                    flow.job.workLocation ||
+                    '';
+                  if (!locText) return null;
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span className="truncate">{locText}</span>
+                    </div>
+                  );
+                })()}
                 {flow.job.estimatedSalary && <div className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5" /><span className="truncate">{flow.job.estimatedSalary}</span></div>}
               </div>
             </div>
@@ -330,18 +381,18 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
 
       <div className="rounded-xl border bg-white border-gray-200">
         <div className="flex border-b overflow-x-auto border-gray-200">
-          <button className={`px-4 py-3 text-[10px] font-medium border-b-2 ${activeTab === 'existing' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('existing')}>{variant === 'applicant' ? 'Chọn hồ sơ ứng tuyển' : 'Chọn ứng viên có sẵn'}</button>
-          {!flow.isApplicantCandidate && <button className={`px-4 py-3 text-[10px] font-medium border-b-2 hidden ${activeTab === 'history' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('history')}><History className="w-3.5 h-3.5 inline mr-1" />Lịch sử</button>}
-          {!flow.isApplicantCandidate && <button className={`px-4 py-3 text-[10px] font-medium border-b-2 ${activeTab === 'new' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('new')}>Tạo hồ sơ mới</button>}
+          <button className={`px-4 py-3 text-[10px] font-medium border-b-2 ${activeTab === 'existing' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('existing')}>{variant === 'applicant' ? tx('Chọn hồ sơ ứng tuyển', 'Choose an application profile', '応募するプロフィールを選択') : tx('Chọn ứng viên có sẵn', 'Choose an existing candidate', '既存の候補者を選択')}</button>
+          {!flow.isApplicantCandidate && <button className={`px-4 py-3 text-[10px] font-medium border-b-2 hidden ${activeTab === 'history' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('history')}><History className="w-3.5 h-3.5 inline mr-1" />{tx('Lịch sử', 'History', '履歴')}</button>}
+          {!flow.isApplicantCandidate && <button className={`px-4 py-3 text-[10px] font-medium border-b-2 ${activeTab === 'new' ? 'border-blue-600 text-blue-600 bg-blue-50' : 'border-transparent text-gray-500'}`} onClick={() => setActiveTab('new')}>{tx('Tạo hồ sơ mới', 'Create a new profile', '新しいプロフィールを作成')}</button>}
         </div>
         <div className="p-4 sm:p-6">
           {activeTab === 'existing' ? (
             <div className="space-y-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input className="w-full pl-9 pr-4 py-2 border rounded-lg text-[10px]" placeholder="Tìm kiếm ứng viên..." value={flow.searchTerm} onChange={(e) => flow.setSearchTerm(e.target.value)} />
+                <input className="w-full pl-9 pr-4 py-2 border rounded-lg text-[10px]" placeholder={tx('Tìm kiếm ứng viên...', 'Search candidates...', '候補者を検索...')} value={flow.searchTerm} onChange={(e) => flow.setSearchTerm(e.target.value)} />
               </div>
-              {flow.loadingCVs ? <div className="text-center py-8 text-gray-500 text-[10px]">Đang tải...</div> : (
+              {flow.loadingCVs ? <div className="text-center py-8 text-gray-500 text-[10px]">{tx('Đang tải...', 'Loading...', '読み込み中...')}</div> : (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {flow.filteredCVStorages.map((cv) => {
@@ -362,19 +413,19 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                           <p className="text-[9px] mt-1 text-gray-400">{cv.code}</p>
                           {!unavailable && scorePercent != null && (
                             <div className="mt-2 rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-[9px] text-blue-800">
-                              <div className="font-semibold">Điểm match: {Math.round(scorePercent)}%</div>
+                              <div className="font-semibold">{tx('Điểm match', 'Match score', 'マッチ度')}: {Math.round(scorePercent)}%</div>
                               {reasonText && <div className="mt-0.5 line-clamp-2 text-blue-700">{String(reasonText)}</div>}
                             </div>
                           )}
-                          {unavailable && <div className="mt-2 text-[9px] text-red-600 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />CV không thể tiến cử</div>}
-                          <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-700">Chọn <ChevronRight className="w-3 h-3" /></div>
+                          {unavailable && <div className="mt-2 text-[9px] text-red-600 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{tx('CV không thể tiến cử', 'This CV cannot be nominated', 'このCVは推薦できません')}</div>}
+                          <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-blue-700">{tx('Chọn', 'Select', '選択')} <ChevronRight className="w-3 h-3" /></div>
                         </div>
                       );
                     })}
                   </div>
                   <div className="mt-4 flex items-center justify-between gap-3 text-[10px] text-gray-600">
                     <div>
-                      Tổng {flow.totalItems || flow.filteredCVStorages.length} hồ sơ
+                      {tx('Tổng', 'Total', '合計')} {flow.totalItems || flow.filteredCVStorages.length} {tx('hồ sơ', 'profiles', '件のプロフィール')}
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -383,16 +434,16 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                         disabled={flow.currentPage <= 1 || flow.loadingCVs}
                         onClick={() => flow.setCurrentPage((p) => Math.max(1, p - 1))}
                       >
-                        Trước
+                        {tx('Trước', 'Previous', '前へ')}
                       </button>
-                      <span>Trang {flow.currentPage} / {Math.max(flow.totalPages || 1, 1)}</span>
+                      <span>{tx('Trang', 'Page', 'ページ')} {flow.currentPage} / {Math.max(flow.totalPages || 1, 1)}</span>
                       <button
                         type="button"
                         className="px-2 py-1 rounded border border-gray-300 disabled:opacity-50"
                         disabled={flow.currentPage >= (flow.totalPages || 1) || flow.loadingCVs}
                         onClick={() => flow.setCurrentPage((p) => p + 1)}
                       >
-                        Sau
+                        {tx('Sau', 'Next', '次へ')}
                       </button>
                     </div>
                   </div>
@@ -400,7 +451,7 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
               )}
             </div>
           ) : activeTab === 'history' ? (
-            <div className="text-[10px] text-gray-500">Đang giữ tab lịch sử để mở rộng sau.</div>
+            <div className="text-[10px] text-gray-500">{tx('Đang giữ tab lịch sử để mở rộng sau.', 'The history tab is reserved for future expansion.', '履歴タブは今後の拡張のために確保されています。')}</div>
           ) : (
             <div className="space-y-4">
               {createError ? (
@@ -408,11 +459,11 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
                     <div className="min-w-0 space-y-1">
-                      <p className="font-semibold">{flow.t?.duplicateCVDetected || 'Phát hiện hồ sơ trùng'}</p>
+                      <p className="font-semibold">{flow.t?.duplicateCVDetected || tx('Phát hiện hồ sơ trùng', 'Duplicate profile detected', '重複プロフィールを検出しました')}</p>
                       <p>{createError}</p>
                       {duplicateRef ? (
                         <p>
-                          {flow.t?.candidateDuplicateWithCvDetail || 'Trùng với hồ sơ:'}{' '}
+                          {flow.t?.candidateDuplicateWithCvDetail || tx('Trùng với hồ sơ:', 'Duplicates profile:', '重複しているプロフィール:')}{' '}
                           <button
                             type="button"
                             onClick={() => navigate(
@@ -431,7 +482,7 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                         onClick={() => setActiveTab('existing')}
                         className="font-semibold text-blue-700 underline hover:text-blue-900"
                       >
-                        {flow.language === 'en' ? 'Choose an existing profile' : flow.language === 'ja' ? '既存プロフィールを選択' : 'Chọn hồ sơ có sẵn'}
+                        {tx('Chọn hồ sơ có sẵn', 'Choose an existing profile', '既存プロフィールを選択')}
                       </button>
                     </div>
                   </div>
@@ -441,22 +492,22 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0"><ListTree className="w-4 h-4" /></div>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900">Tạo hồ sơ mới</h3>
-                    <p className="text-xs text-gray-500">Nhập nhanh thông tin ứng viên rồi tạo luôn đơn tiến cử.</p>
+                    <h3 className="text-sm font-semibold text-gray-900">{tx('Tạo hồ sơ mới', 'Create a new profile', '新しいプロフィールを作成')}</h3>
+                    <p className="text-xs text-gray-500">{tx('Nhập nhanh thông tin ứng viên rồi tạo luôn đơn tiến cử.', 'Quickly enter the candidate information and create the nomination right away.', '候補者情報を入力して、そのまま推薦を作成します。')}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Họ tên<span className="text-red-500"> *</span></label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Họ tên', 'Full name', '氏名')}<span className="text-red-500"> *</span></label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.nameKanji} onChange={(e) => setForm((p) => ({ ...p, nameKanji: e.target.value }))} />
                     {errors.nameKanji ? <p className="mt-1 text-xs text-red-600">{errors.nameKanji}</p> : null}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Ngày sinh<span className="text-red-500"> *</span></label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Ngày sinh', 'Date of birth', '生年月日')}<span className="text-red-500"> *</span></label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <DatePicker selected={form.birthDate ? new Date(form.birthDate) : null} onChange={(date) => setForm((p) => ({ ...p, birthDate: formatDateValue(date) }))} dateFormat="yyyy-MM-dd" placeholderText="Chọn ngày sinh" className="w-full rounded-lg border pl-10 pr-3 py-2 text-sm" />
+                      <DatePicker selected={form.birthDate ? new Date(form.birthDate) : null} onChange={(date) => setForm((p) => ({ ...p, birthDate: formatDateValue(date) }))} dateFormat="yyyy-MM-dd" placeholderText={tx('Chọn ngày sinh', 'Select date of birth', '生年月日を選択')} className="w-full rounded-lg border pl-10 pr-3 py-2 text-sm" />
                     </div>
                     {errors.birthDate ? <p className="mt-1 text-xs text-red-600">{errors.birthDate}</p> : null}
                   </div>
@@ -466,16 +517,16 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
                     {errors.email ? <p className="mt-1 text-xs text-red-600">{errors.email}</p> : null}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Số điện thoại</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Số điện thoại', 'Phone number', '電話番号')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
                     {errors.phone ? <p className="mt-1 text-xs text-red-600">{errors.phone}</p> : null}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold mb-1 text-gray-700">{flow.t?.addCandidateIndustry || 'Ngành nghề'}</label>
+                  <label className="block text-xs font-semibold mb-1 text-gray-700">{flow.t?.addCandidateIndustry || tx('Ngành nghề', 'Industry', '業種')}</label>
                   <button type="button" onClick={() => setJobCategoryModalOpen(true)} className="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm text-left hover:bg-gray-50">
-                    <span className="flex items-center gap-2 min-w-0"><ListTree className="w-4 h-4 shrink-0 text-blue-600" /><span className="truncate text-gray-800">{form.jobCategoryLabel || 'Chọn ngành nghề'}</span></span>
+                    <span className="flex items-center gap-2 min-w-0"><ListTree className="w-4 h-4 shrink-0 text-blue-600" /><span className="truncate text-gray-800">{form.jobCategoryLabel || tx('Chọn ngành nghề', 'Select an industry', '業種を選択')}</span></span>
                     <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
                   </button>
                 </div>
@@ -484,59 +535,64 @@ const NominationSelectPage = ({ variant = 'agent' }) => {
               <div className="rounded-xl border bg-white border-gray-200 p-4 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Kinh nghiệm (năm)</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Kinh nghiệm (năm)', 'Experience (years)', '経験年数')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.experienceYears} onChange={(e) => setForm((p) => ({ ...p, experienceYears: e.target.value }))} />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold mb-1 text-gray-700">JLPT</label>
                     <select className="w-full rounded-lg border px-3 py-2 text-sm bg-white" value={form.jlptLevel} onChange={(e) => setForm((p) => ({ ...p, jlptLevel: e.target.value }))}>
-                      <option value="">Chọn JLPT</option><option value="1">N1</option><option value="2">N2</option><option value="3">N3</option><option value="4">N4</option><option value="5">N5</option>
+                      <option value="">{tx('Chọn JLPT', 'Select JLPT', 'JLPTを選択')}</option><option value="1">N1</option><option value="2">N2</option><option value="3">N3</option><option value="4">N4</option><option value="5">N5</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Lương hiện tại</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Lương hiện tại', 'Current salary', '現在の年収')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.currentSalary} onChange={(e) => setForm((p) => ({ ...p, currentSalary: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Lương mong muốn</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Lương mong muốn', 'Desired salary', '希望年収')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.desiredSalary} onChange={(e) => setForm((p) => ({ ...p, desiredSalary: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Vị trí mong muốn</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Vị trí mong muốn', 'Desired position', '希望職種')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.desiredPosition} onChange={(e) => setForm((p) => ({ ...p, desiredPosition: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Địa điểm mong muốn</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">{tx('Địa điểm mong muốn', 'Desired location', '希望勤務地')}</label>
                     <input className="w-full rounded-lg border px-3 py-2 text-sm" value={form.desiredLocation} onChange={(e) => setForm((p) => ({ ...p, desiredLocation: e.target.value }))} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Upload CV</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">
+                      Upload CV{isMarketplaceJob ? <span className="text-red-500"> *</span> : null}
+                    </label>
                     <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-3 text-sm hover:bg-gray-50">
-                      <span className="min-w-0 truncate text-gray-700">{cvFile ? cvFile.name : 'Chọn file CV'}</span>
+                      <span className="min-w-0 truncate text-gray-700">{cvFile ? cvFile.name : tx('Chọn file CV', 'Choose a CV file', 'CVファイルを選択')}</span>
                       <span className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white inline-flex items-center gap-1"><Upload className="w-3.5 h-3.5" /> Browse</span>
                       <input ref={cvFileInputRef} type="file" accept={CV_ORIGINAL_ACCEPT} className="hidden" onChange={(e) => { setCvFile(e.target.files?.[0] || null); setErrors((p) => ({ ...p, cvFile: undefined })); e.target.value = ''; }} />
                     </label>
+                    {isMarketplaceJob && !errors.cvFile ? (
+                      <p className="mt-1 text-[10px] text-gray-500">{tx('Bắt buộc với job Sàn CTV', 'Required for marketplace jobs', 'マーケットプレイス求人では必須')}</p>
+                    ) : null}
                     {errors.cvFile ? <p className="mt-1 text-xs text-red-600">{errors.cvFile}</p> : null}
-                    {cvFile ? <button type="button" className="mt-2 text-xs text-red-600" onClick={() => { setCvFile(null); if (cvFileInputRef.current) cvFileInputRef.current.value = ''; }}>Xóa file</button> : null}
+                    {cvFile ? <button type="button" className="mt-2 text-xs text-red-600" onClick={() => { setCvFile(null); if (cvFileInputRef.current) cvFileInputRef.current.value = ''; }}>{tx('Xóa file', 'Remove file', 'ファイルを削除')}</button> : null}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1 text-gray-700">Upload Shokumu</label>
+                    <label className="block text-xs font-semibold mb-1 text-gray-700">Upload Shokumu <span className="font-normal text-gray-400">({tx('tuỳ chọn', 'optional', '任意')})</span></label>
                     <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-3 text-sm hover:bg-gray-50">
-                      <span className="min-w-0 truncate text-gray-700">{shokumuFile ? shokumuFile.name : 'Chọn file Shokumu'}</span>
+                      <span className="min-w-0 truncate text-gray-700">{shokumuFile ? shokumuFile.name : tx('Chọn file Shokumu', 'Choose a Shokumu file', '職務経歴書ファイルを選択')}</span>
                       <span className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white inline-flex items-center gap-1"><Upload className="w-3.5 h-3.5" /> Browse</span>
                       <input ref={shokumuFileInputRef} type="file" accept={CV_ORIGINAL_ACCEPT} className="hidden" onChange={(e) => { setShokumuFile(e.target.files?.[0] || null); setErrors((p) => ({ ...p, shokumuFile: undefined })); e.target.value = ''; }} />
                     </label>
                     {errors.shokumuFile ? <p className="mt-1 text-xs text-red-600">{errors.shokumuFile}</p> : null}
-                    {shokumuFile ? <button type="button" className="mt-2 text-xs text-red-600" onClick={() => { setShokumuFile(null); if (shokumuFileInputRef.current) shokumuFileInputRef.current.value = ''; }}>Xóa file</button> : null}
+                    {shokumuFile ? <button type="button" className="mt-2 text-xs text-red-600" onClick={() => { setShokumuFile(null); if (shokumuFileInputRef.current) shokumuFileInputRef.current.value = ''; }}>{tx('Xóa file', 'Remove file', 'ファイルを削除')}</button> : null}
                   </div>
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2">
-                  <button type="button" className="px-4 py-2 rounded-lg border text-sm" onClick={() => setActiveTab('existing')}>Quay lại</button>
-                  <button type="button" disabled={saving} onClick={createNewProfile} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium disabled:opacity-60">{saving ? 'Đang tạo...' : 'Tạo hồ sơ và tiến cử'}</button>
+                  <button type="button" className="px-4 py-2 rounded-lg border text-sm" onClick={() => setActiveTab('existing')}>{tx('Quay lại', 'Back', '戻る')}</button>
+                  <button type="button" disabled={saving} onClick={createNewProfile} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium disabled:opacity-60">{saving ? tx('Đang tạo...', 'Creating...', '作成中...') : tx('Tạo hồ sơ và tiến cử', 'Create profile and nominate', 'プロフィールを作成して推薦')}</button>
                 </div>
               </div>
             </div>

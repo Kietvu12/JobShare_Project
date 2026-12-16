@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, Phone, MapPin, Building2, CreditCard, Save, FileText, ExternalLink } from 'lucide-react';
 import apiService from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { uiText } from '../../utils/uiText.js';
 
 const I18N = {
   vi: {
@@ -327,10 +328,10 @@ const AgentProfilePage = () => {
         localStorage.setItem('user', JSON.stringify(res.data.collaborator));
         setSuccess(true);
       } else {
-        setError(res?.message || 'Cập nhật thất bại');
+        setError(res?.message || uiText('Cập nhật thất bại', 'Update failed', '更新に失敗しました'));
       }
     } catch (err) {
-      setError(err.message || 'Lỗi khi cập nhật');
+      setError(err.message || uiText('Lỗi khi cập nhật', 'Error while updating', '更新中にエラーが発生しました'));
     } finally {
       setSaving(false);
     }
@@ -478,7 +479,7 @@ const AgentProfilePage = () => {
                     <path d="M4 17a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4" />
                   </svg>
                 </div>
-                <p className="mt-3 text-base font-semibold text-slate-900">Kéo thả file vào đây hoặc chọn file</p>
+                <p className="mt-3 text-base font-semibold text-slate-900">{uiText('Kéo thả file vào đây hoặc chọn file', 'Drag and drop a file here or choose a file', 'ファイルをここにドラッグ＆ドロップ、またはファイルを選択')}</p>
                 <p className="mt-1 text-sm text-slate-500">PDF, JPG, PNG</p>
                 <button
                   type="button"
@@ -505,11 +506,11 @@ const AgentProfilePage = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">
-                        {profile.businessLicense || businessLicenseUrl || 'Chưa có giấy phép'}
+                        {profile.businessLicense || businessLicenseUrl || uiText('Chưa có giấy phép', 'No license yet', 'ライセンス未登録')}
                       </p>
-                      <p className="text-xs text-slate-500">{businessLicenseUrl ? 'Đã tải lên' : 'Chưa có tệp'}</p>
+                      <p className="text-xs text-slate-500">{businessLicenseUrl ? uiText('Đã tải lên', 'Uploaded', 'アップロード済み') : uiText('Chưa có tệp', 'No file yet', 'ファイル未登録')}</p>
                       {form.businessLicense ? (
-                        <p className="mt-1 text-xs text-amber-600">Đang chọn: {form.businessLicense}</p>
+                        <p className="mt-1 text-xs text-amber-600">{uiText('Đang chọn:', 'Selected:', '選択中:')} {form.businessLicense}</p>
                       ) : null}
                     </div>
                   </div>
@@ -552,15 +553,15 @@ const AgentProfilePage = () => {
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">{t.phone}</label>
-              <input type="text" name="phone" value={form.phone} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder="Số điện thoại" />
+              <input type="text" name="phone" value={form.phone} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder={uiText('Số điện thoại', 'Phone number', '電話番号')} />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">{t.facebook}</label>
-              <input type="text" name="facebook" value={form.facebook} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder="Link hoặc ID Facebook" />
+              <input type="text" name="facebook" value={form.facebook} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder={uiText('Link hoặc ID Facebook', 'Facebook link or ID', 'FacebookのリンクまたはID')} />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">{t.zalo}</label>
-              <input type="text" name="zalo" value={form.zalo} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder="Số Zalo" />
+              <input type="text" name="zalo" value={form.zalo} onChange={handleChange} className="w-full rounded-lg border px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }} placeholder={uiText('Số Zalo', 'Zalo number', 'Zaloの番号')} />
             </div>
           </div>
         </div>
@@ -650,7 +651,7 @@ const AgentProfilePage = () => {
             onClick={() => navigate(-1)}
             className="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
           >
-            Hủy
+            {uiText('Hủy', 'Cancel', 'キャンセル')}
           </button>
           <button
             type="submit"

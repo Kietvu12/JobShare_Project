@@ -50,6 +50,7 @@ import {
 import BulkImportCandidatesModal from './BulkImportCandidatesModal';
 import QuickCreateCandidateDrawer from './QuickCreateCandidateDrawer';
 import { shouldRestoreCandidatesListState, CANDIDATES_LIST_STORAGE_PREFIX } from '../../utils/routerNavigationHistory';
+import { uiText } from '../../utils/uiText.js';
 
 const SHOW_SCOUT_UI = true;
 /** Admin/CTV: ẩn thao tác đưa lên hoặc gỡ Scout (đăng lại qua Scout dự bị / luồng admin). */
@@ -84,7 +85,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
   );
   const persistCandidatesTimerRef = useRef(null);
 
-  const [adminProfile] = useState(null);
+  const [adminProfile, setAdminProfile] = useState(null);
   const [viewMode] = useState('all');
   const [searchQuery, setSearchQuery] = useState(() =>
     typeof candidatesListSnap?.searchQuery === 'string' ? candidatesListSnap.searchQuery : ''
@@ -152,6 +153,14 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
   const [bulkScoutApplying, setBulkScoutApplying] = useState(false);
   /** Đổi trạng thái hồ sơ inline trong bảng (admin) */
   const [cvStatusUpdatingId, setCvStatusUpdatingId] = useState(null);
+  /** Modal chọn hồ sơ gốc khi đánh dấu trùng (single hoặc bulk) */
+  const [duplicateStatusModal, setDuplicateStatusModal] = useState(null);
+  const [dupPickerQuery, setDupPickerQuery] = useState('');
+  const [dupPickerResults, setDupPickerResults] = useState([]);
+  const [dupPickerLoading, setDupPickerLoading] = useState(false);
+  const [dupPickerSelected, setDupPickerSelected] = useState(null);
+  const [dupPickerSaving, setDupPickerSaving] = useState(false);
+  const dupPickerSearchTimerRef = useRef(null);
   const [editingCollaborator, setEditingCollaborator] = useState(null);
   const [collaboratorNameDraft, setCollaboratorNameDraft] = useState('');
   const [collaboratorNameSaving, setCollaboratorNameSaving] = useState(false);
@@ -241,6 +250,56 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
     setSelectedRows(new Set());
     setBulkNewStatus('');
   }, [currentPage, itemsPerPage]);
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiService.getAdminProfile();
+        if (!cancelled && res?.success && res.data?.admin) {
+          setAdminProfile(res.data.admin);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!duplicateStatusModal || !isAdmin) return undefined;
+    if (dupPickerSearchTimerRef.current) clearTimeout(dupPickerSearchTimerRef.current);
+    dupPickerSearchTimerRef.current = setTimeout(async () => {
+      const q = String(dupPickerQuery || '').trim();
+      setDupPickerLoading(true);
+      try {
+        const exclude = new Set(
+          (duplicateStatusModal.excludeIds || []).map((id) => Number(id)).filter((n) => Number.isFinite(n) && n > 0)
+        );
+        const res = await apiService.getAdminCVs({
+          page: 1,
+          limit: 20,
+          search: q || undefined,
+          status: '1,3,4',
+          sortBy: 'createdAt',
+          sortOrder: 'DESC',
+        });
+        const list = (res?.success && res.data?.cvs) ? res.data.cvs : [];
+        setDupPickerResults(list.filter((cv) => !exclude.has(Number(cv.id))));
+      } catch (err) {
+        console.error(err);
+        setDupPickerResults([]);
+      } finally {
+        setDupPickerLoading(false);
+      }
+    }, 280);
+    return () => {
+      if (dupPickerSearchTimerRef.current) clearTimeout(dupPickerSearchTimerRef.current);
+    };
+  }, [duplicateStatusModal, dupPickerQuery, isAdmin]);
 
   const loadCandidates = async () => {
     try {
@@ -445,14 +504,44 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
     loadCandidates();
   };
 
-  const handleBulkApplyStatus = async () => {
-    if (!isAdmin || adminProfile?.role !== 1) return;
+  const openDuplicateStatusModal = ({ mode, candidate = null, ids = [] }) => {
+    const excludeIds = mode === 'bulk'
+      ? ids
+      : [candidate?.id].filter(Boolean);
+    setDupPickerQuery('');
+    setDupPickerResults([]);
+    setDupPickerSelected(null);
+    setDuplicateStatusModal({ mode, candidate, ids, excludeIds });
+  };
+
+  const closeDuplicateStatusModal = (force = false) => {
+    if (!force && (dupPickerSaving || bulkStatusApplying)) return;
+    setDuplicateStatusModal(null);
+    setDupPickerQuery('');
+    setDupPickerResults([]);
+    setDupPickerSelected(null);
+  };
+
+  const applyCvStatusUpdate = async (id, payload) => {
+    const res = await apiService.updateAdminCV(id, {
+      skipPdfGeneration: '1',
+      ...payload,
+    });
+    return res;
+  };
+
+  const handleBulkApplyStatus = async (duplicateWithCvId = null) => {
+    if (!isAdmin) return;
     const st = parseInt(String(bulkNewStatus), 10);
     if (Number.isNaN(st) || ![1, 3, 4, 5].includes(st)) {
       return;
     }
     const ids = [...selectedRows].map((i) => candidates[i]?.id).filter(Boolean);
     if (!ids.length) return;
+    if (st === 3 && duplicateWithCvId == null) {
+      openDuplicateStatusModal({ mode: 'bulk', ids });
+      return;
+    }
     const confirmMsg = (t.candidatesPageBulkStatusConfirm || '').replace('{count}', String(ids.length));
     if (!window.confirm(confirmMsg)) return;
     setBulkStatusApplying(true);
@@ -460,7 +549,9 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       let failed = 0;
       for (const id of ids) {
         try {
-          const res = await apiService.updateAdminCV(id, { status: st });
+          const body = { status: st };
+          if (st === 3) body.duplicateWithCvId = duplicateWithCvId;
+          const res = await applyCvStatusUpdate(id, body);
           if (!res?.success) failed += 1;
         } catch {
           failed += 1;
@@ -471,6 +562,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       }
       setSelectedRows(new Set());
       setBulkNewStatus('');
+      closeDuplicateStatusModal(true);
       await loadCandidates();
     } finally {
       setBulkStatusApplying(false);
@@ -485,7 +577,6 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
 
   const handleScoutToggle = async (candidate, e) => {
     e?.stopPropagation?.();
-    if (!canOperateOnCandidate(candidate)) return;
     const listed = isScoutListed(candidate);
     if (!listed && !canCandidateBeListedOnScout(candidate)) {
       alert(t.candidatesPageScoutNotEligible);
@@ -577,13 +668,19 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
     return 1;
   };
 
-  const handleCvStatusInlineChange = async (candidate, newStatus) => {
+  const handleCvStatusInlineChange = async (candidate, newStatus, duplicateWithCvId = null) => {
     const st = normalizeCvStatusValue(newStatus);
     const cur = normalizeCvStatusValue(candidate.status);
     if (st === cur || !isAdmin) return;
+    if (st === 3 && duplicateWithCvId == null) {
+      openDuplicateStatusModal({ mode: 'single', candidate });
+      return;
+    }
     setCvStatusUpdatingId(candidate.id);
     try {
-      const res = await apiService.updateAdminCV(candidate.id, { status: st });
+      const body = { status: st };
+      if (st === 3) body.duplicateWithCvId = duplicateWithCvId;
+      const res = await applyCvStatusUpdate(candidate.id, body);
       if (res?.success) {
         const updatedCv = res?.data?.cv ? { ...res.data.cv } : null;
         setCandidates((prev) => {
@@ -594,6 +691,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
           });
           return nextList;
         });
+        closeDuplicateStatusModal(true);
         await loadCandidates();
         if (st === 5) {
           setSelectedStatuses([]);
@@ -606,9 +704,31 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       }
     } catch (e) {
       console.error(e);
-      alert(t.updateFailed);
+      alert(e?.message || t.updateFailed);
     } finally {
       setCvStatusUpdatingId(null);
+    }
+  };
+
+  const handleConfirmDuplicateStatus = async () => {
+    if (!duplicateStatusModal || !dupPickerSelected?.id) {
+      alert(uiText(
+        'Vui lòng chọn hồ sơ gốc bị trùng',
+        'Please select the original profile this duplicates',
+        '重複元のプロフィールを選択してください'
+      ));
+      return;
+    }
+    const targetId = dupPickerSelected.id;
+    setDupPickerSaving(true);
+    try {
+      if (duplicateStatusModal.mode === 'bulk') {
+        await handleBulkApplyStatus(targetId);
+      } else if (duplicateStatusModal.candidate) {
+        await handleCvStatusInlineChange(duplicateStatusModal.candidate, 3, targetId);
+      }
+    } finally {
+      setDupPickerSaving(false);
     }
   };
 
@@ -642,29 +762,13 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
     }
   };
 
-  const isSuperAdmin = adminProfile?.role === 1;
+  const adminRole = Number(adminProfile?.role);
+  const isSuperAdmin = adminRole === 1;
   const isBackOffice = isAdmin && adminProfile && !isSuperAdmin;
   const showEditDelete = isAdmin ? isSuperAdmin || isBackOffice : true;
 
-  const isMyManagedCandidate = (candidate) => {
-    if (!isBackOffice) return true;
-    const myId = adminProfile?.id;
-    const cvAdminId = candidate?.adminId ?? candidate?.admin_id ?? candidate?.admin?.id;
-    return myId != null && cvAdminId != null && Number(cvAdminId) === Number(myId);
-  };
-  const canOperateOnCandidate = (candidate) => {
-    if (!isBackOffice) return true;
-    return isMyManagedCandidate(candidate);
-  };
-  /** Giống NominationsPageContent: super admin hoặc admin phụ trách hồ sơ */
-  const canEditCvStatusInline = (c) => {
-    if (!isAdmin) return false;
-    if (isSuperAdmin) return true;
-    const myId = adminProfile?.id;
-    const responsibleId = c?.admin?.id ?? c?.adminId;
-    if (myId != null && responsibleId != null && Number(responsibleId) === Number(myId)) return true;
-    return false;
-  };
+  /** Mọi quyền admin đều đổi được trạng thái hồ sơ. */
+  const canEditCvStatusInline = () => isAdmin;
 
   const openCandidateDetail = (candidate) => {
     if (isCvPromotedInactive(candidate)) {
@@ -739,7 +843,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
 
   const canShowScoutAction = (candidate) => {
     if (!SHOW_SCOUT_UI || !SHOW_SCOUT_LIST_ACTIONS) return false;
-    if (!canOperateOnCandidate(candidate) || isCvPromotedInactive(candidate)) return false;
+    if (isCvPromotedInactive(candidate)) return false;
     return isScoutListed(candidate) || canCandidateBeListedOnScout(candidate);
   };
 
@@ -812,7 +916,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       if (editingCollaborator.isUnassigned) {
         const selectedId = editingCollaborator.selectedCollaboratorId;
         if (!selectedId) {
-          alert('Vui lòng chọn CTV cần gán');
+          alert(uiText('Vui lòng chọn CTV cần gán', 'Please select the collaborator to assign', '割り当てるCTVを選択してください'));
           return;
         }
         const res = await apiService.updateAdminCV(editingCollaborator.id, { adminId: selectedId });
@@ -821,22 +925,22 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
           setCollaboratorNameDraft('');
           await loadCandidates();
         } else {
-          alert(res?.message || 'Gán CTV thất bại');
+          alert(res?.message || uiText('Gán CTV thất bại', 'Failed to assign the collaborator', '協力者の割り当てに失敗しました'));
         }
         return;
       }
-      if (!nextName) return alert('Tên CTV không được để trống');
+      if (!nextName) return alert(uiText('Tên CTV không được để trống', 'The collaborator name must not be empty', 'CTV名を空にすることはできません'));
       const res = await apiService.updateCollaborator(editingCollaborator.id, { name: nextName });
       if (res?.success) {
         setEditingCollaborator(null);
         setCollaboratorNameDraft('');
         await loadCandidates();
       } else {
-        alert(res?.message || 'Cập nhật tên CTV thất bại');
+        alert(res?.message || uiText('Cập nhật tên CTV thất bại', 'Failed to update the collaborator name', '協力者名の更新に失敗しました'));
       }
     } catch (e) {
       console.error(e);
-      alert(editingCollaborator.isUnassigned ? 'Gán CTV thất bại' : 'Cập nhật tên CTV thất bại');
+      alert(editingCollaborator.isUnassigned ? uiText('Gán CTV thất bại', 'Failed to assign collaborator', '協力者の割り当てに失敗しました') : uiText('Cập nhật tên CTV thất bại', 'Failed to update collaborator name', '協力者名の更新に失敗しました'));
     } finally {
       setCollaboratorNameSaving(false);
     }
@@ -850,14 +954,107 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       if (res?.success) {
         await loadCandidates();
       } else {
-        alert(res?.message || 'Cập nhật CTV thất bại');
+        alert(res?.message || uiText('Cập nhật CTV thất bại', 'Failed to update the collaborator', '協力者の更新に失敗しました'));
       }
     } catch (e) {
       console.error(e);
-      alert('Cập nhật CTV thất bại');
+      alert(uiText('Cập nhật CTV thất bại', 'Failed to update the collaborator', 'CTVの更新に失敗しました'));
     } finally {
       setCollaboratorAssignSaving(false);
     }
+  };
+
+  const renderDuplicateStatusModal = () => {
+    if (!duplicateStatusModal) return null;
+    const subjectName = duplicateStatusModal.mode === 'bulk'
+      ? uiText(
+        `${duplicateStatusModal.ids?.length || 0} hồ sơ đã chọn`,
+        `${duplicateStatusModal.ids?.length || 0} selected profile(s)`,
+        `選択中の${duplicateStatusModal.ids?.length || 0}件`
+      )
+      : (displayName(duplicateStatusModal.candidate) || '—');
+    const busy = dupPickerSaving || bulkStatusApplying || cvStatusUpdatingId != null;
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => closeDuplicateStatusModal()}>
+        <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="mb-1 text-sm font-bold text-gray-900">
+            {uiText('Chọn hồ sơ gốc bị trùng', 'Select original (canonical) profile', '重複元プロフィールを選択')}
+          </div>
+          <p className="mb-3 text-xs text-gray-500">
+            {uiText('Đánh dấu trùng cho', 'Mark as duplicate of', '次を重複にする')}: <span className="font-semibold text-gray-800">{subjectName}</span>
+          </p>
+          <div className="flex items-center rounded-lg border bg-white px-3 py-2 text-sm" style={{ borderColor: '#e5e7eb' }}>
+            <Search className="mr-2 h-4 w-4 flex-shrink-0" style={{ color: '#9ca3af' }} />
+            <input
+              type="text"
+              value={dupPickerQuery}
+              onChange={(e) => setDupPickerQuery(e.target.value)}
+              placeholder={uiText('Tìm theo tên, mã, email, SĐT…', 'Search by name, code, email, phone…', '名前・コード・メール・電話で検索…')}
+              className="w-full bg-transparent outline-none"
+              disabled={busy}
+              autoFocus
+            />
+          </div>
+          <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-gray-200">
+            {dupPickerLoading ? (
+              <div className="px-3 py-3 text-sm text-gray-500">{uiText('Đang tìm…', 'Searching…', '検索中…')}</div>
+            ) : dupPickerResults.length > 0 ? (
+              dupPickerResults.map((cv) => {
+                const selected = Number(dupPickerSelected?.id) === Number(cv.id);
+                return (
+                  <button
+                    key={cv.id}
+                    type="button"
+                    disabled={busy}
+                    className={`flex w-full items-start justify-between gap-2 border-b border-gray-100 px-3 py-2 text-left text-sm last:border-b-0 ${selected ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                    onClick={() => setDupPickerSelected(cv)}
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium text-gray-900">{displayName(cv)}</span>
+                      <span className="mt-0.5 block text-xs text-gray-500">
+                        ID: {cv.code || cv.id}
+                        {cv.email ? ` · ${cv.email}` : ''}
+                        {cv.phone ? ` · ${formatPhoneForDisplay(cv.phone)}` : ''}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs text-gray-400">#{cv.id}</span>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="px-3 py-3 text-sm text-gray-500">{uiText('Không tìm thấy hồ sơ phù hợp', 'No matching profiles', '該当するプロフィールがありません')}</div>
+            )}
+          </div>
+          {dupPickerSelected && (
+            <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+              {uiText('Đã chọn', 'Selected', '選択中')}: <span className="font-semibold">{displayName(dupPickerSelected)}</span>
+              {' '}(ID: {dupPickerSelected.code || dupPickerSelected.id})
+            </div>
+          )}
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+              onClick={closeDuplicateStatusModal}
+              disabled={busy}
+            >
+              {uiText('Hủy', 'Cancel', 'キャンセル')}
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50"
+              onClick={handleConfirmDuplicateStatus}
+              disabled={busy || !dupPickerSelected?.id}
+            >
+              {busy
+                ? uiText('Đang lưu...', 'Saving...', '保存中...')
+                : uiText('Đánh dấu trùng', 'Mark as duplicate', '重複にする')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   const renderEditCollaboratorModal = () => {
@@ -874,17 +1071,17 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => !collaboratorNameSaving && setEditingCollaborator(null)}>
         <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <div className="mb-3 text-sm font-bold text-gray-900">
-            {editingCollaborator.isUnassigned ? 'Gán CTV quản lý' : 'Đổi tên CTV quản lý'}
+            {editingCollaborator.isUnassigned ? uiText('Gán CTV quản lý', 'Assign managing collaborator', '管理担当の協力者を割り当て') : uiText('Đổi tên CTV quản lý', 'Rename managing collaborator', '管理担当の協力者名を変更')}
           </div>
           <input
             value={collaboratorNameDraft}
             onChange={(e) => setCollaboratorNameDraft(e.target.value)}
             className="w-full rounded-lg border px-3 py-2 text-sm outline-none"
-            placeholder="Nhập tên CTV để tìm"
+            placeholder={uiText('Nhập tên CTV để tìm', 'Enter collaborator name to search', '協力者名を入力して検索')}
           />
           <div className="mt-2 max-h-56 overflow-auto rounded-lg border border-gray-200">
             {collaboratorOptionsLoading ? (
-              <div className="px-3 py-2 text-sm text-gray-500">Đang tải danh sách CTV...</div>
+              <div className="px-3 py-2 text-sm text-gray-500">{uiText('Đang tải danh sách CTV...', 'Loading collaborator list...', '協力者一覧を読み込み中...')}</div>
             ) : filteredCollaborators.length > 0 ? (
               filteredCollaborators.map((c) => (
                 <button
@@ -901,13 +1098,13 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                 </button>
               ))
             ) : (
-              <div className="px-3 py-2 text-sm text-gray-500">Không tìm thấy CTV phù hợp</div>
+              <div className="px-3 py-2 text-sm text-gray-500">{uiText('Không tìm thấy CTV phù hợp', 'No matching collaborators found', '該当する協力者が見つかりません')}</div>
             )}
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setEditingCollaborator(null)} disabled={collaboratorNameSaving}>Hủy</button>
+            <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setEditingCollaborator(null)} disabled={collaboratorNameSaving}>{uiText('Hủy', 'Cancel', 'キャンセル')}</button>
             <button type="button" className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50" onClick={handleSaveCollaboratorName} disabled={collaboratorNameSaving}>
-              {collaboratorNameSaving ? 'Đang lưu...' : (editingCollaborator.isUnassigned ? 'Gán' : 'Lưu')}
+              {collaboratorNameSaving ? uiText('Đang lưu...', 'Saving...', '保存中...') : (editingCollaborator.isUnassigned ? uiText('Gán', 'Assign', '割り当て') : uiText('Lưu', 'Save', '保存'))}
             </button>
           </div>
         </div>
@@ -1041,14 +1238,14 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
     const ctvName = candidate.collaborator?.name || candidate.collaborator?.fullName || candidate.collaborator?.code || '—';
     const applicantOwner = displayApplicantOwner(candidate);
     const isAgentGreyedOut = !isAdmin && isCvUnavailableForNomination(candidate);
-    const isNotMyManaged = isBackOffice && viewMode === 'all' && !isMyManagedCandidate(candidate);
-    const isGreyedOut = isAgentGreyedOut || isNotMyManaged;
+    const isGreyedOut = isAgentGreyedOut;
     const isRowVisuallyDimmed = isGreyedOut || (isAdmin && isPromotedInactive);
-    return { s, ctvName, applicantOwner, isGreyedOut, isNotMyManaged, isPromotedInactive, isRowVisuallyDimmed };
+    return { s, ctvName, applicantOwner, isGreyedOut, isPromotedInactive, isRowVisuallyDimmed };
   };
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
+      {renderDuplicateStatusModal()}
       {renderEditCollaboratorModal()}
       {renderFailedHistoryModal()}
       {isAdmin && (
@@ -1248,7 +1445,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
         </div>
       </div>
 
-      {isAdmin && isSuperAdmin && selectedRows.size > 0 && (
+      {isAdmin && selectedRows.size > 0 && (
         <div
           className="mb-2 flex flex-shrink-0 flex-wrap items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs lg:gap-1.5 lg:px-2 lg:py-1.5 lg:text-[11px] xl:gap-2 xl:px-3 xl:py-2 xl:text-xs"
           style={{ borderColor: '#fcd34d', backgroundColor: 'rgba(254, 243, 199, 0.65)' }}
@@ -1441,7 +1638,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
             </div>
           ) : (
             candidates.map((candidate, index) => {
-              const { s, ctvName, applicantOwner, isGreyedOut, isNotMyManaged, isPromotedInactive, isRowVisuallyDimmed } = getCandidateRowUi(candidate);
+              const { s, ctvName, applicantOwner, isGreyedOut, isPromotedInactive, isRowVisuallyDimmed } = getCandidateRowUi(candidate);
               const dupRef = isAdmin ? formatDupRef(candidate) : null;
               return (
                 <div
@@ -1449,16 +1646,14 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (isNotMyManaged) return;
                     if (e.key !== 'Enter' && e.key !== ' ') return;
                     e.preventDefault();
                     openCandidateDetail(candidate);
                   }}
                   className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm transition-shadow"
                   style={{
-                    opacity: isRowVisuallyDimmed ? (isNotMyManaged ? 0.45 : 0.55) : 1,
+                    opacity: isRowVisuallyDimmed ? 0.55 : 1,
                     cursor: isRowVisuallyDimmed ? 'not-allowed' : 'pointer',
-                    pointerEvents: isNotMyManaged ? 'none' : 'auto',
                   }}
                   onClick={() => openCandidateDetail(candidate)}
                 >
@@ -1644,7 +1839,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                               <ExternalLink className="h-3.5 w-3.5" />
                               {t.viewDetail}
                             </button>
-                            {showEditDelete && canOperateOnCandidate(candidate) && (
+                            {showEditDelete && (
                               <>
                                 <button
                                   type="button"
@@ -1744,7 +1939,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                 </tr>
               ) : (
                 candidates.map((candidate, index) => {
-                  const { s, ctvName, applicantOwner, isGreyedOut, isNotMyManaged, isPromotedInactive, isRowVisuallyDimmed } = getCandidateRowUi(candidate);
+                  const { s, ctvName, applicantOwner, isGreyedOut, isPromotedInactive, isRowVisuallyDimmed } = getCandidateRowUi(candidate);
                   const dupRef = isAdmin ? formatDupRef(candidate) : null;
                   return (
                     <tr
@@ -1754,9 +1949,8 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                         backgroundColor: isRowVisuallyDimmed ? '#f3f4f6' : (hoveredRowIndex === index ? '#f9fafb' : 'white'),
                         boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
                         borderRadius: 12,
-                        opacity: isRowVisuallyDimmed ? (isNotMyManaged ? 0.45 : 0.55) : 1,
+                        opacity: isRowVisuallyDimmed ? 0.55 : 1,
                         cursor: isRowVisuallyDimmed ? 'not-allowed' : 'pointer',
-                        pointerEvents: isNotMyManaged ? 'none' : 'auto',
                       }}
                       onClick={() => openCandidateDetail(candidate)}
                       onMouseEnter={() => setHoveredRowIndex(index)}
@@ -1971,7 +2165,7 @@ const CandidatesPageContent = ({ variant = 'admin' }) => {
                             >
                               <ExternalLink className="w-3 h-3" />
                             </button>
-                            {showEditDelete && canOperateOnCandidate(candidate) && (
+                            {showEditDelete && (
                               <>
                                 <button
                                   onClick={(e) => { e.stopPropagation(); navigate(`${basePath}/${candidate.id}/edit`); }}

@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import apiService from '../../services/api';
 import { Search, ChevronDown } from 'lucide-react';
 import { localizeNotification } from '../../utils/notificationI18n';
+import { uiText } from '../../utils/uiText.js';
 
 function normalizeNotificationUrl(url) {
   if (!url || typeof url !== 'string') return null;
@@ -136,7 +137,7 @@ const NotificationsPage = () => {
           try {
             const payload = JSON.parse(dataStr);
             patchLocalOnIncoming(payload);
-            info?.(payload.title ? `${payload.title}` : 'Có thông báo mới');
+            info?.(payload.title ? `${payload.title}` : uiText('Có thông báo mới', 'New notification', '新しいお知らせ'));
           } catch (e) {
             // ignore parse error
           }
@@ -200,7 +201,7 @@ const NotificationsPage = () => {
             <Search className="w-3.5 h-3.5 mr-2 flex-shrink-0" style={{ color: '#9ca3af' }} />
             <input
               type="text"
-              placeholder="Tìm theo nội dung thông báo..."
+              placeholder={uiText('Tìm theo nội dung thông báo...', 'Search by notification content...', '通知内容で検索...')}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -223,7 +224,7 @@ const NotificationsPage = () => {
               className="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors"
               style={{ backgroundColor: hoveredResetButton ? '#e5e7eb' : '#f3f4f6', color: '#374151' }}
             >
-              Xóa lọc
+              {uiText('Xóa lọc', 'Clear filters', 'フィルターをクリア')}
             </button>
 
             <div className="relative">
@@ -233,14 +234,14 @@ const NotificationsPage = () => {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] sm:text-xs font-semibold"
                 style={{ color: '#374151' }}
               >
-                Lọc theo ngày
+                {uiText('Lọc theo ngày', 'Filter by date', '日付で絞り込み')}
                 <ChevronDown className="w-3 h-3" />
               </button>
               {isDateFilterOpen && (
                 <div className="absolute right-0 mt-2 w-72 rounded-xl border bg-white p-3 z-20 text-[11px] sm:text-xs" style={{ borderColor: '#e5e7eb' }}>
                   <div className="flex flex-col gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="font-semibold" style={{ color: '#374151' }}>Từ ngày</span>
+                      <span className="font-semibold" style={{ color: '#374151' }}>{uiText('Từ ngày', 'From date', '開始日')}</span>
                       <input
                         type="date"
                         value={dateFrom}
@@ -250,7 +251,7 @@ const NotificationsPage = () => {
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="font-semibold" style={{ color: '#374151' }}>Đến ngày</span>
+                      <span className="font-semibold" style={{ color: '#374151' }}>{uiText('Đến ngày', 'To date', '終了日')}</span>
                       <input
                         type="date"
                         value={dateTo}
@@ -269,7 +270,7 @@ const NotificationsPage = () => {
                       className="self-end text-[10px] font-semibold px-2 py-0.5 rounded-full"
                       style={{ backgroundColor: '#f3f4f6', color: '#4b5563' }}
                     >
-                      Xóa ngày
+                      {uiText('Xóa ngày', 'Clear dates', '日付をクリア')}
                     </button>
                   </div>
                 </div>
@@ -292,7 +293,7 @@ const NotificationsPage = () => {
               className="px-3 py-1.5 rounded-full text-[11px] font-semibold disabled:opacity-50"
               style={{ backgroundColor: unreadCount === 0 ? '#f3f4f6' : '#dc2626', color: 'white' }}
             >
-              Đã đọc tất cả
+              {uiText('Đã đọc tất cả', 'Mark all as read', 'すべて既読にする')}
             </button>
           </div>
         </div>
@@ -305,7 +306,7 @@ const NotificationsPage = () => {
           </div>
         ) : filteredNotifications.length === 0 ? (
           <div className="py-12 text-center text-sm" style={{ color: '#6b7280' }}>
-            Chưa có thông báo.
+            {uiText('Chưa có thông báo.', 'No notifications yet.', '通知はまだありません。')}
           </div>
         ) : (
           <div className="flex flex-col gap-1">

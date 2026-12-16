@@ -16,6 +16,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
 import apiService from '../../services/api';
+import { uiText } from '../../utils/uiText.js';
 
 const BottomNavbar = () => {
   const location = useLocation();
@@ -37,12 +38,20 @@ const BottomNavbar = () => {
 
   useEffect(() => {
     fetchUnreadMessageCount();
-    const interval = setInterval(fetchUnreadMessageCount, 60000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      fetchUnreadMessageCount();
+    }, 60000);
     const onFocus = () => fetchUnreadMessageCount();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchUnreadMessageCount();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
@@ -109,7 +118,7 @@ const BottomNavbar = () => {
                   <span
                     className="absolute -top-1 -right-1 min-w-[14px] h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold"
                     style={{ backgroundColor: '#dc2626', color: '#fff', padding: '0 3px' }}
-                    title={`${unreadMessageCount} tin nhắn chưa đọc`}
+                    title={uiText(`${unreadMessageCount} tin nhắn chưa đọc`, `${unreadMessageCount} unread message(s)`, `未読メッセージ${unreadMessageCount}件`)}
                   >
                     {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
                   </span>

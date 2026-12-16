@@ -5,6 +5,7 @@ import {
   normalizeAvatarFrame,
   parseRemValue,
 } from '../../utils/cvAvatarFrameUtils.js';
+import { uiText } from '../../utils/uiText.js';
 
 /**
  * Khung ảnh chân dung trên CV — kéo góc để đổi kích thước vùng hiển thị (khung), ảnh cover bên trong.
@@ -82,7 +83,7 @@ export default function CvTemplateAvatarFrame({
     <div
       className={`relative overflow-hidden bg-white ${className}`.trim()}
       style={{ ...buildAvatarFrameStyle(currentFrame), ...style }}
-      title={interactive ? 'Kéo góc để chỉnh kích thước khung ảnh' : undefined}
+      title={interactive ? uiText('Kéo góc để chỉnh kích thước khung ảnh', 'Drag the corner to resize the photo frame', '角をドラッグして写真枠のサイズを変更') : undefined}
     >
       {src ? (
         <>
@@ -104,7 +105,7 @@ export default function CvTemplateAvatarFrame({
               role="presentation"
               className="absolute bottom-0 right-0 z-10 h-3 w-3 cursor-nwse-resize border border-white bg-slate-600/80 shadow-sm cv-pdf-hide"
               onMouseDown={onResizeStart}
-              title="Kéo góc để chỉnh kích thước khung"
+              title={uiText('Kéo góc để chỉnh kích thước khung', 'Drag the corner to resize the frame', '角をドラッグして枠のサイズを調整')}
             />
           ) : null}
         </>

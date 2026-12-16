@@ -1,3 +1,4 @@
+import { getCurrentUiLocale } from './installApiLanguageHeader';
 /**
  * Hiển thị hồ sơ tham chiếu khi duplicate_with_cv_id (admin list/detail).
  */
@@ -69,7 +70,7 @@ export function openCandidateProfileInNewTab(candidateId, { basePath = '/admin/c
  */
 export function getDuplicateOwnerDisplayLines(ref, opts = {}) {
   if (!ref) return [];
-  const { language = 'vi', t = {} } = opts;
+  const { language = getCurrentUiLocale(), t = {} } = opts;
   const lines = [];
   const ctv = ref.collaborator;
   const applicant = ref.applicant;

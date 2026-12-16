@@ -4,6 +4,9 @@ import { Provider } from 'react-redux'
 import './index.css'
 import App from './App.jsx'
 import store from './store/index.js'
+import { installApiLanguageHeader } from './utils/installApiLanguageHeader.js'
+
+installApiLanguageHeader()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -7,6 +7,7 @@ import apiService from '../../services/api';
 import { getBusinessRegisterCopy } from '../../i18n/businessApp/businessRegister';
 import heroImage from '../../assets/business-register-hero.jpg';
 import './businessRegister.css';
+import { uiText } from '../../utils/uiText.js';
 
 const EMPTY_FORM = {
   company: '',
@@ -197,7 +198,7 @@ const Register = () => {
     e.preventDefault();
     if (!validate()) return;
     if (!categoryTree.length) {
-      setSubmitError('Không tải được danh mục ngành nghề. Vui lòng thử lại.');
+      setSubmitError(uiText('Không tải được danh mục ngành nghề. Vui lòng thử lại.', 'Unable to load the industry list. Please try again.', '業種一覧を読み込めませんでした。もう一度お試しください。'));
       return;
     }
     setLoading(true);
@@ -209,10 +210,10 @@ const Register = () => {
         setTimeout(() => setToastOpen(false), 5200);
         setForm(EMPTY_FORM);
       } else {
-        setSubmitError(response.message || 'Đăng ký thất bại');
+        setSubmitError(response.message || uiText('Đăng ký thất bại', 'Registration failed', '登録に失敗しました'));
       }
     } catch (err) {
-      setSubmitError(err.message || 'Đăng ký thất bại. Vui lòng thử lại.');
+      setSubmitError(err.message || uiText('Đăng ký thất bại. Vui lòng thử lại.', 'Registration failed. Please try again.', '登録に失敗しました。もう一度お試しください。'));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiService from '../services/api';
+import { uiText } from '../utils/uiText.js';
 
 const ALERT_INITIAL = {
   open: false,
@@ -47,7 +48,7 @@ export function useServiceRequestIntakeFlow({
       message,
       variant,
       confirmLabel,
-      cancelLabel: 'Hủy',
+      cancelLabel: uiText('Hủy', 'Cancel', 'キャンセル'),
       hideCancel: true,
       onConfirm: null,
     });
@@ -61,7 +62,7 @@ export function useServiceRequestIntakeFlow({
       message,
       variant,
       confirmLabel,
-      cancelLabel: 'Đóng',
+      cancelLabel: uiText('Đóng', 'Close', '閉じる'),
       hideCancel: false,
       onConfirm,
     });
@@ -80,22 +81,22 @@ export function useServiceRequestIntakeFlow({
       if (res?.success) {
         setIntakeOpen(false);
         openConfirmModal({
-          title: 'Đã gửi yêu cầu',
-          message: `${res.message || 'Đã gửi yêu cầu tới JobShare WS.'}\n\nMở mục Tin nhắn để theo dõi?`,
+          title: uiText('Đã gửi yêu cầu', 'Request sent', 'リクエストを送信しました'),
+          message: `${res.message || uiText('Đã gửi yêu cầu tới JobShare WS.', 'Request sent to JobShare WS.', 'JobShare WSにリクエストを送信しました。')}\n\n${uiText('Mở mục Tin nhắn để theo dõi?', 'Open Messages to follow up?', 'メッセージを開いて確認しますか？')}`,
           variant: 'success',
-          confirmLabel: 'Mở Tin nhắn',
+          confirmLabel: uiText('Mở Tin nhắn', 'Open Messages', 'メッセージを開く'),
           onConfirm: () => navigate('/business/messages?tab=ws'),
         });
         await onSubmitted?.(res?.data);
       } else {
-        const message = res?.message || 'Không gửi được yêu cầu. Vui lòng thử lại.';
+        const message = res?.message || uiText('Không gửi được yêu cầu. Vui lòng thử lại.', 'Unable to send the request. Please try again.', 'リクエストを送信できませんでした。もう一度お試しください。');
         setError(message);
-        openNoticeModal('Gửi yêu cầu thất bại', message, 'error');
+        openNoticeModal(uiText('Gửi yêu cầu thất bại', 'Failed to send request', 'リクエストの送信に失敗しました'), message, 'error');
       }
     } catch (err) {
-      const message = err?.message || 'Không gửi được yêu cầu. Vui lòng thử lại.';
+      const message = err?.message || uiText('Không gửi được yêu cầu. Vui lòng thử lại.', 'Unable to send the request. Please try again.', 'リクエストを送信できませんでした。もう一度お試しください。');
       setError(message);
-      openNoticeModal('Gửi yêu cầu thất bại', message, 'error');
+      openNoticeModal(uiText('Gửi yêu cầu thất bại', 'Failed to send request', 'リクエストの送信に失敗しました'), message, 'error');
     } finally {
       setSubmitting(false);
     }

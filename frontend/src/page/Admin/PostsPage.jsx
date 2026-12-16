@@ -13,6 +13,7 @@ import RichTextEditor from '../../component/Shared/RichTextEditor';
 import { Plus, Pencil, Trash2, Calendar, Eye, FileText, X, ImagePlus, EyeIcon } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { translations } from '../../translations/translations';
+import { uiText } from '../../utils/uiText.js';
 
 const STATUS_DRAFT = 1;
 const STATUS_PUBLISHED = 2;
@@ -172,7 +173,7 @@ export default function PostsPage() {
       }
     } catch (err) {
       console.error('Error loading posts:', err);
-      alert(t.postsLoadError || 'Lỗi khi tải danh sách bài viết: ' + err.message);
+      alert(t.postsLoadError || uiText('Lỗi khi tải danh sách bài viết: ', 'Error loading post list: ', '記事一覧の読み込み中にエラーが発生しました: ') + err.message);
     } finally {
       setLoading(false);
     }
@@ -224,7 +225,7 @@ export default function PostsPage() {
       }
     } catch (err) {
       console.error('Error loading post:', err);
-      alert(t.postsLoadOneError || 'Lỗi khi tải bài viết: ' + err.message);
+      alert(t.postsLoadOneError || uiText('Lỗi khi tải bài viết: ', 'Error loading post: ', '記事の読み込み中にエラーが発生しました: ') + err.message);
       navigate('/admin/posts');
     } finally {
       setLoading(false);
@@ -359,7 +360,7 @@ export default function PostsPage() {
     const file = e?.target?.files?.[0];
     if (!file) return;
     if (!/^image\/(jpeg|jpg|png|gif|webp)$/i.test(file.type)) {
-      alert('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP');
+      alert(uiText('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP', 'Only images are allowed: JPG, PNG, GIF, WEBP', '画像のみ許可されています: JPG、PNG、GIF、WEBP'));
       return;
     }
     try {
@@ -377,7 +378,7 @@ export default function PostsPage() {
         );
       }
     } catch (err) {
-      alert('Lỗi upload ảnh HTML: ' + (err.message || ''));
+      alert(uiText('Lỗi upload ảnh HTML: ', 'HTML image upload error: ', 'HTML画像のアップロードエラー: ') + (err.message || ''));
     } finally {
       setUploadingHtmlImage(false);
       if (htmlImageInputRef.current) htmlImageInputRef.current.value = '';
@@ -388,11 +389,11 @@ export default function PostsPage() {
     e.preventDefault();
     const slug = getMainSlug() || 'draft-' + Date.now();
     if (!hasAnyTitle()) {
-      alert(t.postsTitleRequired || 'Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)');
+      alert(t.postsTitleRequired || uiText('Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)', 'Please enter a title (at least one language)', 'タイトルを入力してください（少なくとも1言語）'));
       return;
     }
     if (!hasAnyContent()) {
-      alert(t.postsContentRequired || 'Vui lòng nhập nội dung (ít nhất một ngôn ngữ)');
+      alert(t.postsContentRequired || uiText('Vui lòng nhập nội dung (ít nhất một ngôn ngữ)', 'Please enter content (at least one language)', '内容を入力してください（少なくとも1言語）'));
       return;
     }
     if (!formData.visibilityMask) {
@@ -415,7 +416,7 @@ export default function PostsPage() {
       navigate('/admin/posts');
       loadPosts();
     } catch (err) {
-      alert(t.postsSaveError || 'Lỗi: ' + err.message);
+      alert(t.postsSaveError || uiText('Lỗi: ', 'Error: ', 'エラー: ') + err.message);
     } finally {
       setSaving(false);
     }
@@ -424,7 +425,7 @@ export default function PostsPage() {
   const handleSaveDraft = () => {
     const slug = getMainSlug() || 'draft-' + Date.now();
     if (!hasAnyTitle()) {
-      alert(t.postsTitleRequired || 'Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)');
+      alert(t.postsTitleRequired || uiText('Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)', 'Please enter a title (at least one language)', 'タイトルを入力してください（少なくとも1言語）'));
       return;
     }
     if (!formData.visibilityMask) {
@@ -441,11 +442,11 @@ export default function PostsPage() {
   const handlePublish = () => {
     const slug = getMainSlug() || 'post-' + Date.now();
     if (!hasAnyTitle()) {
-      alert(t.postsTitleRequired || 'Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)');
+      alert(t.postsTitleRequired || uiText('Vui lòng nhập tiêu đề (ít nhất một ngôn ngữ)', 'Please enter a title (at least one language)', 'タイトルを入力してください（少なくとも1言語）'));
       return;
     }
     if (!hasAnyContent()) {
-      alert(t.postsContentRequired || 'Vui lòng nhập nội dung (ít nhất một ngôn ngữ)');
+      alert(t.postsContentRequired || uiText('Vui lòng nhập nội dung (ít nhất một ngôn ngữ)', 'Please enter content (at least one language)', '内容を入力してください（少なくとも1言語）'));
       return;
     }
     if (!formData.visibilityMask) {
@@ -467,7 +468,7 @@ export default function PostsPage() {
     const file = e?.target?.files?.[0];
     if (!file) return;
     if (!/^image\/(jpeg|jpg|png|gif|webp)$/i.test(file.type)) {
-      alert('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP');
+      alert(uiText('Chỉ cho phép ảnh: JPG, PNG, GIF, WEBP', 'Only images are allowed: JPG, PNG, GIF, WEBP', '画像のみ許可されています: JPG、PNG、GIF、WEBP'));
       return;
     }
     try {
@@ -481,7 +482,7 @@ export default function PostsPage() {
         setThumbnailPreviewUrl(res.data.url || null);
       }
     } catch (err) {
-      alert('Lỗi upload thumbnail: ' + (err.message || ''));
+      alert(uiText('Lỗi upload thumbnail: ', 'Thumbnail upload error: ', 'サムネイルのアップロードエラー: ') + (err.message || ''));
     } finally {
       setUploadingThumbnail(false);
       if (thumbnailImageInputRef.current) thumbnailImageInputRef.current.value = '';
@@ -507,7 +508,7 @@ export default function PostsPage() {
       alert(t.postsDeleteSuccess || 'Xóa bài viết thành công');
       loadPosts();
     } catch (err) {
-      alert(t.postsDeleteError || 'Lỗi: ' + err.message);
+      alert(t.postsDeleteError || uiText('Lỗi: ', 'Error: ', 'エラー: ') + err.message);
     }
   };
 
@@ -553,7 +554,7 @@ export default function PostsPage() {
               style={{ borderColor: '#e5e7eb', color: '#374151', backgroundColor: 'white' }}
             >
               <EyeIcon className="w-3.5 h-3.5" />
-              {t.postsPreview || 'Xem trước'}
+              {t.postsPreview || uiText('Xem trước', 'Preview', 'プレビュー')}
             </button>
             <button
               type="button"
@@ -624,7 +625,7 @@ export default function PostsPage() {
                       }}
                       className="w-full rounded-lg border h-9 px-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
                       style={{ borderColor: '#e5e7eb', color: '#111827' }}
-                      placeholder={t.postsTitlePlaceholder || 'Nhập tiêu đề'}
+                      placeholder={t.postsTitlePlaceholder || uiText('Nhập tiêu đề', 'Enter title', 'タイトルを入力')}
                     />
                   </label>
                 </div>
@@ -633,11 +634,11 @@ export default function PostsPage() {
                 <div className="rounded-xl border bg-white p-4" style={{ borderColor: '#e5e7eb' }}>
                   <label className="block">
                     <span className="text-xs font-semibold block mb-1.5" style={{ color: '#374151' }}>
-                      {t.postsShortDescriptionLabel || 'Mô tả ngắn'}
+                      {t.postsShortDescriptionLabel || uiText('Mô tả ngắn', 'Short description', '短い説明')}
                     </span>
                     <p className="text-[11px] text-gray-500 mb-2">
                       {t.postsShortDescriptionHint ||
-                        'Tóm tắt hiển thị trên dashboard CTV và popup tin tức. Nên giữ khoảng 200 ký tự; để trống sẽ tự lấy từ nội dung bài viết.'}
+                        uiText('Tóm tắt hiển thị trên dashboard CTV và popup tin tức. Nên giữ khoảng 200 ký tự; để trống sẽ tự lấy từ nội dung bài viết.', 'Summary shown on the CTV dashboard and news popup. Keep around 200 characters; if left empty it is taken from the post content.', 'CTVダッシュボードとニュースポップアップに表示される要約です。200文字程度を推奨します。空欄の場合は記事本文から自動で取得されます。')}
                     </p>
                     <textarea
                       value={activeShortDescription || ''}
@@ -656,7 +657,7 @@ export default function PostsPage() {
                       style={{ borderColor: '#e5e7eb', color: '#111827' }}
                       placeholder={
                         t.postsShortDescriptionPlaceholder ||
-                        'Nhập mô tả ngắn cho bài viết (plain text, không HTML)...'
+                        uiText('Nhập mô tả ngắn cho bài viết (plain text, không HTML)...', 'Enter a short description for the post (plain text, no HTML)...', '記事の短い説明を入力してください（プレーンテキスト、HTML不可）...')
                       }
                     />
                     <p
@@ -726,10 +727,10 @@ export default function PostsPage() {
                             style={{ borderColor: '#e5e7eb', color: '#374151', backgroundColor: '#fff' }}
                           >
                             <ImagePlus className="w-3.5 h-3.5" />
-                            {uploadingHtmlImage ? 'Đang upload...' : 'Upload ảnh'}
+                            {uploadingHtmlImage ? uiText('Đang upload...', 'Uploading...', 'アップロード中...') : uiText('Upload ảnh', 'Upload image', '画像をアップロード')}
                           </button>
                           <span className="text-[11px] text-gray-500">
-                            Ảnh upload sẽ được chèn vào vị trí con trỏ dưới dạng thẻ &lt;img&gt;
+                            {uiText('Ảnh upload sẽ được chèn vào vị trí con trỏ dưới dạng thẻ <img>', 'Uploaded images will be inserted at the cursor position as <img> tags', 'アップロードした画像はカーソル位置に<img>タグとして挿入されます')}
                           </span>
                         </div>
                         <textarea
@@ -744,13 +745,13 @@ export default function PostsPage() {
                               ...(activeLang === 'ja' && { contentJa: nextVal }),
                             }));
                           }}
-                          placeholder={t.postsContentPlaceholder || 'Dán HTML vào đây...'}
+                          placeholder={t.postsContentPlaceholder || uiText('Dán HTML vào đây...', 'Paste HTML here...', 'ここにHTMLを貼り付け...')}
                           className="w-full rounded-lg border min-h-[260px] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
                           style={{ borderColor: '#e5e7eb', fontFamily: 'monospace' }}
                         />
                         {htmlUploadedAssets.length > 0 && (
                           <div className="mt-3 rounded-lg border p-3" style={{ borderColor: '#e5e7eb', backgroundColor: '#fafafa' }}>
-                            <p className="text-[11px] font-semibold text-gray-600 mb-2">Ảnh đã upload (click để chèn lại)</p>
+                            <p className="text-[11px] font-semibold text-gray-600 mb-2">{uiText('Ảnh đã upload (click để chèn lại)', 'Uploaded images (click to insert again)', 'アップロード済み画像（クリックで再挿入）')}</p>
                             <div className="flex flex-wrap gap-2">
                               {htmlUploadedAssets.map((asset) => (
                                 <button
@@ -768,7 +769,7 @@ export default function PostsPage() {
                           </div>
                         )}
                         <p className="mt-2 text-[11px] text-gray-500">
-                          Dán HTML trực tiếp hoặc upload ảnh. Nếu đổi qua RichText rồi quay lại, nội dung có thể bị làm sạch theo Quill.
+                          {uiText('Dán HTML trực tiếp hoặc upload ảnh. Nếu đổi qua RichText rồi quay lại, nội dung có thể bị làm sạch theo Quill.', 'Paste HTML directly or upload images. If you switch to RichText and back, the content may be sanitized by Quill.', 'HTMLを直接貼り付けるか、画像をアップロードしてください。RichTextに切り替えて戻すと、内容がQuillによってクリーンアップされる場合があります。')}
                         </p>
                       </div>
                     ) : (
@@ -784,7 +785,7 @@ export default function PostsPage() {
                             ...(lang === 'ja' && { contentJa: html }),
                           }))
                         }
-                        placeholder={t.postsContentPlaceholder || 'Nhập nội dung...'}
+                        placeholder={t.postsContentPlaceholder || uiText('Nhập nội dung...', 'Enter content...', '内容を入力...')}
                         postId={isEdit ? id : undefined}
                       />
                     )}
@@ -794,7 +795,7 @@ export default function PostsPage() {
                 {/* Ảnh đại diện */}
                 <div className="rounded-xl border bg-white p-4" style={{ borderColor: '#e5e7eb' }}>
                   <span className="text-xs font-semibold block mb-2" style={{ color: '#374151' }}>
-                    {t.postsImageLabel || 'Ảnh đại diện'}
+                    {t.postsImageLabel || uiText('Ảnh đại diện', 'Featured image', 'アイキャッチ画像')}
                   </span>
                   <div className="flex gap-2 flex-wrap">
                     <input
@@ -812,7 +813,7 @@ export default function PostsPage() {
                       style={{ backgroundColor: '#fef2f2', color: '#dc2626' }}
                     >
                       <ImagePlus className="w-3.5 h-3.5" />
-                      {uploadingThumbnail ? (t.loading || 'Đang tải...') : (t.postsUploadImage || 'Upload từ thiết bị')}
+                      {uploadingThumbnail ? (t.loading || 'Đang tải...') : (t.postsUploadImage || uiText('Upload từ thiết bị', 'Upload from device', 'デバイスからアップロード'))}
                     </button>
                     <input
                       type="text"
@@ -820,14 +821,14 @@ export default function PostsPage() {
                       onChange={(e) => setFormData((prev) => ({ ...prev, thumbnail: e.target.value }))}
                       className="flex-1 min-w-[160px] rounded-lg border h-9 px-3 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
                       style={{ borderColor: '#e5e7eb' }}
-                      placeholder="Hoặc dán URL ảnh..."
+                      placeholder={uiText('Hoặc dán URL ảnh...', 'Or paste an image URL...', 'または画像URLを貼り付け...')}
                     />
                   </div>
                   {(formData.thumbnail || thumbnailPreviewUrl) && (
                     <div className="mt-3">
                       <img
                         src={thumbnailPreviewUrl || normalizePostImageUrl(formData.thumbnail)}
-                        alt="Ảnh đại diện"
+                        alt={uiText('Ảnh đại diện', 'Cover image', 'サムネイル画像')}
                         className="max-h-40 w-full rounded-lg border object-cover"
                         style={{ borderColor: '#e5e7eb' }}
                         onError={(e) => (e.target.style.display = 'none')}
@@ -842,7 +843,7 @@ export default function PostsPage() {
                 {/* Xuất bản */}
                 <div className="rounded-xl border bg-white p-4" style={{ borderColor: '#e5e7eb' }}>
                   <h3 className="text-xs font-bold mb-3" style={{ color: '#111827' }}>
-                    {t.postsPublishBox || 'Xuất bản'}
+                    {t.postsPublishBox || uiText('Xuất bản', 'Publish', '公開')}
                   </h3>
                   <div className="space-y-2">
                     <label className="flex items-center gap-1.5 cursor-pointer">
@@ -854,7 +855,7 @@ export default function PostsPage() {
                         className="w-3.5 h-3.5"
                         style={{ accentColor: '#dc2626' }}
                       />
-                      <span className="text-xs font-medium text-gray-700">{t.postsPublishNow || 'Xuất bản ngay'}</span>
+                      <span className="text-xs font-medium text-gray-700">{t.postsPublishNow || uiText('Xuất bản ngay', 'Publish now', '今すぐ公開')}</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -872,7 +873,7 @@ export default function PostsPage() {
                         className="w-3.5 h-3.5"
                         style={{ accentColor: '#dc2626' }}
                       />
-                      <span className="text-xs font-medium text-gray-700">{t.postsSchedule || 'Lên lịch sau'}</span>
+                      <span className="text-xs font-medium text-gray-700">{t.postsSchedule || uiText('Lên lịch sau', 'Schedule for later', '後で公開予約')}</span>
                     </label>
                     {formData.publishedAt && (
                       <input
@@ -974,16 +975,16 @@ export default function PostsPage() {
                 {/* Phân loại & Tags */}
                 <div className="rounded-xl border bg-white p-4" style={{ borderColor: '#e5e7eb' }}>
                   <h3 className="text-xs font-bold mb-2" style={{ color: '#111827' }}>
-                    {t.postsCategoryLabel || 'Phân loại'}
+                    {t.postsCategoryLabel || uiText('Phân loại', 'Category', '分類')}
                   </h3>
-                  <p className="text-[11px] font-medium text-gray-500 mb-1.5">{t.postsQuickCategory || 'Chọn nhanh danh mục'}</p>
+                  <p className="text-[11px] font-medium text-gray-500 mb-1.5">{t.postsQuickCategory || uiText('Chọn nhanh danh mục', 'Quick select category', 'カテゴリをすばやく選択')}</p>
                   {categoriesLoading ? (
                     <div className="py-2 mb-3 text-[11px] text-gray-500 flex items-center gap-1.5">
                       <span className="h-3 w-3 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: '#dc2626' }} />
                       {t.loading || 'Đang tải...'} {t.category || 'danh mục'}
                     </div>
                   ) : categories.length === 0 ? (
-                    <p className="text-[11px] text-gray-500 py-2 mb-3">{t.postsNoCategories || 'Chưa có danh mục. Không load được danh sách category.'}</p>
+                    <p className="text-[11px] text-gray-500 py-2 mb-3">{t.postsNoCategories || uiText('Chưa có danh mục. Không load được danh sách category.', 'No categories yet. Could not load the category list.', 'カテゴリがありません。カテゴリ一覧を読み込めませんでした。')}</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5 mb-3">
                       {categories.map((c) => {
@@ -1027,7 +1028,7 @@ export default function PostsPage() {
                       className="w-full rounded-lg border h-9 px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30 disabled:opacity-60 disabled:cursor-not-allowed"
                       style={{ borderColor: '#e5e7eb' }}
                     >
-                      <option value="">{categoriesLoading ? (t.loading || 'Đang tải...') : (t.postsSelectCategory || 'Chọn danh mục')}</option>
+                      <option value="">{categoriesLoading ? (t.loading || 'Đang tải...') : (t.postsSelectCategory || uiText('Chọn danh mục', 'Select category', 'カテゴリを選択'))}</option>
                       {!categoriesLoading && categories.map((c) => (
                         <option key={c.id} value={String(c.id)}>
                           {c.name}
@@ -1037,7 +1038,7 @@ export default function PostsPage() {
                   </label>
                   {isEventCategory && (
                     <label className="block mb-3">
-                      <span className="text-[11px] font-medium text-gray-600 block mb-0.5">{t.postsEventLinkLabel || 'Sự kiện liên kết'}</span>
+                      <span className="text-[11px] font-medium text-gray-600 block mb-0.5">{t.postsEventLinkLabel || uiText('Sự kiện liên kết', 'Linked event', '関連イベント')}</span>
                       <select
                         value={formData.eventId}
                         onChange={(e) => setFormData((prev) => ({ ...prev, eventId: e.target.value }))}
@@ -1045,10 +1046,10 @@ export default function PostsPage() {
                         className="w-full rounded-lg border h-9 px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30 disabled:opacity-60 disabled:cursor-not-allowed"
                         style={{ borderColor: '#e5e7eb' }}
                       >
-                        <option value="">{eventsLoading ? (t.loading || 'Đang tải...') : (t.postsSelectEvent || 'Chọn sự kiện')}</option>
+                        <option value="">{eventsLoading ? (t.loading || 'Đang tải...') : (t.postsSelectEvent || uiText('Chọn sự kiện', 'Select event', 'イベントを選択'))}</option>
                         {!eventsLoading && eventsList.map((ev) => (
                           <option key={ev.id} value={String(ev.id)}>
-                            {ev.title || ev.name || `Sự kiện #${ev.id}`}
+                            {ev.title || ev.name || uiText(`Sự kiện #${ev.id}`, `Event #${ev.id}`, `イベント #${ev.id}`)}
                             {ev.start_at || ev.startAt ? ` (${new Date(ev.start_at || ev.startAt).toLocaleDateString('vi-VN')})` : ''}
                           </option>
                         ))}
@@ -1065,7 +1066,7 @@ export default function PostsPage() {
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
                         className="flex-1 rounded-lg border h-9 px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500/30"
                         style={{ borderColor: '#e5e7eb' }}
-                        placeholder={t.postsTagsPlaceholder || 'Thêm tag...'}
+                        placeholder={t.postsTagsPlaceholder || uiText('Thêm tag...', 'Add tag...', 'タグを追加...')}
                       />
                       <button
                         type="button"
@@ -1096,7 +1097,7 @@ export default function PostsPage() {
                 {/* SEO (thu gọn) */}
                 <details className="rounded-xl border bg-white overflow-hidden group" style={{ borderColor: '#e5e7eb' }}>
                   <summary className="cursor-pointer list-none px-4 py-3 font-bold text-xs flex items-center justify-between hover:bg-gray-50/50">
-                    <span style={{ color: '#111827' }}>{t.postsSeoTitle || 'Cài đặt SEO'}</span>
+                    <span style={{ color: '#111827' }}>{t.postsSeoTitle || uiText('Cài đặt SEO', 'SEO settings', 'SEO設定')}</span>
                     <span className="text-gray-400 text-[10px] group-open:rotate-180 transition-transform">▼</span>
                   </summary>
                   <div className="px-4 pb-4 pt-0 space-y-3 border-t" style={{ borderColor: '#e5e7eb' }}>
@@ -1120,7 +1121,7 @@ export default function PostsPage() {
                     </label>
                     <p className="text-[10px] text-gray-400">
                       {t.postsSeoMetaDescriptionNote ||
-                        'Meta Description dùng chung với trường «Mô tả ngắn» phía trên.'}
+                        uiText('Meta Description dùng chung với trường «Mô tả ngắn» phía trên.', 'Meta Description is shared with the "Short description" field above.', 'Meta Descriptionは上の「短い説明」欄と共通です。')}
                     </p>
                     <label className="block">
                       <span className="text-[11px] font-medium text-gray-600 block mb-0.5">{t.postsSlugLabel || 'URL (slug)'}</span>
@@ -1161,7 +1162,7 @@ export default function PostsPage() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: '#e5e7eb' }}>
-                    <h3 className="text-sm font-bold" style={{ color: '#111827' }}>{t.postsPreview || 'Xem trước'}</h3>
+                    <h3 className="text-sm font-bold" style={{ color: '#111827' }}>{t.postsPreview || uiText('Xem trước', 'Preview', 'プレビュー')}</h3>
                     <button
                       type="button"
                       onClick={() => setShowPreview(false)}
@@ -1179,7 +1180,7 @@ export default function PostsPage() {
                         onError={(e) => (e.target.style.display = 'none')}
                       />
                     )}
-                    <h1 className="text-lg font-bold text-gray-900 mb-2">{previewTitle || '(Chưa có tiêu đề)'}</h1>
+                    <h1 className="text-lg font-bold text-gray-900 mb-2">{previewTitle || uiText('(Chưa có tiêu đề)', '(No title)', '（タイトルなし）')}</h1>
                     {previewShortDescription ? (
                       <p className="mb-3 text-sm leading-relaxed text-gray-600 whitespace-pre-wrap">
                         {previewShortDescription}

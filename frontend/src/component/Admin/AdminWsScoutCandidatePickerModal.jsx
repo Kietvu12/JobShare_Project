@@ -35,6 +35,7 @@ import { highlightSearchText } from '../../utils/searchTextHighlight'
 import { buildScoreMapFromMatches, fetchJobAiCvMatches } from '../../utils/businessJobAiMatching'
 import { BUSINESS_UI_FONT, BUSINESS_UI_FONT_IMPORT } from '../../utils/businessUiFont'
 import apiService from '../../services/api'
+import { uiText } from '../../utils/uiText.js';
 
 const SOURCE_LABEL = { scout: 'Scout', ctv: 'CTV', system: 'Hệ thống' }
 const PAGE_SIZE = 20
@@ -166,8 +167,8 @@ function AdminScoutCandidatePickerRow({
   const prSummary = getScoutPrSummary(candidate)
   const chips = [
     { label: 'KN', value: exp },
-    { label: 'Địa điểm', value: location },
-    { label: 'Lương', value: salary },
+    { label: uiText('Địa điểm', 'Location', '勤務地'), value: location },
+    { label: uiText('Lương', 'Salary', '給与'), value: salary },
   ].filter((chip) => !isScoutEmptyDisplayValue(chip.value))
 
   return (
@@ -213,7 +214,7 @@ function AdminScoutCandidatePickerRow({
             )}
             {disabled && (
               <span className="scout-cand-caption rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
-                Đã thêm
+                {uiText('Đã thêm', 'Added', '追加済み')}
               </span>
             )}
           </div>
@@ -239,7 +240,7 @@ function AdminScoutCandidatePickerRow({
           ) : null}
           {skillExcerpt ? (
             <p className="scout-cand-caption mt-1 line-clamp-1 text-slate-500" title={skillExcerpt}>
-              <span className="font-semibold text-slate-600">Kỹ năng: </span>
+              <span className="font-semibold text-slate-600">{uiText('Kỹ năng:', 'Skills:', 'スキル:')} </span>
               {hl(skillExcerpt)}
             </p>
           ) : null}
@@ -395,12 +396,12 @@ export default function AdminWsScoutCandidatePickerModal({
         setPagination(res.data?.pagination || { total: 0, totalPages: 0 })
       } else {
         setCandidates([])
-        setError(res?.message || 'Không tải được danh sách ứng viên')
+        setError(res?.message || uiText('Không tải được danh sách ứng viên', 'Could not load the candidate list', '候補者一覧を読み込めませんでした'))
       }
     } catch (e) {
       console.error(e)
       setCandidates([])
-      setError('Không tải được danh sách ứng viên')
+      setError(uiText('Không tải được danh sách ứng viên', 'Failed to load the candidate list', '候補者リストの読み込みに失敗しました'))
     } finally {
       setListLoading(false)
     }
@@ -565,11 +566,11 @@ export default function AdminWsScoutCandidatePickerModal({
         onAdded?.(res)
         onClose?.()
       } else {
-        setError(res?.message || 'Không thể thêm ứng viên')
+        setError(res?.message || uiText('Không thể thêm ứng viên', 'Could not add the candidate', '候補者を追加できません'))
       }
     } catch (e) {
       console.error(e)
-      setError(e?.message || 'Không thể thêm ứng viên')
+      setError(e?.message || uiText('Không thể thêm ứng viên', 'Could not add the candidate', '候補者を追加できません'))
     } finally {
       setSubmitting(false)
     }
@@ -588,9 +589,9 @@ export default function AdminWsScoutCandidatePickerModal({
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-4 py-3">
           <div className="min-w-0 flex-1">
-            <div className="scout-cand-title text-slate-900">Thêm ứng viên Scout Performance</div>
+            <div className="scout-cand-title text-slate-900">{uiText('Thêm ứng viên Scout Performance', 'Add Scout Performance candidates', 'Scout Performance候補者を追加')}</div>
             <div className="scout-cand-caption mt-0.5 text-slate-500">
-              Tìm trên toàn bộ hồ sơ hợp lệ trong hệ thống — chọn và gửi cho doanh nghiệp
+              {uiText('Tìm trên toàn bộ hồ sơ hợp lệ trong hệ thống — chọn và gửi cho doanh nghiệp', 'Search all valid profiles in the system — select and send to the business', 'システム内のすべての有効なプロフィールから検索し、選択して企業に送信')}
             </div>
           </div>
           <button
@@ -663,8 +664,8 @@ export default function AdminWsScoutCandidatePickerModal({
               </h2>
               <p className="scout-cand-caption mt-0.5 text-slate-500">
                 {selectedIds.length > 0
-                  ? `Đã chọn ${selectedIds.length} ứng viên`
-                  : 'Chọn ứng viên để gửi cho doanh nghiệp'}
+                  ? uiText(`Đã chọn ${selectedIds.length} ứng viên`, `${selectedIds.length} candidate(s) selected`, `${selectedIds.length}名の候補者を選択済み`)
+                  : uiText('Chọn ứng viên để gửi cho doanh nghiệp', 'Select candidates to send to the business', '企業に送る候補者を選択')}
               </p>
               {selectedJobId && !matchLoading ? (
                 <p className="scout-cand-caption mt-1 text-slate-500">
@@ -717,7 +718,7 @@ export default function AdminWsScoutCandidatePickerModal({
                   className="scout-cand-caption inline-flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 text-slate-600 disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  Trước
+                  {uiText('Trước', 'Previous', '前へ')}
                 </button>
                 <span className="scout-cand-caption text-slate-500">
                   {page} / {effectivePagination.totalPages}
@@ -728,7 +729,7 @@ export default function AdminWsScoutCandidatePickerModal({
                   onClick={() => setPage((p) => p + 1)}
                   className="scout-cand-caption inline-flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 text-slate-600 disabled:opacity-40"
                 >
-                  Sau
+                  {uiText('Sau', 'Next', '次へ')}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -742,7 +743,7 @@ export default function AdminWsScoutCandidatePickerModal({
             onClick={onClose}
             className="scout-cand-caption rounded-lg border border-slate-200 px-4 py-2 font-medium text-slate-600 hover:bg-slate-50"
           >
-            Hủy
+            {uiText('Hủy', 'Cancel', 'キャンセル')}
           </button>
           <button
             type="button"
@@ -751,7 +752,7 @@ export default function AdminWsScoutCandidatePickerModal({
             className="scout-cand-caption inline-flex items-center gap-1.5 rounded-lg bg-[#0077B6] px-4 py-2 font-semibold text-white hover:bg-[#006399] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-            Gửi {selectedIds.length > 0 ? `(${selectedIds.length})` : ''} cho doanh nghiệp
+            {uiText('Gửi', 'Send', '送信：')} {selectedIds.length > 0 ? `(${selectedIds.length})` : ''} {uiText('cho doanh nghiệp', 'to the business', 'を企業へ')}
           </button>
         </div>
       </div>
