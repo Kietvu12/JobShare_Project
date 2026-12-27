@@ -1,0 +1,110 @@
+name: CI/CD JobShare Web
+
+on:
+  push:
+    branches: [test_feature]
+  pull_request:
+    branches: [test_feature]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobshare-web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: 24
+  PNPM_VERSION: 10.33.0
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check syntax
+        run: find src -name '*.js' -print0 | xargs -0 -n1 -P4 node --check
+      - name: Unit tests
+        run: node scripts/test-public-chat-sse-unit.mjs
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VITE_API_BASE_URL: https://ws-jobshare.com/api_jobshare
+      VITE_AI_API_BASE_URL: https://ws-jobshare.com/api_ai
+      VITE_PUBLIC_JOBS_API_BASE: https://ws-jobshare.com/api_jobshare/api
+      VITE_PUBLIC_JOBS_API_ORIGIN: https://ws-jobshare.com
+      VITE_POST_MEDIA_API_BASE: https://ws-jobshare.com/api_jobshare/api
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Upload build
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 1
+          include-hidden-files: true
+
+  deploy:
+    needs: [backend, frontend]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/test_feature'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist-upload
+      - name: Configure SSH
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host deploy
+            HostName ${{ secrets.DEPLOY_HOST }}
+            User ${{ secrets.DEPLOY_USER }}
+            IdentityFile ~/.ssh/deploy_key
+            StrictHostKeyChecking yes
+          EOF
+      - name: Upload frontend build
+        run: |
+          ssh deploy 'mkdir -p ~/deploy/jobshare-web/dist-next'
+          rsync -az --delete dist-upload/ deploy:deploy/jobshare-web/dist-next/
+      - name: Deploy
+        run: |
+          scp deploy/deploy.sh deploy:deploy/jobshare-web/deploy.sh
+          ssh deploy "bash ~/deploy/jobshare-web/deploy.sh ${{ github.sha }}"
