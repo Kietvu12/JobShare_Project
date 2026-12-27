@@ -3,6 +3,7 @@ import { jobController } from '../controllers/admin/jobController.js';
 import { authenticate, isSuperAdminOrBackoffice, isAnyAdmin } from '../middleware/auth.js';
 import { uploadJdOriginalOptional } from '../middleware/jdOriginalUploadMiddleware.js';
 import { parseMultipartJobData } from '../middleware/parseMultipartJobData.js';
+import { matchingController } from '../controllers/matchingController.js';
 
 const router = express.Router();
 
@@ -26,6 +27,13 @@ router.get('/:id/edit-data', authenticate, isSuperAdminOrBackoffice, jobControll
  * @access  Private (Super Admin, Backoffice, Admin CA Team)
  */
 router.get('/:id/view-url', authenticate, isAnyAdmin, jobController.getJobFileUrl);
+
+/**
+ * @route   GET /api/admin/jobs/:id/matching-cvs
+ * @desc    Danh sách CV matching với JD, phân trang theo % giảm dần
+ * @access  Private (Super Admin, Backoffice, Admin CA Team)
+ */
+router.get('/:id/matching-cvs', authenticate, isAnyAdmin, matchingController.getAdminMatchingCvsForJob);
 
 /**
  * @route   GET /api/admin/jobs/:id

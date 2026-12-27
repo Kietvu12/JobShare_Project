@@ -2,23 +2,24 @@ import { BUSINESS_SECTOR_OPTIONS } from './businessSectorOptions';
 import { JOB_HIGHLIGHT_OPTIONS } from './jobHighlightOptions';
 import { normalizeJobSalaryCurrency, detectCurrencyFromSalaryTexts } from './jobSalaryCurrency.js';
 import { normalizeNumberOfHiresStored } from './numberOfHiresOptions';
+import { formatJdDescriptionText } from './jdDescriptionFormat.js';
 
 function jdDescriptionToText(desc, lang) {
   if (desc == null) return '';
-  if (typeof desc === 'string') return desc;
+  if (typeof desc === 'string') return formatJdDescriptionText(desc, lang);
   if (Array.isArray(desc)) {
-    return desc.map((x) => String(x).trim()).filter(Boolean).join('\n');
+    return formatJdDescriptionText(desc.map((x) => String(x).trim()).filter(Boolean).join('\n'), lang);
   }
   if (typeof desc === 'object') {
     let v;
     if (lang === 'vi') v = desc.vi;
     else if (lang === 'en') v = desc.en;
     else v = desc.ja ?? desc.jp;
-    if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean).join('\n');
-    if (v != null && v !== '') return String(v);
+    if (Array.isArray(v)) return formatJdDescriptionText(v.map((x) => String(x).trim()).filter(Boolean).join('\n'), lang);
+    if (v != null && v !== '') return formatJdDescriptionText(String(v), lang);
     return '';
   }
-  return String(desc);
+  return formatJdDescriptionText(String(desc), lang);
 }
 
 function jdLocalizedRequirementRows(obj, reqType, status) {
@@ -81,10 +82,22 @@ function jdLocalizedRequirementRows(obj, reqType, status) {
   return [];
 }
 
-function jdLocationEntriesFromRaw(locRaw) {
+function looksJapaneseText(value) {
+  return /[\u3040-\u309f\u30a0-\u30fa\u30fc-\u30ff\u3400-\u9fff]/.test(String(value || ''));
+}
+
+function jdLocationEntriesFromRaw(locRaw, contentLanguage = 'vi') {
   if (locRaw == null) return [];
   if (Array.isArray(locRaw)) return locRaw;
-  if (typeof locRaw === 'string') return [{ vi: locRaw, en: '', ja: '' }];
+  if (typeof locRaw === 'string') {
+    const text = locRaw.trim();
+    if (!text) return [];
+    if (contentLanguage === 'ja' || contentLanguage === 'jp' || looksJapaneseText(text)) {
+      return [{ vi: '', en: '', ja: text }];
+    }
+    if (contentLanguage === 'en') return [{ vi: '', en: text, ja: '' }];
+    return [{ vi: text, en: '', ja: '' }];
+  }
   if (typeof locRaw === 'object') {
     const vi = locRaw.vi;
     const en = locRaw.en;
@@ -159,7 +172,7 @@ function generateSlug(title) {
 
 function localizedDetailRows(value, isViTab, isEnTab, isJpTab) {
   if (value == null || value === '') return [];
-  const entries = jdLocationEntriesFromRaw(value);
+  const entries = jdLocationEntriesFromRaw(value, isJpTab ? 'ja' : isEnTab ? 'en' : 'vi');
   if (entries.length) {
     return entries.map((row) => ({
       content: row.vi != null ? String(row.vi).trim() : '',
@@ -381,9 +394,9 @@ export function applyParsedJdToFormState(j, options = {}) {
   }
 
   const descRaw = j.description ?? '';
-  const descVi = isViTab ? String(descRaw) : '';
-  const descEn = isEnTab ? String(descRaw) : '';
-  const descJp = isJpTab ? String(descRaw) : '';
+  const descVi = isViTab ? jdDescriptionToText(descRaw, 'vi') : '';
+  const descEn = isEnTab ? jdDescriptionToText(descRaw, 'en') : '';
+  const descJp = isJpTab ? jdDescriptionToText(descRaw, 'jp') : '';
 
   const mustRows = localizedRows(j.requirements_must, 'technique', 'required', isViTab, isEnTab);
   const prefRows = localizedRows(j.requirements_preferred, 'education', 'preferred', isViTab, isEnTab);
@@ -461,7 +474,7 @@ export function applyParsedJdToFormState(j, options = {}) {
     }
   }
 
-  const locEntries = jdLocationEntriesFromRaw(j.location);
+  const locEntries = jdLocationEntriesFromRaw(j.location, contentLanguage);
   const locationDetailRaw = j.location_detail ?? j.location_details;
   const preservedNumberOfHires = getWorkingLocationsNumberOfHires(prevWorkingLocations);
   const chosenNumberOfHires =
@@ -472,11 +485,9 @@ export function applyParsedJdToFormState(j, options = {}) {
   const workingLocations =
     locEntries.length > 0
       ? locEntries.map((row) => ({
-          location:
-            normalizeWorkingLocationField(row.vi) ||
-            normalizeWorkingLocationField(row.en) ||
-            normalizeWorkingLocationField(row.ja) ||
-            '',
+          location: normalizeWorkingLocationField(row.vi) || '',
+          locationEn: normalizeWorkingLocationField(row.en) || '',
+          locationJp: normalizeWorkingLocationField(row.ja) || '',
           country: 'Japan',
           numberOfHires: chosenNumberOfHires,
         }))
@@ -510,11 +521,13 @@ export function applyParsedJdToFormState(j, options = {}) {
   const featuresEn = Array.isArray(j.features?.en) ? j.features.en : [];
   const featuresJp = Array.isArray(j.features?.ja) ? j.features.ja : Array.isArray(j.features?.jp) ? j.features.jp : [];
   const highlightKeys = [];
+  const featureTexts = [...featuresVi, ...featuresEn, ...featuresJp].map((f) => String(f));
   for (const opt of JOB_HIGHLIGHT_OPTIONS) {
-    const matchVi = featuresVi.some((f) => String(f).includes(opt.vi));
-    const matchEn = featuresEn.some((f) => String(f).includes(opt.en));
-    const matchJp = featuresJp.some((f) => String(f).includes(opt.jp));
-    if (matchVi || matchEn || matchJp) highlightKeys.push(opt.key);
+    const matchKey = featureTexts.some((f) => f === opt.key);
+    const matchVi = featureTexts.some((f) => f.includes(opt.vi));
+    const matchEn = featureTexts.some((f) => f.includes(opt.en));
+    const matchJp = featureTexts.some((f) => f.includes(opt.jp));
+    if (matchKey || matchVi || matchEn || matchJp) highlightKeys.push(opt.key);
   }
 
   const company = j.company ?? {};
@@ -616,12 +629,18 @@ export function applyParsedJdToFormState(j, options = {}) {
   if (whRaw) {
     const whList = Array.isArray(whRaw) ? whRaw : [whRaw];
     workingHours = whList.map((w) => {
-      if (w == null) return { workingHours: '' };
-      if (typeof w === 'string' || typeof w === 'number') return { workingHours: String(w).trim() };
+      if (w == null) return { workingHours: '', workingHoursEn: '', workingHoursJp: '' };
       if (typeof w === 'object') {
-        return { workingHours: String(w.vi ?? w.en ?? w.text ?? '').trim() };
+        return {
+          workingHours: String(w.vi ?? '').trim(),
+          workingHoursEn: String(w.en ?? '').trim(),
+          workingHoursJp: String(w.ja ?? w.jp ?? '').trim(),
+        };
       }
-      return { workingHours: String(w).trim() };
+      const text = String(w).trim();
+      if (isJpTab) return { workingHours: '', workingHoursEn: '', workingHoursJp: text };
+      if (isEnTab) return { workingHours: '', workingHoursEn: text, workingHoursJp: '' };
+      return { workingHours: text, workingHoursEn: '', workingHoursJp: '' };
     });
   }
   const whDetailRows = localizedDetailRows(whDetailRaw, isViTab, isEnTab, isJpTab);
@@ -658,7 +677,10 @@ export function applyParsedJdToFormState(j, options = {}) {
       if (typeof o === 'object' && o != null) {
         return { content: String(o.vi ?? o.en ?? ''), contentEn: String(o.en ?? ''), contentJp: String(o.ja ?? o.jp ?? '') };
       }
-      return { content: String(o ?? ''), contentEn: '', contentJp: '' };
+      const text = String(o ?? '').trim();
+      if (isJpTab) return { content: '', contentEn: '', contentJp: text };
+      if (isEnTab) return { content: '', contentEn: text, contentJp: '' };
+      return { content: text, contentEn: '', contentJp: '' };
     });
   }
 

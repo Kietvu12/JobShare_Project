@@ -52,7 +52,7 @@ function getApiBaseUrl() {
     }
   }
 
-  const base = 'http://192.168.1.196:3000';
+  const base = 'http://localhost:3000';
   return ensureApiSuffix(base);
 }
 const API_BASE_URL = getApiBaseUrl();
@@ -176,7 +176,9 @@ const getCurrentUserType = () => {
 };
 
 /** Base URL for AI matching (vector compare / reranking). Mặc định gọi thẳng server AI, không qua localhost. */
-const AI_API_BASE_DEFAULT = 'https://ws-jobshare.com/api_ai';
+const AI_API_BASE_DEFAULT = import.meta.env.DEV
+  ? 'http://localhost:8000'
+  : 'https://ws-jobshare.com/api_ai';
 
 /** Số kết quả match tối đa (query `top_k`). */
 const DEFAULT_AI_MATCH_TOP_K = 20;
@@ -408,7 +410,7 @@ export function extractS3KeyFromPostMediaUrl(url) {
  * nhưng bucket staging không có file. Đặt VITE_POST_MEDIA_API_BASE=off để dùng backend hiện tại.
  */
 function resolveSharedPostMediaApiBase() {
-  const raw = String(import.meta.env.VITE_POST_MEDIA_API_BASE ?? 'https://ws-jobshare.com/api_jobshare/api').trim();
+  const raw = String(import.meta.env.VITE_POST_MEDIA_API_BASE ?? (import.meta.env.DEV ? 'off' : 'https://ws-jobshare.com/api_jobshare/api')).trim();
   if (!raw || raw === 'off') return '';
   return ensureApiSuffix(raw.replace(/\/+$/, ''));
 }
@@ -5440,6 +5442,91 @@ const apiService = {
       throw new Error(err.message || 'Export failed');
     }
     return response;
+  },
+
+  /**
+   * Matching nội bộ (admin/CTV) — đi qua backend JobShare, có auth + phân trang theo % giảm dần.
+   */
+  getAdminMatchingJobsForCv: async (cvId, options = {}) => {
+    const params = new URLSearchParams();
+    if (options.page != null) params.set('page', String(options.page));
+    if (options.limit != null) params.set('limit', String(options.limit));
+    if (options.top_k != null) params.set('top_k', String(options.top_k));
+    if (options.lang) params.set('lang', String(options.lang));
+    const qs = params.toString();
+    const response = await fetch(`${API_BASE_URL}/admin/cvs/${encodeURIComponent(cvId)}/matching-jobs${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getAdminMatchingCvsForJob: async (jobId, options = {}) => {
+    const params = new URLSearchParams();
+    if (options.page != null) params.set('page', String(options.page));
+    if (options.limit != null) params.set('limit', String(options.limit));
+    if (options.top_k != null) params.set('top_k', String(options.top_k));
+    if (options.lang) params.set('lang', String(options.lang));
+    const qs = params.toString();
+    const response = await fetch(`${API_BASE_URL}/admin/jobs/${encodeURIComponent(jobId)}/matching-cvs${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getAdminMatchingReason: async ({ cv_id, job_id, score, lang } = {}) => {
+    const params = new URLSearchParams();
+    if (cv_id != null) params.set('cv_id', String(cv_id));
+    if (job_id != null) params.set('job_id', String(job_id));
+    if (score != null && score !== '') params.set('score', String(score));
+    if (lang) params.set('lang', String(lang));
+    const response = await fetch(`${API_BASE_URL}/admin/matching/reason?${params.toString()}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getCtvMatchingJobsForCv: async (cvId, options = {}) => {
+    const params = new URLSearchParams();
+    if (options.page != null) params.set('page', String(options.page));
+    if (options.limit != null) params.set('limit', String(options.limit));
+    if (options.top_k != null) params.set('top_k', String(options.top_k));
+    if (options.lang) params.set('lang', String(options.lang));
+    const qs = params.toString();
+    const response = await fetch(`${API_BASE_URL}/ctv/cvs/${encodeURIComponent(cvId)}/matching-jobs${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getCtvMatchingCvsForJob: async (jobId, options = {}) => {
+    const params = new URLSearchParams();
+    if (options.page != null) params.set('page', String(options.page));
+    if (options.limit != null) params.set('limit', String(options.limit));
+    if (options.top_k != null) params.set('top_k', String(options.top_k));
+    if (options.lang) params.set('lang', String(options.lang));
+    const qs = params.toString();
+    const response = await fetch(`${API_BASE_URL}/ctv/jobs/${encodeURIComponent(jobId)}/matching-cvs${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getCtvMatchingReason: async ({ cv_id, job_id, score, lang } = {}) => {
+    const params = new URLSearchParams();
+    if (cv_id != null) params.set('cv_id', String(cv_id));
+    if (job_id != null) params.set('job_id', String(job_id));
+    if (score != null && score !== '') params.set('score', String(score));
+    if (lang) params.set('lang', String(lang));
+    const response = await fetch(`${API_BASE_URL}/ctv/matching/reason?${params.toString()}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
   },
 
   /**

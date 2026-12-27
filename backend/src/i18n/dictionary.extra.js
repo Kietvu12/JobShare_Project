@@ -121,4 +121,9 @@ export const EXTRA_ROWS = [
   ['s3ObjectExists: path không phải S3 key (local/uploads?)', 's3ObjectExists: the path is not an S3 key (local/uploads?)', 's3ObjectExists: パスがS3キーではありません（local/uploads?）'],
   ['Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'Your session has expired. Please log in again.', 'ログインセッションの有効期限が切れました。もう一度ログインしてください。'],
   ['Token không hợp lệ hoặc đã hết hạn.', 'The token is invalid or has expired.', 'トークンが無効か、有効期限が切れています。'],
+  ['AI đang tính matching cho hồ sơ hoặc JD này', 'AI is still computing matching for this profile or JD', 'このプロフィールまたはJDのマッチングをAIが計算中です'],
+  ['AI matching quá thời gian chờ', 'AI matching timed out', 'AIマッチングがタイムアウトしました'],
+  ['Không gọi được service AI matching', 'Unable to reach the AI matching service', 'AIマッチングサービスに接続できません'],
+  ['Hồ sơ chưa sẵn sàng để matching', 'This profile is not ready for matching', 'このプロフィールはマッチングの準備ができていません'],
+  ['Chưa có điểm matching cho cặp hồ sơ/JD này', 'No matching score is available for this profile/JD pair', 'このプロフィール/JDのマッチングスコアがありません'],
 ];

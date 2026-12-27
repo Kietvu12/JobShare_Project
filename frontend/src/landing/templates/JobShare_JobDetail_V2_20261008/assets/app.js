@@ -88,7 +88,7 @@ function appMarkup(j,s){
 }
 let toastTimer;
 const toast=(message,err=false)=>{const node=document.getElementById('toast');if(!node)return;node.textContent=message;node.style.background=err?'#be1824':'#112f3d';node.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{node.hidden=true;},3500);};
-const API=(window.JOBSHARE_API_BASE||'https://ws-jobshare.com/api_jobshare/api').replace(/\/$/,'');
+const API=(window.JOBSHARE_API_BASE||'http://localhost:3000/api').replace(/\/$/,'');
 const authHeaders=()=>{const token=(()=>{try{return localStorage.getItem('token')||'';}catch{return '';}})();return token?{Authorization:`Bearer ${token}`}:{}};
 const fetchJob=async(id)=>{
  if(typeof window.JobShareDetailHooks?.loadJob==='function')return window.JobShareDetailHooks.loadJob(id,lang);

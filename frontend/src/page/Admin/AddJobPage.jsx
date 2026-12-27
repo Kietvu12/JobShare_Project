@@ -8,6 +8,7 @@ import useBusinessUser from '../../hooks/useBusinessUser';
 import useFluidPageScale from '../../hooks/useFluidPageScale.js';
 import { buildAddJobPatchFromJdBuilder, consumeJdBuilderPrefill } from '../../utils/applyJdBuilderPrefill.js';
 import { applyJdFormStatePatch, applyParsedJdToFormState } from '../../utils/applyParsedJdToFormState.js';
+import { formatJdDescriptionText } from '../../utils/jdDescriptionFormat.js';
 import { parseJdFile } from '../../utils/parseJdFile.js';
 import { BUSINESS_SECTOR_OPTIONS } from '../../utils/businessSectorOptions';
 import { downloadBlobAsFile } from '../../utils/safeFileDownload.js';
@@ -103,20 +104,20 @@ const TAB_LANG_META = {
 /** JD parse: description có thể là string, mảng, hoặc { vi, en, ja } với giá trị string hoặc mảng — mỗi ý một dòng. */
 function jdDescriptionToText(desc, lang) {
   if (desc == null) return '';
-  if (typeof desc === 'string') return desc;
+  if (typeof desc === 'string') return formatJdDescriptionText(desc, lang);
   if (Array.isArray(desc)) {
-    return desc.map((x) => String(x).trim()).filter(Boolean).join('\n');
+    return formatJdDescriptionText(desc.map((x) => String(x).trim()).filter(Boolean).join('\n'), lang);
   }
   if (typeof desc === 'object') {
     let v;
     if (lang === 'vi') v = desc.vi;
     else if (lang === 'en') v = desc.en;
     else v = desc.ja ?? desc.jp;
-    if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean).join('\n');
-    if (v != null && v !== '') return String(v);
+    if (Array.isArray(v)) return formatJdDescriptionText(v.map((x) => String(x).trim()).filter(Boolean).join('\n'), lang);
+    if (v != null && v !== '') return formatJdDescriptionText(String(v), lang);
     return '';
   }
-  return String(desc);
+  return formatJdDescriptionText(String(desc), lang);
 }
 
 /** Preset dropdown «Ngày nghỉ»: khớp theo đúng field ngôn ngữ (holidays / holidaysEn / holidaysJp). */
@@ -759,7 +760,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       setFormData((prev) => ({
         ...prev,
         [`title${prefix}`]: text(obj, ['job_title']) || '',
-        [`description${prefix}`]: text(obj, ['description']) || '',
+        [`description${prefix}`]: jdDescriptionToText(obj?.description, tab) || '',
         [`instruction${prefix}`]: text(obj, ['instruction']) || '',
         [`recruitmentReason${prefix}`]: text(obj, ['hiring_reason']) || '',
         [`bonus${prefix}`]: text(obj?.salary, ['bonus_details']) || '',
@@ -789,6 +790,16 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
     if (!skipTab('vi')) applyForTab('vi', src.vi || {});
     if (!skipTab('en')) applyForTab('en', src.en || {});
     if (!skipTab('jp')) applyForTab('jp', src.jp || src.ja || {});
+
+    setFormData((prev) => ({
+      ...prev,
+      title: text(src.vi, ['job_title']) || prev.title,
+      titleEn: text(src.en, ['job_title']) || prev.titleEn,
+      titleJp: text(src.jp, ['job_title']) || prev.titleJp,
+      description: jdDescriptionToText(src.vi?.description, 'vi') || prev.description,
+      descriptionEn: jdDescriptionToText(src.en?.description, 'en') || prev.descriptionEn,
+      descriptionJp: jdDescriptionToText(src.jp?.description, 'jp') || prev.descriptionJp,
+    }));
 
     const mergeContentRows = (key, type, status, prevRows = []) => {
       const viList = list(src.vi, key);
@@ -1026,6 +1037,22 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       return merged.length ? merged.map((row, index) => ({ id: index, content: row.content, contentEn: row.contentEn, contentJp: row.contentJp })) : prev;
     });
 
+    const locationVi = skipTab('vi') ? '' : text(src.vi, ['location']);
+    const locationEn = skipTab('en') ? '' : text(src.en, ['location']);
+    const locationJp = skipTab('jp') ? '' : text(src.jp, ['location']);
+    if (locationVi || locationEn || locationJp) {
+      setWorkingLocations((prev) => {
+        const rows = Array.isArray(prev) && prev.length ? prev.map((row) => ({ ...row })) : [{ country: 'Japan' }];
+        rows[0] = {
+          ...rows[0],
+          location: locationVi || rows[0].location || '',
+          locationEn: locationEn || rows[0].locationEn || '',
+          locationJp: locationJp || rows[0].locationJp || '',
+        };
+        return rows;
+      });
+    }
+
     setRecruitingCompany((prev) => ({
       ...prev,
       companyName: skipTab('vi') ? prev.companyName : (text(src.vi.company, ['name']) || prev.companyName || ''),
@@ -1051,9 +1078,6 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
       revenueJp: skipTab('jp') ? prev.revenueJp : (text(src.jp.company, ['revenue']) || prev.revenueJp || ''),
     }));
 
-    const featureKeys = Array.isArray(src.vi.features) ? src.vi.features : Array.isArray(src.en.features) ? src.en.features : Array.isArray(src.jp.features) ? src.jp.features : [];
-    setHighlightKeys(featureKeys);
-    setFormData((prev) => ({ ...prev, highlights: featureKeys.length ? JSON.stringify(featureKeys) : '' }));
     setJdTemplateSyncKey((k) => k + 1);
   }, []);
 
@@ -1360,9 +1384,9 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
           titleEn: job.titleEn || job.title_en || '',
           titleJp: job.titleJp || job.title_jp || '',
           slug: job.slug || generateSlug(job.title || ''),
-          description: job.description || '',
-          descriptionEn: job.descriptionEn || job.description_en || '',
-          descriptionJp: job.descriptionJp || job.description_jp || '',
+          description: formatJdDescriptionText(job.description || '', 'vi'),
+          descriptionEn: formatJdDescriptionText(job.descriptionEn || job.description_en || '', 'en'),
+          descriptionJp: formatJdDescriptionText(job.descriptionJp || job.description_jp || '', 'jp'),
           // Loại công việc (categoryId) vẫn lấy từ jobCategoryId
           categoryId: job.jobCategoryId || job.categoryId || '',
           // Lĩnh vực: ưu tiên lấy từ trường riêng trên job; fallback từ recruitingCompany.businessSectors cho job cũ
@@ -2204,6 +2228,18 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
         },
         patch,
       );
+      const rawLang = String(j.content_language || '').toLowerCase();
+      const sourceTab = rawLang === 'ja' || rawLang === 'jp' ? 'jp' : rawLang === 'en' ? 'en' : 'vi';
+      setTranslatingInputs(true);
+      try {
+        const translated = await translateJdViaApi(j);
+        applyTranslatedJd(translated, sourceTab);
+        setLanguageTab('vi');
+      } catch (translateErr) {
+        setParseJdError(translateErr?.message || uiText('Parse xong nhưng dịch JD thất bại', 'Parsed, but JD translation failed', '解析後の翻訳に失敗しました'));
+      } finally {
+        setTranslatingInputs(false);
+      }
     } catch (err) {
       const aborted =
         err?.name === 'AbortError' ||
@@ -3890,13 +3926,13 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
               {t.jobDescriptionLabel || 'Mô tả công việc'} <span className="text-gray-500 font-normal">(Điền text)</span>
             </label>
             {languageTab === 'vi' && (
-              <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder={uiText('Mô tả chi tiết về công việc...', 'Detailed job description...', '仕事内容の詳細...')} rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
+              <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder={uiText('Mô tả chi tiết về công việc...', 'Detailed job description...', '仕事内容の詳細...')} rows="14" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-y" />
             )}
             {languageTab === 'en' && (
-              <textarea name="descriptionEn" value={formData.descriptionEn} onChange={handleInputChange} placeholder="Job description in English" rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
+              <textarea name="descriptionEn" value={formData.descriptionEn} onChange={handleInputChange} placeholder="Job description in English" rows="14" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-y" />
             )}
             {languageTab === 'jp' && (
-              <textarea name="descriptionJp" value={formData.descriptionJp} onChange={handleInputChange} placeholder="求人票の仕事内容（日本語）" rows="4" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none" />
+              <textarea name="descriptionJp" value={formData.descriptionJp} onChange={handleInputChange} placeholder="求人票の仕事内容（日本語）" rows="14" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 resize-y" />
             )}
           </div>
           {/* 11. Điều kiện bắt buộc + 12. Điều kiện ưu tiên — cùng state requirements */}
@@ -4808,7 +4844,7 @@ const AdminAddJobPage = ({ portal = 'admin' } = {}) => {
                             // Show read-only display for completed locations
                             <div className="flex-1">
                               <div className="text-xs font-medium text-gray-900">
-                                {wl.country === 'Japan' && languageTab === 'jp' ? (wl.locationJp || wl.location) : wl.location}
+                                {languageTab === 'jp' ? (wl.locationJp || wl.location) : languageTab === 'en' ? (wl.locationEn || wl.location) : wl.location}
                               </div>
                               <div className="text-[10px] text-gray-500">{wl.country}</div>
                             </div>

@@ -107,7 +107,7 @@ const EditCandidate = () => {
   const [hoveredRemoveExperienceToolButtons, setHoveredRemoveExperienceToolButtons] = useState({});
 
   // API Base URL for CV parsing
-  const API_BASE_URL = 'https://unboiled-nonprescriptive-hiedi.ngrok-free.dev';
+  const API_BASE_URL = 'http://localhost:3000';
 
   useEffect(() => {
     loadCandidateData();

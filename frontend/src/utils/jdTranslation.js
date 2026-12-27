@@ -1,6 +1,7 @@
 import apiService from '../services/api.js';
 import { jobSalaryCurrencyToJdCode } from './jobSalaryCurrency.js';
 import { uiText } from './uiText.js';
+import { formatJdDescriptionText } from './jdDescriptionFormat.js';
 
 export {
   jdLanguageTabFromUiLocale,
@@ -178,7 +179,6 @@ export function applyTranslatedJd(translated, setters) {
     setOvertimeAllowanceDetails,
     setJobBenefitRows,
     setLanguageTab,
-    setHighlightKeys,
     setJdTemplateSyncKey,
     getFormData,
   } = setters;
@@ -227,7 +227,7 @@ export function applyTranslatedJd(translated, setters) {
       ...prev,
       jobCode: text(obj, ['job_code']) || prev.jobCode || '',
       [`title${prefix}`]: text(obj, ['job_title']) || '',
-      [`description${prefix}`]: text(obj, ['description']) || '',
+      [`description${prefix}`]: formatJdDescriptionText(text(obj, ['description']), tab) || '',
       [`instruction${prefix}`]: text(obj, ['instruction']) || '',
       [`recruitmentReason${prefix}`]: text(obj, ['hiring_reason']) || '',
       [`bonus${prefix}`]: text(obj?.salary, ['bonus_details']) || '',
@@ -352,8 +352,5 @@ export function applyTranslatedJd(translated, setters) {
 
   setLanguageTab('vi');
 
-  const featureKeys = Array.isArray(src.vi.features) ? src.vi.features : Array.isArray(src.en.features) ? src.en.features : Array.isArray(src.jp.features) ? src.jp.features : [];
-  setHighlightKeys(featureKeys);
-  setFormData((prev) => ({ ...prev, highlights: featureKeys.length ? JSON.stringify(featureKeys) : '' }));
   setJdTemplateSyncKey((k) => k + 1);
 }

@@ -242,6 +242,8 @@ import adminPublicCandidateChatRoutes from './routes/adminPublicCandidateChatRou
 import publicOgRoutes from './routes/publicOgRoutes.js';
 import mediaRoutes from './routes/mediaRoutes.js';
 import translationRoutes from './routes/translationRoutes.js';
+import adminMatchingRoutes from './routes/adminMatchingRoutes.js';
+import ctvMatchingRoutes from './routes/ctvMatchingRoutes.js';
 
 // Admin routes
 app.use('/api/admin', adminRoutes);
@@ -250,6 +252,7 @@ app.use('/api/admin/groups', groupRoutes);
 app.use('/api/admin/collaborators', collaboratorRoutes);
 app.use('/api/admin/collaborator-assignments', collaboratorAssignmentRoutes);
 app.use('/api/admin/cvs', cvRoutes);
+app.use('/api/admin/matching', adminMatchingRoutes);
 app.use('/api/admin/scout-reserve', adminScoutReserveRoutes);
 app.use('/api/admin/cv-storages', cvStorageRoutes);
 app.use('/api/admin/job-categories', jobCategoryRoutes);
@@ -287,6 +290,7 @@ app.use('/api/oauth', oauthRoutes);
 // CTV routes
 app.use('/api/ctv/auth', ctvAuthRoutes);
 app.use('/api/ctv/cvs', ctvCvRoutes);
+app.use('/api/ctv/matching', ctvMatchingRoutes);
 app.use('/api/ctv/job-applications', ctvJobApplicationRoutes);
 app.use('/api/ctv/jobs', ctvJobRoutes);
 app.use('/api/ctv/search-history', ctvSearchHistoryRoutes);

@@ -320,6 +320,10 @@ const CandidateDetailPage = ({
   const [aiJobDetails, setAiJobDetails] = useState({});
   const [expandedAiJobId, setExpandedAiJobId] = useState(null);
   const [aiReasonByJobId, setAiReasonByJobId] = useState({});
+  const [aiReasonLoadingId, setAiReasonLoadingId] = useState(null);
+  const [aiMatchPage, setAiMatchPage] = useState(1);
+  const [aiMatchHasMore, setAiMatchHasMore] = useState(false);
+  const [aiMatchLoadingMore, setAiMatchLoadingMore] = useState(false);
   const [ctvProfile, setCtvProfile] = useState(null);
 
   const [supplementMarks, setSupplementMarks] = useState([]);
@@ -402,6 +406,8 @@ const CandidateDetailPage = ({
       setAiJobDetails({});
       setExpandedAiJobId(null);
       setAiReasonByJobId({});
+      setAiMatchPage(1);
+      setAiMatchHasMore(false);
       setAiMatchLoading(false);
       if (candidateNeedsAiMatchingWarning) {
         setAiMatchError(null);
@@ -423,72 +429,75 @@ const CandidateDetailPage = ({
       setAiJobDetails({});
       setExpandedAiJobId(null);
       setAiReasonByJobId({});
+      setAiMatchPage(1);
+      setAiMatchHasMore(false);
       try {
-        let allowedJobIds = null;
-        let allowedJobsById = {};
-        if (!isAdmin && !isApplicant) {
-          allowedJobIds = new Set();
-          let cursor = null;
-          const limit = 50;
-          // Giới hạn phân trang để tab AI không treo khi list job lớn / API chậm
-          for (let guard = 0; guard < 8; guard += 1) {
-            if (cancelled) return;
-            const params = { limit, sortBy: 'createdAt', sortOrder: 'DESC', lang: jobApiLanguage };
-            if (cursor) params.cursor = cursor;
-            const res = await apiService.getCTVJobs(params);
-            const jobs = res?.data?.jobs || [];
-            jobs.forEach((j) => {
-              if (j?.id != null) {
-                const idNum = Number(j.id);
-                allowedJobIds.add(idNum);
-                allowedJobsById[idNum] = j;
-              }
-            });
-            const pg = res?.data?.pagination;
-            if (!pg?.hasMore || !pg?.nextCursor) break;
-            cursor = pg.nextCursor;
-            if (allowedJobIds.size >= 200) break;
+        const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+        const applyJobMatches = (items, pagination, { append } = {}) => {
+          const rows = (Array.isArray(items) ? items : [])
+            .map((row) => normalizeAiMatchRow({
+              ...row,
+              id: row.id ?? row.job_id,
+              score: row.scorePercent ?? row.score ?? row.similarity_score,
+              metadata: row.job || row.metadata || {},
+            }))
+            .filter(Boolean);
+          const seededDetails = {};
+          const seededTitles = {};
+          rows.forEach((row) => {
+            const idNum = Number(row.id);
+            const job = row.job || row.metadata || null;
+            if (job && typeof job === 'object') {
+              seededDetails[idNum] = job;
+              const title = language === 'en' ? (job.titleEn || job.titleLocalized || job.title || '') : language === 'ja' ? (job.titleJp || job.titleLocalized || job.title || '') : (job.titleLocalized || job.title || '');
+              if (title) seededTitles[idNum] = title;
+            }
+          });
+          setAiMatches((prev) => (append ? [...prev, ...rows] : rows));
+          setAiJobDetails((prev) => ({ ...(append ? prev : {}), ...seededDetails }));
+          setAiJobTitles((prev) => ({ ...(append ? prev : {}), ...seededTitles }));
+          setAiMatchPage(Number(pagination?.page) || 1);
+          setAiMatchHasMore(Boolean(pagination?.hasMore));
+        };
+
+        if (isApplicant) {
+          const raw = await apiService.getAiMatchJobsForCv(candidateId);
+          const payload = Array.isArray(raw)
+            ? raw
+            : Array.isArray(raw?.items)
+              ? raw.items
+              : Array.isArray(raw?.data?.items)
+                ? raw.data.items
+                : Array.isArray(raw?.data)
+                  ? raw.data
+                  : [];
+          const filtered = payload.map(normalizeAiMatchRow).filter(Boolean)
+            .sort((a, b) => (Number(b.similarity_score) || 0) - (Number(a.similarity_score) || 0));
+          if (!cancelled) {
+            setAiMatches(filtered);
+            setAiMatchHasMore(false);
           }
-        }
-        if (cancelled) return;
-        const raw = await apiService.getAiMatchJobsForCv(candidateId);
-        const payload = Array.isArray(raw)
-          ? raw
-          : Array.isArray(raw?.items)
-            ? raw.items
-            : Array.isArray(raw?.data?.items)
-              ? raw.data.items
-              : Array.isArray(raw?.data)
-                ? raw.data
-                : [];
-        let filtered = payload.map(normalizeAiMatchRow).filter(Boolean);
-        if (allowedJobIds) {
-          filtered = filtered.filter((row) => allowedJobIds.has(Number(row.id)));
-        }
-        filtered = [...filtered].sort((a, b) => (Number(b.similarity_score) || 0) - (Number(a.similarity_score) || 0));
-        if (!cancelled) {
-          setAiMatches(filtered);
-          if (!isAdmin && !isApplicant) {
-            const seededDetails = {};
-            filtered.forEach((row) => {
-              const idNum = Number(row.id);
-              if (allowedJobsById[idNum]) seededDetails[idNum] = allowedJobsById[idNum];
-            });
-            setAiJobDetails(seededDetails);
-          }
+        } else {
+          const res = isAdmin
+            ? await apiService.getAdminMatchingJobsForCv(candidateId, { page: 1, limit: 20, lang: matchingLang })
+            : await apiService.getCtvMatchingJobsForCv(candidateId, { page: 1, limit: 20, lang: matchingLang });
+          if (!cancelled) applyJobMatches(res?.data?.items, res?.data?.pagination);
         }
       } catch (e) {
         console.error('AI match jobs:', e);
         if (!cancelled) {
           // 404 = vector chưa được tính toán; 408 = timeout — luôn settle, không treo spinner
           const is404 = e?.status === 404 || e?.response?.status === 404 || String(e?.message || '').includes('404');
-          const isTimeout = e?.status === 408 || e?.name === 'AbortError';
+          const isNotReady = e?.status === 409;
+          const isTimeout = e?.status === 408 || e?.status === 504 || e?.name === 'AbortError';
           setAiMatchError(
             is404
               ? lbl('matchingComputing')
-              : isTimeout
-                ? (lbl('matchingError') || uiText('Không tải được gợi ý AI.', 'Could not load AI suggestions.', 'AI提案を読み込めませんでした。'))
-                : (e?.message || lbl('matchingError'))
+              : isNotReady
+                ? (lbl('matchingNeedsCompletion') || e?.message)
+                : isTimeout
+                  ? (lbl('matchingError') || uiText('Không tải được gợi ý AI.', 'Could not load AI suggestions.', 'AI提案を読み込めませんでした。'))
+                  : (e?.message || lbl('matchingError'))
           );
           setAiMatches([]);
         }
@@ -501,7 +510,48 @@ const CandidateDetailPage = ({
       cancelled = true;
       setAiMatchLoading(false);
     };
-  }, [candidateId, isAdmin, isApplicant, canRunAiMatching, isVectorProcessing, candidate?.isParse, completionState, vectorSyncStatus, candidateNeedsAiMatchingWarning]);
+  }, [candidateId, isAdmin, isApplicant, canRunAiMatching, isVectorProcessing, candidate?.isParse, completionState, vectorSyncStatus, candidateNeedsAiMatchingWarning, language]);
+
+  const handleLoadMoreAiMatches = async () => {
+    if (!candidateId || aiMatchLoadingMore || !aiMatchHasMore || isApplicant) return;
+    try {
+      setAiMatchLoadingMore(true);
+      const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+      const nextPage = aiMatchPage + 1;
+      const res = isAdmin
+        ? await apiService.getAdminMatchingJobsForCv(candidateId, { page: nextPage, limit: 20, lang: matchingLang })
+        : await apiService.getCtvMatchingJobsForCv(candidateId, { page: nextPage, limit: 20, lang: matchingLang });
+      const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+      const rows = items
+        .map((row) => normalizeAiMatchRow({
+          ...row,
+          id: row.id ?? row.job_id,
+          score: row.scorePercent ?? row.score ?? row.similarity_score,
+          metadata: row.job || row.metadata || {},
+        }))
+        .filter(Boolean);
+      const seededDetails = {};
+      const seededTitles = {};
+      rows.forEach((row) => {
+        const idNum = Number(row.id);
+        const job = row.job || row.metadata || null;
+        if (job && typeof job === 'object') {
+          seededDetails[idNum] = job;
+          const title = language === 'en' ? (job.titleEn || job.titleLocalized || job.title || '') : language === 'ja' ? (job.titleJp || job.titleLocalized || job.title || '') : (job.titleLocalized || job.title || '');
+          if (title) seededTitles[idNum] = title;
+        }
+      });
+      setAiMatches((prev) => [...prev, ...rows]);
+      setAiJobDetails((prev) => ({ ...prev, ...seededDetails }));
+      setAiJobTitles((prev) => ({ ...prev, ...seededTitles }));
+      setAiMatchPage(Number(res?.data?.pagination?.page) || nextPage);
+      setAiMatchHasMore(Boolean(res?.data?.pagination?.hasMore));
+    } catch (e) {
+      console.error('AI match jobs load more:', e);
+    } finally {
+      setAiMatchLoadingMore(false);
+    }
+  };
 
   const handleUpdateWithAi = () => {
     navigate(`${editPath}?autoParseOnEdit=1&markReadyForParse=1`);
@@ -888,7 +938,7 @@ const CandidateDetailPage = ({
     return `/agent/jobs/${id}`;
   };
 
-  const toggleAiReason = (jobIdNum, matchRow) => {
+  const toggleAiReason = async (jobIdNum, matchRow) => {
     const key = String(jobIdNum);
     if (expandedAiJobId === key) {
       setExpandedAiJobId(null);
@@ -898,10 +948,46 @@ const CandidateDetailPage = ({
     const cachedReason = aiReasonByJobId[key];
     if (cachedReason) return;
     const directReason = getAiReasonText(matchRow);
-    setAiReasonByJobId((prev) => ({
-      ...prev,
-      [key]: directReason || lbl('matchingLoadReasonError'),
-    }));
+    if (directReason) {
+      setAiReasonByJobId((prev) => ({ ...prev, [key]: directReason }));
+      return;
+    }
+    if (isApplicant) {
+      setAiReasonByJobId((prev) => ({ ...prev, [key]: lbl('matchingLoadReasonError') }));
+      return;
+    }
+    try {
+      setAiReasonLoadingId(key);
+      const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+      const score = Number(matchRow?.scorePercent ?? matchRow?.score ?? matchRow?.similarity_score ?? 0);
+      const res = isAdmin
+        ? await apiService.getAdminMatchingReason({
+          cv_id: candidateId,
+          job_id: jobIdNum,
+          score: score <= 1 ? score * 100 : score,
+          lang: matchingLang,
+        })
+        : await apiService.getCtvMatchingReason({
+          cv_id: candidateId,
+          job_id: jobIdNum,
+          score: score <= 1 ? score * 100 : score,
+          lang: matchingLang,
+        });
+      const reason = res?.data?.reason
+        || (language === 'en' ? res?.data?.reasoning?.en : language === 'ja' ? res?.data?.reasoning?.jp : res?.data?.reasoning?.vi)
+        || '';
+      setAiReasonByJobId((prev) => ({
+        ...prev,
+        [key]: reason || lbl('matchingLoadReasonError'),
+      }));
+    } catch (e) {
+      setAiReasonByJobId((prev) => ({
+        ...prev,
+        [key]: e?.message || lbl('matchingLoadReasonError'),
+      }));
+    } finally {
+      setAiReasonLoadingId(null);
+    }
   };
 
 
@@ -2352,12 +2438,28 @@ const CandidateDetailPage = ({
                         {expanded && (
                           <div className="mt-2 border-t pt-2 text-xs whitespace-pre-wrap break-words" style={{ borderColor: '#e5e7eb', color: '#374151' }}>
                             <span className="font-semibold">{lbl('matchingReason')}: </span>
-                            {aiReasonByJobId[key] || '—'}
+                            {aiReasonLoadingId === key && !aiReasonByJobId[key] ? (
+                              <span className="inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> …</span>
+                            ) : (
+                              aiReasonByJobId[key] || '—'
+                            )}
                           </div>
                         )}
                       </div>
                     );
                   })}
+                  {aiMatchHasMore && (
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreAiMatches}
+                      disabled={aiMatchLoadingMore}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
+                      style={{ borderColor: '#93c5fd', color: '#2563eb', backgroundColor: '#eff6ff' }}
+                    >
+                      {aiMatchLoadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                      {language === 'en' ? 'Load more matches' : language === 'ja' ? 'さらにマッチングを表示' : 'Xem thêm kết quả matching'}
+                    </button>
+                  )}
                 </div>
               )}
                 </>

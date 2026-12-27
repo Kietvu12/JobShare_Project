@@ -2,6 +2,7 @@ import express from 'express';
 import { cvController } from '../controllers/admin/cvController.js';
 import { scoutListingController } from '../controllers/admin/scoutListingController.js';
 import { authenticate, isSuperAdminOrBackoffice } from '../middleware/auth.js';
+import { matchingController } from '../controllers/matchingController.js';
 
 const router = express.Router();
 
@@ -68,6 +69,13 @@ router.patch('/:id/supplement-marks', authenticate, isSuperAdminOrBackoffice, cv
  * @desc    Gửi yêu cầu bổ sung tới CTV
  */
 router.post('/:id/supplement-marks/send', authenticate, isSuperAdminOrBackoffice, cvController.sendSupplementRequest);
+
+/**
+ * @route   GET /api/admin/cvs/:id/matching-jobs
+ * @desc    Danh sách JD matching với CV, phân trang theo % giảm dần
+ * @access  Private (Super Admin or Admin Backoffice)
+ */
+router.get('/:id/matching-jobs', authenticate, isSuperAdminOrBackoffice, matchingController.getAdminMatchingJobsForCv);
 
 /**
  * @route   GET /api/admin/cvs/:id

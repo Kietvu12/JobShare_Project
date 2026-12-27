@@ -102,8 +102,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const localApi = env.VITE_DEV_API_PROXY || 'http://localhost:3000'
   /** Nguồn JobShare production cho `/api_jobshare` — không dùng VITE_API_BASE_URL (thường trỏ backend local). */
-  const jobshareRemoteRaw = (env.VITE_PUBLIC_JOBS_API_ORIGIN || 'https://ws-jobshare.com').trim()
-  let jobshareRemoteOrigin = 'https://ws-jobshare.com'
+  const jobshareRemoteRaw = (env.VITE_PUBLIC_JOBS_API_ORIGIN || (mode === 'development' ? 'http://localhost:3000' : 'https://ws-jobshare.com')).trim()
+  let jobshareRemoteOrigin = mode === 'development' ? 'http://localhost:3000' : 'https://ws-jobshare.com'
   try {
     if (jobshareRemoteRaw.startsWith('http')) {
       jobshareRemoteOrigin = new URL(jobshareRemoteRaw).origin

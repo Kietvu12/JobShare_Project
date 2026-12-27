@@ -44,6 +44,7 @@ import { parseDateOnlyQuery } from '../../utils/parseDateOnlyQuery.js';
 import { executeJobListQuery, MAX_JOB_LIST_LIMIT } from '../../services/jobListQueryService.js';
 import { loadJobDetailById, loadJobDetailByIdOrSlug } from '../../services/jobDetailQueryService.js';
 import { bumpJobListCacheVersion } from '../../services/jobListCache.js';
+import { syncJdVectorNow } from '../../services/jdVectorSyncService.js';
 import { buildJdDownloadFilename } from '../../utils/jdDownloadFilename.js';
 import {
   JOB_FILE_ATTRS,
@@ -1227,6 +1228,8 @@ export const jobController = {
 
         await bumpJobListCacheVersion();
 
+        await syncJdVectorNow(job.id);
+
         res.status(201).json({
           success: true,
           message: 'Tạo việc làm thành công',
@@ -2029,6 +2032,8 @@ export const jobController = {
         });
 
         await bumpJobListCacheVersion();
+
+        await syncJdVectorNow(job.id);
 
         res.json({
           success: true,

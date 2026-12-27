@@ -1,18 +1,36 @@
 import { CVStorage } from '../models/index.js';
 import { collaboratorNotificationService } from './collaboratorNotificationService.js';
+import { CV_STATUS_CREATE_FAILED } from '../constants/cvStatus.js';
+import { isCvEligibleForVectorSync } from '../utils/cvMatchingCompleteness.js';
+import { getAiApiBaseUrl } from '../utils/aiApiBaseUrl.js';
 
-const CV_VECTOR_SYNC_URL = (cvId) => `https://ws-jobshare.com/api_ai/v2/vector/cv/${cvId}`;
 const RUNNER_INTERVAL_MS = 30000;
 const MAX_RETRY_COUNT = 1000;
+const VECTOR_SYNC_TIMEOUT_MS = 20000;
 
 let runnerStarted = false;
 let runnerTimer = null;
 let isTickRunning = false;
 
 const terminalStates = new Set(['vector_done']);
+const retryableStatuses = ['pending', 'vector_pending', 'vector_processing', 'vector_failed'];
+
+function getCvVectorSyncUrl(cvId) {
+  return `${getAiApiBaseUrl()}/v2/vector/cv/${cvId}`;
+}
 
 function normalizeStatus(cv) {
   return String(cv?.vectorSyncStatus || '').trim() || 'pending';
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = VECTOR_SYNC_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function markCvVectorDone(cv) {
@@ -47,7 +65,7 @@ async function syncSingleCvVector(cv) {
   await cv.save();
 
   try {
-    const response = await fetch(CV_VECTOR_SYNC_URL(cv.id), { method: 'POST' });
+    const response = await fetchWithTimeout(getCvVectorSyncUrl(cv.id), { method: 'POST' });
     if (!response.ok) {
       const body = await response.text().catch(() => '');
       throw new Error(`Vector sync failed (${response.status}): ${body || response.statusText}`);
@@ -64,8 +82,7 @@ async function tickVectorSyncRunner() {
   try {
     const candidates = await CVStorage.findAll({
       where: {
-        isParse: true,
-        vectorSyncStatus: ['pending', 'vector_pending', 'vector_processing', 'vector_failed']
+        vectorSyncStatus: retryableStatuses
       },
       order: [['updated_at', 'ASC']],
       limit: 5
@@ -73,6 +90,15 @@ async function tickVectorSyncRunner() {
 
     for (const cv of candidates) {
       if (terminalStates.has(normalizeStatus(cv))) continue;
+      if (Number(cv.status) === CV_STATUS_CREATE_FAILED) continue;
+      if (!isCvEligibleForVectorSync(cv)) {
+        if (normalizeStatus(cv) !== 'pending_manual_completion') {
+          cv.vectorSyncStatus = 'pending_manual_completion';
+          cv.vectorSyncLastError = null;
+          await cv.save();
+        }
+        continue;
+      }
       if (normalizeStatus(cv) === 'vector_failed' && Number(cv.vectorSyncRetryCount || 0) >= MAX_RETRY_COUNT) continue;
       await syncSingleCvVector(cv);
     }
@@ -87,15 +113,25 @@ export async function enqueueCvVectorSync(cvId) {
   if (!cvId) return null;
   const cv = await CVStorage.findByPk(cvId);
   if (!cv) return null;
-  if (!cv.isParse) return cv;
+  if (Number(cv.status) === CV_STATUS_CREATE_FAILED) return cv;
 
-  if (normalizeStatus(cv) === 'vector_done') return cv;
+  if (!isCvEligibleForVectorSync(cv)) {
+    cv.vectorSyncStatus = 'pending_manual_completion';
+    cv.vectorSyncRequestedAt = null;
+    cv.vectorSyncCompletedAt = null;
+    cv.vectorSyncLastError = null;
+    await cv.save();
+    return cv;
+  }
 
   cv.vectorSyncStatus = 'vector_pending';
   cv.vectorSyncRequestedAt = new Date();
   cv.vectorSyncCompletedAt = null;
   cv.vectorSyncLastError = null;
   await cv.save();
+
+  await syncSingleCvVector(cv);
+  await cv.reload();
   return cv;
 }
 

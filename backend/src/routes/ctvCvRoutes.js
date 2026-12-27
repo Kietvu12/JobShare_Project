@@ -2,6 +2,7 @@ import express from 'express';
 import { cvController } from '../controllers/collaborator/cvController.js';
 import { scoutListingController } from '../controllers/collaborator/scoutListingController.js';
 import { authenticateCTV } from '../middleware/ctvAuth.js';
+import { matchingController } from '../controllers/matchingController.js';
 
 const router = express.Router();
 
@@ -73,6 +74,13 @@ router.post('/:id/scout/list', authenticateCTV, scoutListingController.listCv);
  * @desc    CTV gỡ hồ sơ khỏi sàn Scout
  */
 router.post('/:id/scout/unlist', authenticateCTV, scoutListingController.unlistCv);
+
+/**
+ * @route   GET /api/ctv/cvs/:id/matching-jobs
+ * @desc    Danh sách JD matching với CV của CTV, phân trang theo % giảm dần
+ * @access  Private (CTV)
+ */
+router.get('/:id/matching-jobs', authenticateCTV, matchingController.getCtvMatchingJobsForCv);
 
 /**
  * @route   GET /api/ctv/cvs/:id

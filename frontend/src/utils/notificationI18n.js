@@ -78,6 +78,10 @@ const TITLE_MAP = {
   'Scout Performance — yêu cầu bị từ chối': {
     en: 'Omakase Scout — request rejected',
     ja: 'おまかせスカウト — 申請が却下されました'
+  },
+  'Hồ sơ của bạn đã được AI xử lý xong': {
+    en: 'Your profile has been processed by AI',
+    ja: 'プロフィールのAI処理が完了しました'
   }
 };
 
@@ -263,6 +267,11 @@ const CONTENT_PATTERNS = [
     regex: /^Doanh nghiệp đã hủy yêu cầu nạp credit đang chờ duyệt\.$/u,
     en: () => 'Business cancelled the pending credit top-up request.',
     ja: () => '企業が承認待ちのクレジットチャージ申請をキャンセルしました。'
+  },
+  {
+    regex: /^Hồ sơ (.+) đã được xử lý xong và có thể xem gợi ý AI\.$/u,
+    en: (name) => `Profile ${name} has been processed and AI job suggestions are now available.`,
+    ja: (name) => `プロフィール${name}の処理が完了し、AIによる求人提案を確認できます。`
   }
 ];
 

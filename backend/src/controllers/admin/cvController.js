@@ -1034,6 +1034,15 @@ export const cvController = {
             for (const f of req.files.cvTemplatePdf) { if (f.path) await fs.unlink(f.path).catch(() => {}); }
           }
 
+          if (Number(cv.status) !== CV_STATUS_CREATE_FAILED && String(cv.vectorSyncStatus || '') !== 'vector_done') {
+            try {
+              await enqueueCvVectorSync(cv.id);
+              await cv.reload();
+            } catch (vectorError) {
+              console.warn('[Admin createCV] Immediate vector sync failed:', vectorError?.message || vectorError);
+            }
+          }
+
           const responseData = {
             success: true,
             message: 'Tạo CV thành công',
@@ -1240,6 +1249,13 @@ export const cvController = {
               });
             } catch (pipeErr) {
               console.warn('[bulkImportCVs] Pipeline:', pipeErr.message);
+            }
+
+            try {
+              await enqueueCvVectorSync(cv.id);
+              await cv.reload();
+            } catch (vectorError) {
+              console.warn('[bulkImportCVs] Immediate vector sync failed:', vectorError?.message || vectorError);
             }
 
             const entry = {

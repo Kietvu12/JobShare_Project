@@ -1,6 +1,7 @@
 import express from 'express';
 import { jobController } from '../controllers/collaborator/jobController.js';
 import { authenticateCTV, optionalAuthenticateCTV } from '../middleware/ctvAuth.js';
+import { matchingController } from '../controllers/matchingController.js';
 
 const router = express.Router();
 
@@ -48,6 +49,13 @@ router.get('/:id/view-url', authenticateCTV, jobController.getJobFileUrl);
  * @access  Private (CTV)
  */
 router.get('/:id/download', authenticateCTV, jobController.downloadJobFile);
+
+/**
+ * @route   GET /api/ctv/jobs/:id/matching-cvs
+ * @desc    Matching JD với toàn bộ hồ sơ hợp lệ của CTV, phân trang theo % giảm dần
+ * @access  Private (CTV)
+ */
+router.get('/:id/matching-cvs', authenticateCTV, matchingController.getCtvMatchingCvsForJob);
 
 /**
  * @route   GET /api/ctv/jobs/:id

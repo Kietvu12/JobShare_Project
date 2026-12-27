@@ -528,6 +528,9 @@ const JobDetailPage = ({
   const [expandedAiCvId, setExpandedAiCvId] = useState(null);
   const [aiReasonByCvId, setAiReasonByCvId] = useState({});
   const [aiReasonLoadingId, setAiReasonLoadingId] = useState(null);
+  const [aiMatchPage, setAiMatchPage] = useState(1);
+  const [aiMatchHasMore, setAiMatchHasMore] = useState(false);
+  const [aiMatchLoadingMore, setAiMatchLoadingMore] = useState(false);
   const [aiSupplementPopupCvId, setAiSupplementPopupCvId] = useState(null);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
   const [quickEditCandidateId, setQuickEditCandidateId] = useState(null);
@@ -606,94 +609,44 @@ const JobDetailPage = ({
       setValidAiMatchIds([]);
       setExpandedAiCvId(null);
       setAiReasonByCvId({});
+      setAiMatchPage(1);
+      setAiMatchHasMore(false);
       try {
-        let allowedCvIds = null;
-        if (!useAdminAPI) {
-          allowedCvIds = new Set();
-          const ctvId = Number(ctvProfile?.id);
-          let page = 1;
-          const limit = 500;
-          for (let guard = 0; guard < 30; guard += 1) {
-            const params = { page, limit };
-            if (ctvId) params.collaboratorId = ctvId;
-            const res = await apiService.getCVStorages(params);
-            const cvs = res?.data?.cvs || [];
-            cvs.forEach((c) => {
-              const cvId = Number(c?.id);
-              const isDuplicate = c?.isDuplicate ?? c?.is_duplicate ?? c?.is_duplicated ?? false;
-              const completionState = String(c?.completionState || c?.completion_state || '').trim();
-              const vectorSyncStatus = String(c?.vectorSyncStatus || c?.vector_sync_status || '').trim();
-              const isParseReady = c?.isParse === true || c?.isParse === 1 || c?.is_parse === 1;
-              const isVectorDone = vectorSyncStatus === 'vector_done' || vectorSyncStatus === 'done';
-              const isValidCv =
-                cvId != null &&
-                Number(c?.status) === 1 &&
-                isDuplicate === false &&
-                (c?.duplicate_with_cv_id == null || c?.duplicate_with_cv_id === 'null') &&
-                isParseReady &&
-                completionState === 'ready_for_parse' &&
-                isVectorDone;
-              if (isValidCv) allowedCvIds.add(cvId);
-            });
-            const pg = res?.data?.pagination;
-            const totalPages = pg?.totalPages ?? 1;
-            if (page >= totalPages || cvs.length < limit) break;
-            page += 1;
+        const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+        const res = useAdminAPI
+          ? await apiService.getAdminMatchingCvsForJob(job.id, { page: 1, limit: 20, lang: matchingLang })
+          : await apiService.getCtvMatchingCvsForJob(job.id, { page: 1, limit: 20, lang: matchingLang });
+        const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+        const names = {};
+        const details = {};
+        const validIds = [];
+        const list = items.map((row) => {
+          const cvId = Number(row.id ?? row.cv_id);
+          const score = Number(row.scorePercent ?? row.score ?? row.similarity_score ?? 0);
+          const cv = row.cv || null;
+          if (cvId) {
+            validIds.push(cvId);
+            if (cv) {
+              details[cvId] = cv;
+              names[cvId] = cv.name || cv.fullName || cv.code || `#${cvId}`;
+            }
           }
-        }
-        let list = [];
-        const normalizeAiMatchRow = (row) => {
-          if (!row || typeof row !== 'object') return null;
-          const score = Number(row.score ?? row.similarity_score ?? row.match_score ?? 0);
-          const meta = row.metadata || row.meta || {};
           return {
             ...row,
+            id: cvId,
             similarity_score: Number.isFinite(score) ? score : 0,
-            reasoning: row.reasoning || row.reason || row.matching_reasons?.reason || null,
-            metadata: meta,
+            reasoning: row.reasoning || null,
+            metadata: cv || row.metadata || {},
           };
-        };
-        if (!useAdminAPI) {
-          const allowedCvIdSet = allowedCvIds || new Set();
-          const cvIds = Array.from(allowedCvIdSet).map((id) => String(id));
-          if (cvIds.length > 0) {
-            const scored = await apiService.getAiMatchScoreForJobCv({
-              job_id: job.id,
-              top_k: cvIds.length,
-              cv_ids: cvIds,
-            });
-            const sourceList = Array.isArray(scored)
-              ? scored
-              : Array.isArray(scored?.items)
-                ? scored.items
-                : Array.isArray(scored?.data?.items)
-                  ? scored.data.items
-                  : [];
-            list = sourceList
-              .map(normalizeAiMatchRow)
-              .filter((row) => row && allowedCvIdSet.has(Number(row?.id)));
-          } else {
-            list = [];
-          }
-        } else {
-          const raw = await apiService.getAiMatchCvsForJob(job.id);
-          const sourceList = Array.isArray(raw)
-            ? raw
-            : Array.isArray(raw?.items)
-              ? raw.items
-              : [];
-          list = sourceList.map(normalizeAiMatchRow).filter(Boolean);
+        }).filter((row) => Number.isFinite(row.id) && row.id > 0);
+        if (!cancelled) {
+          setAiMatches(list);
+          setAiCvNames(names);
+          setAiCvDetails(details);
+          setValidAiMatchIds(validIds);
+          setAiMatchPage(Number(res?.data?.pagination?.page) || 1);
+          setAiMatchHasMore(Boolean(res?.data?.pagination?.hasMore));
         }
-
-        const sorted = [...list]
-          .filter((row) => Number(row?.status ?? 1) === 1)
-          .filter((row) => {
-            const isDuplicate = row?.isDuplicate ?? row?.is_duplicate ?? row?.is_duplicated ?? false;
-            return isDuplicate === false;
-          })
-          .filter((row) => row?.duplicate_with_cv_id == null || row?.duplicate_with_cv_id === 'null')
-          .sort((a, b) => (Number(b.similarity_score) || 0) - (Number(a.similarity_score) || 0));
-        if (!cancelled) setAiMatches(sorted);
       } catch (e) {
         console.error('AI match cvs:', e);
         if (!cancelled) {
@@ -707,45 +660,52 @@ const JobDetailPage = ({
     };
     run();
     return () => { cancelled = true; };
-  }, [jobId, job?.id, useAdminAPI, isApplicantMode, publicLanding, embeddedGeneralOnly]);
+  }, [jobId, job?.id, useAdminAPI, isApplicantMode, publicLanding, embeddedGeneralOnly, language]);
 
-  useEffect(() => {
-    if (embeddedGeneralOnly || isApplicantMode || publicLanding) return;
-    if (!aiMatches.length) return;
-    let cancelled = false;
-    const ids = aiMatches.slice(0, 30).map((m) => Number(m.id)).filter((n) => !Number.isNaN(n));
-    const loadNames = async () => {
-      const fn = useAdminAPI ? apiService.getAdminCVById : apiService.getCVStorageById;
-      const entries = await Promise.all(
-        ids.map(async (id) => {
-          try {
-            const r = await fn(id);
-            const cv = r?.data?.cv;
-            const isValidCv =
-              Number(cv?.status) === 1 &&
-              Number(cv?.is_duplicate ?? cv?.is_duplicated ?? 0) !== 1 &&
-              Number(cv?.is_duplicated ?? 0) !== 1 &&
-              Number(cv?.is_duplicate ?? 0) !== 1 &&
-              (cv?.duplicated_with_cv_id == null || cv?.duplicate_with_cv_id == null || cv?.duplicated_with_cv_id === '' || cv?.duplicate_with_cv_id === '');
-            if (!isValidCv) return null;
-            const name = cv?.name || cv?.fullName || cv?.code || `#${id}`;
-            return [id, { name, cv }];
-          } catch {
-            return null;
+  const handleLoadMoreAiCvMatches = async () => {
+    if (!job?.id || aiMatchLoadingMore || !aiMatchHasMore) return;
+    try {
+      setAiMatchLoadingMore(true);
+      const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+      const nextPage = aiMatchPage + 1;
+      const res = useAdminAPI
+        ? await apiService.getAdminMatchingCvsForJob(job.id, { page: nextPage, limit: 20, lang: matchingLang })
+        : await apiService.getCtvMatchingCvsForJob(job.id, { page: nextPage, limit: 20, lang: matchingLang });
+      const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+      const names = {};
+      const details = {};
+      const validIds = [];
+      const list = items.map((row) => {
+        const cvId = Number(row.id ?? row.cv_id);
+        const score = Number(row.scorePercent ?? row.score ?? row.similarity_score ?? 0);
+        const cv = row.cv || null;
+        if (cvId) {
+          validIds.push(cvId);
+          if (cv) {
+            details[cvId] = cv;
+            names[cvId] = cv.name || cv.fullName || cv.code || `#${cvId}`;
           }
-        })
-      );
-      const filteredEntries = entries.filter(Boolean);
-      const validIds = filteredEntries.map(([id]) => Number(id));
-      if (!cancelled) {
-        setAiCvNames(Object.fromEntries(filteredEntries.map(([id, data]) => [id, data.name])));
-        setAiCvDetails(Object.fromEntries(filteredEntries.map(([id, data]) => [id, data.cv])));
-        setValidAiMatchIds(validIds);
-      }
-    };
-    loadNames();
-    return () => { cancelled = true; };
-  }, [aiMatches, useAdminAPI, isApplicantMode, publicLanding, embeddedGeneralOnly]);
+        }
+        return {
+          ...row,
+          id: cvId,
+          similarity_score: Number.isFinite(score) ? score : 0,
+          reasoning: row.reasoning || null,
+          metadata: cv || row.metadata || {},
+        };
+      }).filter((row) => Number.isFinite(row.id) && row.id > 0);
+      setAiMatches((prev) => [...prev, ...list]);
+      setAiCvNames((prev) => ({ ...prev, ...names }));
+      setAiCvDetails((prev) => ({ ...prev, ...details }));
+      setValidAiMatchIds((prev) => [...prev, ...validIds]);
+      setAiMatchPage(Number(res?.data?.pagination?.page) || nextPage);
+      setAiMatchHasMore(Boolean(res?.data?.pagination?.hasMore));
+    } catch (e) {
+      console.error('AI match cvs load more:', e);
+    } finally {
+      setAiMatchLoadingMore(false);
+    }
+  };
 
   const parseAiCoreSkillsRaw = (raw) => {
     if (raw == null || raw === '') return [];
@@ -907,7 +867,7 @@ const JobDetailPage = ({
     );
   };
 
-  const toggleAiCvReason = (cvIdNum, matchRow) => {
+  const toggleAiCvReason = async (cvIdNum, matchRow) => {
     const key = String(cvIdNum);
     if (expandedAiCvId === key) {
       setExpandedAiCvId(null);
@@ -916,11 +876,40 @@ const JobDetailPage = ({
     setExpandedAiCvId(key);
     const cachedReason = aiReasonByCvId[key];
     if (cachedReason) return;
-    const directReason = getAiReasonText(matchRow);
-    setAiReasonByCvId((prev) => ({
-      ...prev,
-      [key]: directReason || t('matchingReasonLoadError'),
-    }));
+    const currentRow = matchRow || aiMatches.find((row) => String(row?.id) === key);
+    const directReason = getAiReasonText(currentRow);
+    if (directReason) {
+      setAiReasonByCvId((prev) => ({ ...prev, [key]: directReason }));
+      return;
+    }
+    try {
+      setAiReasonLoadingId(key);
+      const matchingLang = language === 'en' ? 'en' : language === 'ja' ? 'ja' : 'vi';
+      const score = Number(currentRow?.scorePercent ?? currentRow?.score ?? currentRow?.similarity_score ?? 0);
+      const payload = {
+        cv_id: cvIdNum,
+        job_id: jobId,
+        score: score <= 1 ? score * 100 : score,
+        lang: matchingLang,
+      };
+      const res = useAdminAPI
+        ? await apiService.getAdminMatchingReason(payload)
+        : await apiService.getCtvMatchingReason(payload);
+      const reason = res?.data?.reason
+        || (language === 'en' ? res?.data?.reasoning?.en : language === 'ja' ? res?.data?.reasoning?.jp : res?.data?.reasoning?.vi)
+        || '';
+      setAiReasonByCvId((prev) => ({
+        ...prev,
+        [key]: reason || t('matchingReasonLoadError'),
+      }));
+    } catch (e) {
+      setAiReasonByCvId((prev) => ({
+        ...prev,
+        [key]: e?.message || t('matchingReasonLoadError'),
+      }));
+    } finally {
+      setAiReasonLoadingId(null);
+    }
   };
 
   useEffect(() => {
@@ -2927,6 +2916,18 @@ const JobDetailPage = ({
                         </div>
                       );
                     })}
+                  {aiMatchHasMore && (
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreAiCvMatches}
+                      disabled={aiMatchLoadingMore}
+                      className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold"
+                      style={{ borderColor: '#93c5fd', color: '#2563eb', backgroundColor: '#eff6ff' }}
+                    >
+                      {aiMatchLoadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                      {language === 'en' ? 'Load more matches' : language === 'ja' ? 'さらにマッチングを表示' : 'Xem thêm kết quả matching'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -3250,6 +3251,18 @@ const JobDetailPage = ({
                         </div>
                       );
                     })}
+                    {aiMatchHasMore && (
+                      <button
+                        type="button"
+                        onClick={handleLoadMoreAiCvMatches}
+                        disabled={aiMatchLoadingMore}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold"
+                        style={{ borderColor: '#93c5fd', color: '#2563eb', backgroundColor: '#eff6ff' }}
+                      >
+                        {aiMatchLoadingMore ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        {language === 'en' ? 'Load more matches' : language === 'ja' ? 'さらにマッチングを表示' : 'Xem thêm kết quả matching'}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

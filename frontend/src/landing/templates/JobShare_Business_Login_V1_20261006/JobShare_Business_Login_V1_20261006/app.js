@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const API_BASE = 'https://ws-jobshare.com/api_jobshare/api';
+  const API_BASE = 'http://localhost:3000/api';
   const AUTH_KEY = 'businessjs_auth';
   const ENDPOINTS = {
     login: '/business/auth/login',
